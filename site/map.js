@@ -418,7 +418,7 @@ export function init(loaded, report) {
   let sought;
   const seek = (text) => { sought = text; return find(text).catch(fail); };
   form().find.addEventListener('keydown', (event) => { if (event.key === 'Enter') setTimeout(() => seek(form().find.value)); });
-  form().find.addEventListener('focus', () => { sought = undefined; fillNames().catch(fail); });
+  form().find.addEventListener('focus', () => { sought = undefined; fillNames().catch(() => { /* a search tries again and reports it */ }); });
   $('map-table').addEventListener('toggle', table);
   // The names can arrive after the first drawing.
   load('places').then((list) => { meta.places = list; if (data) labels(); }, () => {});
