@@ -11,7 +11,7 @@ The site is independent. It is not made or endorsed by Naturalis or Observation.
 - **Steekproef**: a sample of records with a photo in the groups with enough unusual records, partly random and partly unusual. Experts can judge it, and the answers give an error rate with its uncertainty.
 - **Methode**: definitions, sources and limits.
 
-Species on the NDFF [Lijst Kwetsbare Soorten](https://lks.ndff.nl/versions/1.2.0/), whose locations are shielded in Dutch open data, are never linked to a single record. Those that list shows only at 10 km, or not at all, are left off the map.
+Species on the NDFF [Lijst Kwetsbare Soorten](https://lks.ndff.nl/versions/1.2.0/), whose locations are shielded in Dutch open data, are left out of the map, the list and the sample. Only totals for the whole country include them.
 
 Unusual does not mean incorrect. Records that got another species name after October 2023 met the rules 2.8 times as often as other records of the same species (95% interval 2.5 to 3.1, 4,330 records of 1,710 species), judged only against records that were in the archive at that time. That leaves out name changes made 20 times or more. Among those 2,929 records alone, 2.2% met a rule, against 1.7% of the others, which is no clear difference. The list may not find mix-ups between common species that look alike and grow in the same place. Part of the difference can be experts looking harder at unusual places. No error rate is shown until experts have judged the sample.
 

@@ -53,7 +53,6 @@ def square_table(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
 def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     """Per group: species known per square, and each species resting on automatic approval."""
     summary, by_square, found = {}, [], []
-    shielded = set(db.sql("SELECT species FROM records WHERE shielded IS NOT NULL").df().species)
     totals_all: dict[int, list[int]] = {}
     for (group,) in db.sql('SELECT DISTINCT "group" FROM cells ORDER BY 1').fetchall():
         mine = db.execute(
@@ -82,12 +81,11 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
                 ],
             },
         )
-        # Where experts approved these species, for the map of one species. The list of vulnerable
-        # species asks for care, so theirs are left out and the map says so.
+        # Where experts approved these species, for the map of one species.
         approved = mine[mine.expert > 0].groupby("species").square.agg(list)
         dump(
             out / "e" / f"{group}.json",
-            [None if s in shielded else steps(approved.get(s, [])) for s in number],
+            [steps(approved.get(s, [])) for s in number],
         )
         found += [[*row[:2], group] for row in species_rows(species)]
         for square, n in totals.items():
@@ -101,7 +99,10 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
         summary[group] = {"cells": len(mine), "lone": len(lone), "far": int(lone.far.sum())}
         summary[group]["elsewhere"] = int(lone.elsewhere.sum())
         summary[group]["red"] = int(lone.red_list.notna().sum())
-    dump(out / "species.json", found)
+    # Whoever looks for a vulnerable species learns why it is not on the map. Names only.
+    vulnerable = db.sql("""SELECT species, any_value(dutch), NULL FROM records
+        WHERE shielded IS NOT NULL GROUP BY 1 ORDER BY 1""").fetchall()
+    dump(out / "species.json", found + vulnerable)
     names = list(summary)
     dump(
         out / "g" / "all.json",
@@ -236,9 +237,10 @@ def write_audit(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
 
 def main(data: Path, out: Path, archive: str) -> None:
     db = connect(data / "obs", data / "taxa.parquet")
+    # A square on the map can stand for a single record, so vulnerable species are left out whole.
     db.execute(f"""
         CREATE TABLE cells AS FROM '{data}/cells.parquet'
-        ANTI JOIN (FROM '{data}/taxa.parquet' WHERE shielded = 'map') USING (species)
+        ANTI JOIN (FROM '{data}/taxa.parquet' WHERE shielded IS NOT NULL) USING (species)
     """)
     db.execute(f"CREATE VIEW candidates AS SELECT * FROM '{data}/candidates.parquet'")
     # Far means no expert-approved record in the square or its eight neighbours.
@@ -248,13 +250,12 @@ def main(data: Path, out: Path, archive: str) -> None:
           FROM cells, range(-1, 2) a(dx), range(-1, 2) b(dy) WHERE expert > 0)
         SELECT species, x, y, true AS far FROM cells ANTI JOIN near USING (species, x, y)
     """)
-    # One record with a photo to open per species and square without an expert. Shielded species
-    # get none.
+    # One record with a photo to open per species and square without an expert.
     db.execute("""
         CREATE TABLE newest AS
         SELECT species, x, y, arg_max(id, (year, day_start, id)) AS id FROM records
         SEMI JOIN (FROM cells WHERE expert = 0) c USING (species, x, y)
-        WHERE photos > 0 AND shielded IS NULL GROUP BY ALL
+        WHERE photos > 0 GROUP BY ALL
     """)
     for name in ("audit", "datasets"):
         db.execute(f"CREATE TABLE {name} AS SELECT * FROM '{data}/{name}.parquet'")
