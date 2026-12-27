@@ -61,8 +61,11 @@ async function route(moved) {
 
 async function begin() {
   try {
-    const [facts, places] = await Promise.all([load('meta'), load('places').catch(() => [])]);
-    meta = { ...facts, places };
+    // Place names are welcome but not needed, so a slow file holds the page up for a second at most.
+    const names = load('places').catch(() => []);
+    meta = { ...await load('meta'), places: [] };
+    const added = names.then((list) => { meta.places = list; });
+    await Promise.race([added, new Promise((done) => { setTimeout(done, 1000); })]);
   } catch (error) { again = begin; return fail(error); }
   again = () => route(false);
   translate();

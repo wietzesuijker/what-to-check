@@ -24,7 +24,7 @@ export const bare = (place) => place.replace(/ \(.*/, '');
 export function placeName([x, y, province], { places, provinces }) {
   const away = ([, a, b]) => ((a - x) * 3.41) ** 2 + ((b - y) * 5.56) ** 2;
   // The names come from a file of their own, and the site also works without it.
-  if (!places.length) return provinces[province] ?? '';
+  if (!places.length) return provinces[province] ?? midpoint([x, y]).map((n) => n.toFixed(2)).reverse().join(', ');
   const nearest = places.reduce((best, place) => (away(place) < away(best) ? place : best));
   return t('near', bare(nearest[0]), Math.round(Math.sqrt(away(nearest))), provinces[province]);
 }

@@ -87,7 +87,7 @@ function draw() {
     ...Object.entries(paths).map(([fill, d]) => svg('path', { d, class: fill })),
     svg('path', { d: borders(), class: 'halo' }), svg('path', { d: borders(), class: 'border' }),
     svg('g', { id: 'labels' }),
-    svg('rect', { id: 'cursor', width: EW, height: NS, visibility: 'hidden' }),
+    ...['cursor-edge', 'cursor'].map((id) => svg('rect', { id, width: EW, height: NS, visibility: 'hidden' })),
   );
   legend(scale);
   labels();
@@ -95,16 +95,20 @@ function draw() {
   mark();
 }
 
+const inView = ([x, y], columns = 9) => !near || (Math.abs(x - near[0]) <= columns && Math.abs(y - near[1]) <= 5);
+
 // Close up, the largest places in view that leave room for each other.
 function labels() {
   const { X, Y, NS, EW } = frame;
   const shown = near ? [] : meta.places.filter(([name]) => CITIES.includes(name));
   if (near) {
-    for (const place of meta.places) {
-      const [, x, y] = place;
-      const inside = Math.abs(x - near[0]) <= 8 && Math.abs(y - near[1]) <= 5;
-      if (inside && !shown.some(([, a, b]) => Math.abs(y - b) < 1 ? Math.abs(x - a) < 9 : Math.abs(y - b) < 2 && Math.abs(x - a) < 3)) shown.push(place);
-    }
+    // From the dot to the end of the name, in columns. A letter is about a third of a column wide.
+    const span = ([name, x]) => { const long = 1 + bare(name).length * 0.4; return x > near[0] ? [x - long, x + 0.5] : [x - 0.5, x + long]; };
+    const clash = (one, other) => {
+      const [from, to] = span(one), [start, end] = span(other), rows = Math.abs(one[2] - other[2]);
+      return rows === 0 ? from < end && start < to : rows === 1 && Math.abs(one[1] - other[1]) < 3;
+    };
+    for (const place of meta.places) if (inView(place.slice(1), 8) && !shown.some((other) => clash(place, other))) shown.push(place);
   }
   $('labels').replaceChildren(...shown.flatMap(([name, x, y]) => {
     const cx = X(x + 0.5), cy = Y(y) + NS / 2;
@@ -151,12 +155,13 @@ function borders() {
 }
 
 function mark() {
-  const cursor = $('cursor');
-  if (picked === null) return cursor.setAttribute('visibility', 'hidden');
-  const [x, y] = meta.squares[picked];
-  if (!values.has(picked)) return cursor.setAttribute('visibility', 'hidden');
-  cursor.setAttribute('x', frame.X(x)); cursor.setAttribute('y', frame.Y(y));
-  cursor.setAttribute('visibility', 'visible');
+  const shown = picked !== null && values.has(picked);
+  for (const cursor of [$('cursor-edge'), $('cursor')]) {
+    cursor.setAttribute('visibility', shown ? 'visible' : 'hidden');
+    if (!shown) continue;
+    const [x, y] = meta.squares[picked];
+    cursor.setAttribute('x', frame.X(x)); cursor.setAttribute('y', frame.Y(y));
+  }
 }
 
 const checkLink = (name, list) => el('a', { href: `#nakijken?${new URLSearchParams({ species: name, list })}` }, t('openCheck'));
@@ -273,8 +278,7 @@ function describe(square) {
 
 function pick(square) {
   picked = square;
-  const [x, y] = meta.squares[square];
-  if (near && (Math.abs(x - near[0]) > 9 || Math.abs(y - near[1]) > 5)) zoom(square);
+  if (!inView(meta.squares[square])) zoom(square);
   mark(); panel();
   $('said').textContent = `${placeName(meta.squares[square], meta)}: ${describe(square)}`;
 }
@@ -301,7 +305,8 @@ function keys(event) {
   const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
   if (!move) return;
   event.preventDefault();
-  if (picked === null) return pick([...values].reduce((best, next) => (next[1].value > best[1].value ? next : best))[0]);
+  const all = [...values], close = all.filter(([square]) => inView(meta.squares[square]));
+  if (picked === null) return pick((close.length ? close : all).reduce((best, next) => (next[1].value > best[1].value ? next : best))[0]);
   let [x, y] = meta.squares[picked];
   for (let i = 0; i < 90; i++) {
     x += move[0]; y += move[1];
@@ -333,6 +338,7 @@ const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u20
 async function fillNames() {
   if (findable && $('map-names').lang === lang()) return;
   findable = await load('species');
+  if (!meta.places.length) meta.places = await load('places').catch(() => []);
   $('map-names').lang = lang();
   $('map-names').replaceChildren(...[...meta.places.map(([name]) => name), ...findable.map(common)].map((value) => el('option', { value })));
 }
@@ -363,6 +369,7 @@ async function find(text) {
   if (!hit[2]) { $('find-note').textContent = t('withheld', common(hit)); return; }
   picked = null;
   if (near) zoom(null);
+  mark(); panel();
   choose(hit[2], hit[0]);
 }
 
@@ -376,8 +383,9 @@ export function init(loaded, fail) {
   $('map').addEventListener('click', (event) => {
     const square = under(event);
     if (square === undefined) return;
+    // Land without a value still zooms, the open sea does not.
+    if (!values.has(square) && (near || !(meta.squares[square][2] >= 0))) return;
     if (byFinger.matches && !near) return zoom(square);
-    if (!values.has(square)) return;
     pick(square);
     reveal();
   });
@@ -385,14 +393,18 @@ export function init(loaded, fail) {
   $('map').addEventListener('keydown', keys);
   $('map-filters').addEventListener('change', (event) => {
     const { name, value } = event.target;
-    if (name === 'find') return find(value).catch(fail);
+    if (name === 'find') return value === sought ? undefined : seek(value);
     if (name === 'group') { picked = null; return choose(value); }
     const latin = species === null ? undefined : data.species[species][0];
     remember('kaart', address(form().group.value, latin));
     refresh(latin).catch(fail);
   });
   $('map-filters').addEventListener('submit', (event) => event.preventDefault());
-  form().find.addEventListener('focus', () => fillNames().catch(fail));
+  // While its suggestions are open, Safari sends no change event on Enter, only a late one when the field is left.
+  let sought;
+  const seek = (text) => { sought = text; return find(text).catch(fail); };
+  form().find.addEventListener('keydown', (event) => { if (event.key === 'Enter') setTimeout(() => seek(form().find.value)); });
+  form().find.addEventListener('focus', () => { sought = undefined; fillNames().catch(fail); });
   $('map-table').addEventListener('toggle', table);
 }
 

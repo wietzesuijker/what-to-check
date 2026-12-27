@@ -64,7 +64,8 @@ button.link:focus-visible { outline: 3px solid var(--action); outline-offset: 2p
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.25rem; margin-bottom: 1.5rem; }
 .filters label { display: grid; grid-template-columns: minmax(0, 1fr); max-width: min(17rem, 100%); gap: .15rem; font-size: 1rem; color: var(--soft); }
 .filters select, .filters input[type=search] { font-size: 1.125rem; color: var(--ink); min-width: min(12rem, 100%); }
-.filters select { width: 100%; text-overflow: ellipsis; }
+/* Safari ignores the height of its own dropdowns, so the arrow is drawn here. */
+.filters select { width: 100%; text-overflow: ellipsis; appearance: none; padding-right: 2.2rem; background: linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 1.2rem center / .4rem .4rem no-repeat, linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right .8rem center / .4rem .4rem no-repeat, var(--page); }
 .filters .tick { max-width: 100%; display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--ink); }
 .tick input { width: 1.2rem; height: 1.2rem; margin: 0; }
 
@@ -79,7 +80,8 @@ figure { margin: 0; position: relative; }
 #map .border { fill: none; stroke: var(--ink); stroke-width: 1.1; stroke-linecap: square; }
 #map circle { fill: var(--ink); stroke: var(--sheet); stroke-width: 1.2; }
 #map text { font-size: 15px; font-weight: 700; fill: var(--ink); stroke: var(--sheet); stroke-width: 4; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
-#cursor { fill: none; stroke: var(--ink); stroke-width: 3; filter: drop-shadow(0 0 1px var(--page)) drop-shadow(0 0 1px var(--page)) drop-shadow(0 0 1px var(--page)); }
+#cursor, #cursor-edge { fill: none; stroke: var(--ink); stroke-width: 3; }
+#cursor-edge { stroke: var(--page); stroke-width: 7; }
 #map-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--page); padding: .3rem .65rem; border-radius: 4px; font-size: 1rem; max-width: 16rem; box-shadow: 0 4px 14px rgb(var(--shade) / .25); }
 figcaption { margin-top: 1rem; color: var(--soft); font-size: 1rem; }
 #legend { margin: 0 0 .75rem; }
@@ -224,6 +226,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 #map.near path { stroke-width: .15; }
 #map.near .halo { stroke-width: .9; }
 #map.near .border { stroke-width: .3; }
-#map.near #cursor { stroke-width: .7; filter: none; }
+#map.near #cursor { stroke-width: .7; }
+#map.near #cursor-edge { stroke-width: 1.9; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) { #map path, .key, .bar span { forced-color-adjust: none; } }
