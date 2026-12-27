@@ -155,6 +155,19 @@ def order_test(db: duckdb.DuckDBPyConnection) -> dict:
     return {"records": everything, "corrected": corrected, "first": first}
 
 
+def company(db: duckdb.DuckDBPyConnection, table: pd.DataFrame) -> dict:
+    """Among records far from expert approval: was the species also seen nearby on another visit?"""
+    remote = table[table.far_2 & np.isfinite(table.km)]
+    db.register("remote", remote[["id", "species", "x", "y", "visit"]])
+    beside = db.sql("""
+        SELECT DISTINCT r.id FROM remote r JOIN past p ON p.species = r.species
+          AND p.x BETWEEN r.x - 1 AND r.x + 1 AND p.y BETWEEN r.y - 1 AND r.y + 1
+          AND p.visit <> r.visit
+    """).df()
+    remote = remote.assign(beside=remote.id.isin(beside.id))
+    return summarise(remote, ("beside",))
+
+
 def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:
     """Per rule: share of the corrected records, of the others, the ratio and its interval."""
     result = {
@@ -181,6 +194,7 @@ def main(data: Path) -> None:
     result["judged"] = summarise(table[table.expert], RULES)
     result["photo"] = summarise(table[table.photo], RULES)
     result["order"] = order_test(db)
+    result["company"] = company(db, table)
     result["groups"] = {}
     for name, part in table.groupby("group"):
         cases = part[part.corrected]
