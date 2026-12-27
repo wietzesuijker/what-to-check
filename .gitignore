@@ -1,0 +1,12 @@
+data/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+CLAUDE.md
+.claude/
+.impeccable/
+PRODUCT.md
+DESIGN.md

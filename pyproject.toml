@@ -1,0 +1,26 @@
+[project]
+name = "what-to-check"
+version = "0.1.0"
+description = "Which automatically approved Dutch nature records most need an expert?"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.1",
+    "numpy>=2",
+    "pandas>=2.2",
+    "pyarrow>=18",
+    "scikit-learn>=1.5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
