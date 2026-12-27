@@ -51,10 +51,27 @@ def connect() -> duckdb.DuckDBPyConnection:
     return db
 
 
-def count_file(db: duckdb.DuckDBPyConnection, url: str) -> pd.DataFrame:
+def snapshot_files(db: duckdb.DuckDBPyConnection, month: str) -> list[str]:
+    """Addresses of all files of one monthly snapshot."""
+    root = f"{BUCKET}/{month}/occurrence.parquet"
+    # The files are numbered without gaps, so the first missing one ends the snapshot.
+    low, high = 1, 1 << 17
+    while high - low > 1:
+        middle = (low + high) // 2
+        try:
+            db.execute("SELECT 1 FROM parquet_file_metadata(?)", [f"{root}/{middle:06d}"])
+            low = middle
+        except duckdb.HTTPException as error:
+            if error.status_code != 404:
+                raise
+            high = middle
+    return [f"{root}/{i:06d}" for i in range(1, low + 1)]
+
+
+def read_file(db: duckdb.DuckDBPyConnection, query: str, url: str) -> pd.DataFrame:
     for attempt in range(RETRIES):
         try:
-            return db.cursor().execute(COUNT, [url]).df()
+            return db.cursor().execute(query, [url]).df()
         except (duckdb.HTTPException, duckdb.IOException):
             if attempt == RETRIES - 1:
                 raise
@@ -95,21 +112,9 @@ def write_datasets(found: pd.DataFrame, out: Path) -> None:
 
 def main(month: str, out: Path) -> None:
     db = connect()
-    root = f"{BUCKET}/{month}/occurrence.parquet"
-    # The files are numbered without gaps, so the first missing one ends the snapshot.
-    low, high = 1, 1 << 17
-    while high - low > 1:
-        middle = (low + high) // 2
-        try:
-            db.execute("SELECT 1 FROM parquet_file_metadata(?)", [f"{root}/{middle:06d}"])
-            low = middle
-        except duckdb.HTTPException as error:
-            if error.status_code != 404:
-                raise
-            high = middle
-    urls = [f"{root}/{i:06d}" for i in range(1, low + 1)]
+    urls = snapshot_files(db, month)
     with ThreadPoolExecutor(WORKERS) as pool:
-        parts = [p for p in pool.map(partial(count_file, db), urls) if len(p)]
+        parts = [p for p in pool.map(partial(read_file, db, COUNT), urls) if len(p)]
     if not parts:
         raise ValueError("no Dutch records found, the snapshot may have changed its codes")
     found = combine(parts)

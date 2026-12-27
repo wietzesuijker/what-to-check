@@ -1,7 +1,7 @@
 import { el, load, options, svg } from './dom.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
-import { CITIES, common, groupName, placeName, tags, title } from './names.js';
+import { CITIES, common, groupName, placeName, recordUrl, tags, title } from './names.js';
 
 const STEPS = 5;
 const $ = (id) => document.getElementById(id);
@@ -71,10 +71,10 @@ function draw() {
   map.setAttribute('aria-label', `${t('map')}: ${groupName(form().group.value)}`);
   map.replaceChildren(
     ...paths.map((d, i) => svg('path', { d, class: `s${i}` })),
-    svg('path', { d: borders(), class: 'border' }),
+    svg('path', { d: borders(), class: 'halo' }), svg('path', { d: borders(), class: 'border' }),
     ...CITIES.flatMap(([name, lon, lat]) => {
       const cx = X(lon * 20), cy = Y(lat * 20 - 1);
-      const label = svg('text', { x: cx + 6, y: cy + 4 });
+      const label = svg('text', { x: cx + 6, y: cy + 4, class: name === 'Groningen' ? 'north' : '' });
       label.textContent = name;
       return [svg('circle', { cx, cy, r: 2.6 }), label];
     }),
@@ -108,15 +108,27 @@ function mark() {
 }
 
 const checkLink = (name, list) => el('a', { href: `#nakijken?${new URLSearchParams({ species: name, list })}` }, t('openCheck'));
+// The first items of a list, and a button that adds the rest.
+function firstOf(size, rows, item, props) {
+  const list = el('ul', props, rows.slice(0, size).map(item));
+  if (rows.length <= size) return [list];
+  const rest = el('p', {}, button(t('andMore', num(rows.length - size)), () => {
+    list.append(...rows.slice(size).map(item));
+    rest.remove();
+    list.children[size].querySelector('a, button')?.focus();
+  }));
+  return [list, rest];
+}
 const button = (text, onclick) => el('button', { type: 'button', class: 'link', onclick }, text);
 
-function speciesItem([index, , photo, noPhoto, flags]) {
+function speciesItem([index, , photo, noPhoto, flags, newest]) {
   const names = data.species[index];
   const counts = [photo && t('withPhoto', num(photo)), noPhoto && t('withoutPhoto', num(noPhoto))].filter(Boolean).join(', ');
   const notes = [!photo && t('needsVisit'), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
   return el('li', {},
     el('p', { class: 'species' }, title(names), ' ', tags(names)),
-    el('p', { class: 'note' }, `${counts}. ${notes} `, photo && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null));
+    el('p', { class: 'note' }, `${counts}. ${notes} `, photo && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null,
+      newest ? [' ', el('a', { href: recordUrl(newest), rel: 'noopener' }, t('openNewest'))] : null));
 }
 
 // Choosing a group or species also puts it in the address, so a view can be shared.
@@ -148,11 +160,10 @@ function overview() {
   for (const row of data.lone) if (fits(row)) counts.set(row[0], (counts.get(row[0]) ?? 0) + 1);
   const rows = [...counts].sort((a, b) => b[1] - a[1]);
   return [el('h2', {}, t('startSpecies')), el('p', {}, t('startSpeciesText')),
-    rows.length ? el('ul', { class: 'rank' }, rows.slice(0, 20).map(([index, n]) => {
+    ...(rows.length ? firstOf(20, rows, ([index, n]) => {
       const names = data.species[index];
       return el('li', {}, button(common(names), () => choose(group, names[0])), el('b', {}, num(n)), el('span', {}, names[2] ? t('red')[names[2]] ?? names[2] : ''));
-    })) : el('p', {}, t('nothing')),
-    rows.length > 20 ? el('p', { class: 'note' }, t('andMore', num(rows.length - 20))) : '',
+    }, { class: 'rank' }) : [el('p', {}, t('nothing'))]),
     el('p', {}, button(t('backGroups'), () => choose('all')))];
 }
 
@@ -176,8 +187,7 @@ function fill(box) {
   const rank = ([index, , photo, , flags]) => (data.species[index][2] ? 0 : 4) + (flags & 1 ? 0 : 2) + (photo ? 0 : 1);
   const rows = data.lone.filter((row) => row[1] === picked && fits(row))
     .sort((a, b) => rank(a) - rank(b) || common(data.species[a[0]]).localeCompare(common(data.species[b[0]]), lang()));
-  box.replaceChildren(...parts, el('ul', { class: 'list' }, rows.slice(0, 60).map(speciesItem)),
-    rows.length > 60 ? el('p', {}, t('andMore', num(rows.length - 60))) : '');
+  box.replaceChildren(...parts, ...firstOf(60, rows, speciesItem, { class: 'list' }));
 }
 
 function table() {

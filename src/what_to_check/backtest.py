@@ -1,8 +1,8 @@
-"""Would the checklist rules have pointed at moth records that were later renamed?
+"""Would the checklist rules have pointed at records that were later renamed?
 
-Each record named in the October 2023 export is scored as its old species, against the other
-records of that species that experts approve today. The record itself, and records of the same
-species, square and day, are left out, so a record cannot vouch for itself.
+Each record in the October 2023 snapshot is scored as its old species, against the other records
+of that species that experts approve today. The record itself, and records of the same species,
+square and day, are left out, so a record cannot vouch for itself.
 Run as: python -m what_to_check.backtest data
 """
 
@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+import duckdb
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
@@ -19,24 +20,19 @@ from scipy.spatial import cKDTree
 from what_to_check.risk import MIN_SEASON, SEASON_DAYS, SQUARE_KM
 from what_to_check.status import connect
 
-# The same change made this often is a decision about a name, not about single records.
-BATCH = 20
+# Unchanged records per species to compare with, the same random ones on every run.
+OTHERS = 2000
+# Groups with fewer corrected records, species or listed corrections are only part of the total.
+MIN_CORRECTED, MIN_SPECIES, MIN_LISTED = 50, 20, 5
+RULES = ("listed", "far_2", "far_4", "far_6", "off_season", "alone")
 
 
-def single_corrections(changes: pd.DataFrame) -> pd.Series:
-    """True for records that got another species, leaving out spelling, genus and batch changes."""
-    renamed = changes.change.eq("renamed")
-    epithet = [changes[c].fillna("").str.split().str[-1].str[:5] for c in ("was", "now")]
-    size = changes.groupby(["was", "now"]).id.transform("size")
-    return renamed & (epithet[0] != epithet[1]) & (size < BATCH)
-
-
-def distances(rows: pd.DataFrame, known: pd.DataFrame) -> pd.DataFrame:
+def distances(rows: pd.DataFrame, spots: pd.DataFrame) -> pd.DataFrame:
     """Squares and km from each row to the nearest expert-approved record of another visit.
 
-    ``rows`` has species, x, y, visit. ``known`` has one row per species, x, y, visit.
+    ``rows`` has species, x, y, visit. ``spots`` has per species, x and y the number of visits
+    with an expert-approved record, and the first one.
     """
-    spots = known.groupby(["species", "x", "y"]).visit.agg(["nunique", "first"]).reset_index()
     by_species = dict(list(spots.groupby("species")))
     parts = []
     for species, group in rows.groupby("species"):
@@ -44,7 +40,7 @@ def distances(rows: pd.DataFrame, known: pd.DataFrame) -> pd.DataFrame:
         if species in by_species:
             there = by_species[species]
             own = group[["x", "y", "visit"]].merge(there, on=["x", "y"], how="left")
-            here = (own["nunique"] > 1) | (own["first"].notna() & (own["first"] != own.visit))
+            here = (own["visits"] > 1) | (own["first"].notna() & (own["first"] != own.visit))
             spot, target = there[["x", "y"]].to_numpy(), group[["x", "y"]].to_numpy()
             for column, scale, norm in (("squares", (1, 1), np.inf), ("km", SQUARE_KM, 2)):
                 k = min(2, len(spot))
@@ -75,63 +71,83 @@ def interval(table: pd.DataFrame, flag: str, draws: int = 2000, seed: int = 1) -
     return np.quantile(per["sum"].to_numpy()[pick].sum(1) / base[pick].sum(1), [0.025, 0.975])
 
 
-def main(data: Path) -> None:
-    changes = pd.read_parquet(data / "moth_changes.parquet")
-    changes["corrected"] = single_corrections(changes)
-    changes = changes[changes.corrected | changes.change.eq("same")]
-    db = connect(data / "obs", data / "taxa.parquet")
-    db.register("old", changes[["id", "was", "corrected"]])
-    db.execute("CREATE TABLE wanted AS SELECT DISTINCT was AS species FROM old WHERE corrected")
-    visit = "r.year::INT * 1000 + r.day_start AS visit"
-    rows = db.sql(f"""SELECT o.id, o.was AS species, o.corrected, r.x, r.y, r.day_start AS day,
-        r.photos > 0 AS photo, r.automatic, r.expert, {visit}
-        FROM old o JOIN wanted w ON w.species = o.was JOIN records r ON r.id = o.id
-        WHERE r.day_start = r.day_end""").df()
-    known = db.sql(f"""SELECT DISTINCT species, x, y, r.day_start AS day, {visit}
-        FROM records r SEMI JOIN wanted USING (species)
-        WHERE r.expert AND r.day_start = r.day_end""").df()
-    table = distances(rows, known)
+def score(db: duckdb.DuckDBPyConnection, data: Path) -> pd.DataFrame:
+    """The corrected records and a sample of the others, with the rules each would have met."""
+    db.execute(f"""
+        CREATE TEMP TABLE old AS
+        SELECT s.id, p.was AS species, p.corrected, s.photo
+        FROM '{data}/snapshot2023.parquet' s JOIN '{data}/obs/occurrence.parquet' o USING (id)
+        JOIN '{data}/changes.parquet' p ON p.old = s.name AND p.new = o.name
+        WHERE p.corrected OR (p.change = 'same'
+          AND p.was IN (SELECT was FROM '{data}/changes.parquet' WHERE corrected))
+        QUALIFY p.corrected OR
+          row_number() OVER (PARTITION BY p.was, p.corrected ORDER BY hash(s.id), s.id) <= {OTHERS}
+    """)
+    visit = "r.year::INT * 1000 + r.day_start"
+    db.execute(f"""
+        CREATE TEMP TABLE known AS SELECT DISTINCT species, x, y, {visit} AS visit
+        FROM records r SEMI JOIN old USING (species) WHERE expert AND day_start = day_end
+    """)
+    rows = db.sql(f"""
+        SELECT o.*, r.x, r.y, r.day_start AS day, r.expert, {visit} AS visit,
+          k.visit IS NOT NULL AS own,
+          EXISTS (FROM '{data}/elsewhere.parquet' e WHERE e.species = o.species
+            AND e.x BETWEEN r.x - 1 AND r.x + 1 AND e.y BETWEEN r.y - 1 AND r.y + 1) AS supported
+        FROM old o JOIN records r USING (id)
+        LEFT JOIN known k ON k.species = o.species AND k.x = r.x AND k.y = r.y AND k.visit = {visit}
+        WHERE r.day_start = r.day_end
+    """).df()
+    spots = db.sql("""SELECT species, x, y, count(*) AS visits, min(visit) AS first
+        FROM known GROUP BY ALL""").df()
+    days = db.sql("SELECT species, visit % 1000 AS day, count(*) AS n FROM known GROUP BY ALL").df()
 
+    table = distances(rows[rows.species.isin(spots.species)], spots)
     # Visits within three weeks of the same time of year, without the record's own visit.
-    counts = np.zeros((known.species.nunique(), 366))
-    codes = {s: i for i, s in enumerate(sorted(known.species.unique()))}
-    np.add.at(counts, (known.species.map(codes), known.day - 1), 1)
+    counts = np.zeros((spots.species.nunique(), 366))
+    codes = {s: i for i, s in enumerate(sorted(spots.species.unique()))}
+    np.add.at(counts, (days.species.map(codes), days.day - 1), days.n)
     near = sum(np.roll(counts, s, axis=1) for s in range(-SEASON_DAYS, SEASON_DAYS + 1))
-    table = table[table.species.isin(codes)]
-    own = (
-        table.merge(
-            known[["species", "x", "y", "visit"]].assign(own=1),
-            how="left",
-            on=["species", "x", "y", "visit"],
-        )
-        .own.fillna(0)
-        .to_numpy()
-    )
     code = table.species.map(codes).to_numpy()
-    table["off_season"] = (near[code, table.day - 1] - own <= 0) & (
+    table["off_season"] = (near[code, table.day - 1] - table.own <= 0) & (
         counts.sum(1)[code] >= MIN_SEASON
     )
-    db.register("scored", table[["id", "species", "x", "y"]])
-    seen = db.sql(f"""SELECT DISTINCT s.id FROM scored s JOIN '{data}/elsewhere.parquet' e
-        ON e.species = s.species AND e.x BETWEEN s.x - 1 AND s.x + 1
-        AND e.y BETWEEN s.y - 1 AND s.y + 1""").df()
-    table["alone"] = ~table.id.isin(seen.id)
-    for limit in (2, 3, 4, 6):
+    table["alone"] = ~table.supported
+    for limit in (2, 4, 6):
         table[f"far_{limit}"] = table.squares >= limit
     table["listed"] = table.far_2 | table.off_season
-    table.to_parquet(data / "backtest.parquet")
+    return table
 
+
+def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:
+    """Per rule: share of the corrected records, of the others, the ratio and its interval."""
     result = {
         "corrected": int(table.corrected.sum()),
         "species": int(table[table.corrected].species.nunique()),
-        "others": int((~table.corrected).sum()),
-        "expert_now": int(table[table.corrected].expert.sum()),
         "rules": {},
     }
-    for flag in ("listed", "far_2", "far_3", "far_4", "far_6", "off_season", "alone"):
+    for flag in rules:
         case, other = within_species(table, flag)
         shares = [case, other, case / other, *interval(table, flag)]
         result["rules"][flag] = [round(float(share), 4) for share in shares]
+    return result
+
+
+def main(data: Path) -> None:
+    db = connect(data / "obs", data / "taxa.parquet")
+    table = score(db, data)
+    groups = db.sql('SELECT species, any_value("group") AS name FROM names GROUP BY 1').df()
+    table["group"] = table.species.map(groups.set_index("species").name).fillna("other")
+    table.to_parquet(data / "backtest.parquet")
+    result = summarise(table, RULES)
+    # An expert looked at both sides here, so it does not matter which records draw attention.
+    result["judged"] = summarise(table[table.expert], RULES)
+    result["photo"] = summarise(table[table.photo], RULES)
+    result["groups"] = {}
+    for name, part in table.groupby("group"):
+        cases = part[part.corrected]
+        enough = len(cases) >= MIN_CORRECTED and cases.species.nunique() >= MIN_SPECIES
+        if enough and cases.listed.sum() >= MIN_LISTED:
+            result["groups"][name] = summarise(part, ("listed",))
     (data / "backtest.json").write_text(json.dumps(result))
     print(json.dumps(result, indent=1))
 

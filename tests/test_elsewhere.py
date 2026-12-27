@@ -28,7 +28,7 @@ def test_counts_only_usable_dutch_records_from_other_datasets(tmp_path):
     )
     db.executemany("INSERT INTO t VALUES (?,?,?,?,?,?,?,?,?)", [good, detected, *bad])
     db.execute(f"COPY (SELECT * FROM t AS t({FIELDS})) TO '{path}' (FORMAT parquet)")
-    got = elsewhere.count_file(db, str(path))
+    got = elsewhere.read_file(db, elsewhere.COUNT, str(path))
     assert got.values.tolist() == [["Aa bb", "d", "HUMAN_OBSERVATION", 101, 1040, 2, 2020, 2020]]
 
 

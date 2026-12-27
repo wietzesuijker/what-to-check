@@ -52,8 +52,9 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     for (group,) in db.sql('SELECT DISTINCT "group" FROM cells ORDER BY 1').fetchall():
         mine = db.execute(
             """SELECT c.*, s.square, coalesce(f.far, false) AS far,
-              e.species IS NOT NULL AS elsewhere
+              e.species IS NOT NULL AS elsewhere, coalesce(n.id, 0) AS newest
             FROM cells c JOIN squares s USING (x, y) LEFT JOIN far f USING (species, x, y)
+            LEFT JOIN newest n USING (species, x, y)
             LEFT JOIN near_elsewhere e USING (species, x, y)
             WHERE "group" = ? ORDER BY species, square""",
             [group],
@@ -70,7 +71,7 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
                 "totals": [[int(s), int(n), int(listed.get(s, 0))] for s, n in totals.items()],
                 "lone": [
                     [number[r.species], int(r.square), int(r.auto_photo), int(r.auto_no_photo)]
-                    + [int(r.far) + 2 * int(r.elsewhere)]
+                    + [int(r.far) + 2 * int(r.elsewhere), int(r.newest)]
                     for r in lone.itertuples()
                 ],
             },
@@ -101,7 +102,7 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     """The unusual records, and those that could confirm a Red List species in its square.
 
     Threatened and invasive species come first, then the most remote. The order ignores other
-    sources: in the moth test their absence hardly said anything.
+    sources: in the test on renamed records their absence said little.
     """
     rows = db.sql("""
         SELECT c.*, s.square, p.photo, p.licence, e.sources, e.dataset, e.last_year AS seen,
@@ -212,6 +213,13 @@ def main(data: Path, out: Path, archive: str) -> None:
         WITH near AS (SELECT DISTINCT species, x + dx AS x, y + dy AS y
           FROM cells, range(-1, 2) a(dx), range(-1, 2) b(dy) WHERE expert > 0)
         SELECT species, x, y, true AS far FROM cells ANTI JOIN near USING (species, x, y)
+    """)
+    # One record with a photo to open per species and square without an expert.
+    db.execute("""
+        CREATE TABLE newest AS
+        SELECT species, x, y, arg_max(id, (year, day_start, id)) AS id FROM records
+        SEMI JOIN (FROM cells WHERE expert = 0) c USING (species, x, y)
+        WHERE photos > 0 GROUP BY ALL
     """)
     for name in ("audit", "datasets"):
         db.execute(f"CREATE TABLE {name} AS SELECT * FROM '{data}/{name}.parquet'")

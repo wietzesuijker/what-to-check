@@ -74,7 +74,7 @@ def test_site_data_from_a_small_archive(tmp_path):
     square = {tuple(s[:2]): i for i, s in enumerate(meta["squares"])}
     near = square[103, 1041]
     assert group["lone"] == [
-        [0, square[130, 1064], 2, 1, 3], [0, near, 1, 0, 0], [1, near, 0, 1, 1],
+        [0, square[130, 1064], 2, 1, 3, 62], [0, near, 1, 0, 0, 66], [1, near, 0, 1, 1, 0],
     ]  # fmt: skip
     assert meta["checks"] == {"unusual": 2, "gap": 3}
     assert meta["spread"]["years"] == [[2024, 4, 3, 3, 2]]
