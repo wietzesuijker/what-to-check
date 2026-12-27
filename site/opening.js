@@ -19,11 +19,12 @@ export async function opening(told, meta) {
       el('p', { class: 'tags' }, tags(species)),
       el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta)}.`),
       el('p', {}, t('openKnown', t('squaresOf', num(squares.length)), num(km))),
-      el('p', {}, t('openAsk'))),
+      el('p', {}, t('openAsk')),
+      el('button', { type: 'button', class: 'to-know', onclick: () => { const know = document.getElementById('know'); know.scrollIntoView(); know.focus({ preventScroll: true }); } }, t('toKnow'))),
     el('div', { class: 'evidence' }, place(meta.squares, squares, square, km), season(days, year, day)),
     plate(photo, licence, common(species), id),
     el('nav', { class: 'know', 'aria-labelledby': 'know' },
-      el('h2', { id: 'know' }, t('know')),
+      el('h2', { id: 'know', tabindex: '-1' }, t('know')),
       el('p', {}, t('knowText')),
       el('ul', {}, names.map((name) => el('li', {}, el('a', { href: `#nakijken?group=${name}` }, groupName(name)), ` ${num(groups[name])}`)))));
 }

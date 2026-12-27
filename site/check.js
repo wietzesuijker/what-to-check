@@ -108,7 +108,8 @@ function draw() {
   form().order.parentElement.hidden = gap;
   $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
   $('check-count').replaceChildren(el('b', {}, most ? t('foundMost', num(records.length)) : t('found', num(records.length), num(rows.length))),
-    rows.length ? ` ${most ? sortedMost(rows) : t(gap ? 'sortedGap' : 'sorted')}` : ` ${t('empty')}`);
+    rows.length ? ` ${most ? sortedMost(rows) : t(gap ? 'sortedGap' : 'sorted')}` : ` ${t('empty')}`,
+    ...(gap ? [] : [` ${t('heldBack')} `, el('a', { href: '#methode' }, t('heldBackWhy')), '.']));
   $('cards').replaceChildren(...rows.slice(0, shown).map((row) => card(row, most)));
   $('more').hidden = rows.length <= shown;
 }

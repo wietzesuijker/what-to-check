@@ -27,8 +27,8 @@ function translate() {
   $('language').lang = lang() === 'nl' ? 'en' : 'nl';
 }
 
-// On a phone, a link to a chosen group lands on that choice and its first record. The menu starts at the top.
-const start = (view, query) => (linked === 'page' && view === 'nakijken' && query && matchMedia('(max-width: 52rem)').matches
+// A link to a chosen group lands on that choice and its first record. The menu starts at the top.
+const start = (view, query) => (linked === 'page' && view === 'nakijken' && query
   ? $('check-filters').getBoundingClientRect().top + scrollY - 16 : 0);
 
 // A link opens a view at the top, Back and Forward where the visitor left it.
