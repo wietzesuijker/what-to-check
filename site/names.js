@@ -24,5 +24,5 @@ export function placeName(square, provinces) {
   const [lon, lat] = midpoint(square);
   const away = ([, a, b]) => ((a - lon) * 0.613) ** 2 + (b - lat) ** 2;
   const nearest = PLACES.reduce((best, place) => (away(place) < away(best) ? place : best));
-  return t('near', nearest[0], provinces[square[2]]);
+  return t('near', nearest[0], Math.round(111.2 * Math.sqrt(away(nearest))), provinces[square[2]]);
 }

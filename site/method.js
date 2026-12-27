@@ -1,5 +1,5 @@
 import { el, load } from './dom.js';
-import { lang, num, pct, t } from './i18n.js';
+import { isoDate, lang, num, pct, t } from './i18n.js';
 import { common, groupName } from './names.js';
 
 let meta, sources;
@@ -17,9 +17,8 @@ function facts() {
   const at = (year) => { const [, all, lone] = spread.find((row) => row[0] === year); return pct(lone / all); };
   const whole = (year) => { const [, all, lone] = meta.spread.years.find((row) => row[0] === year); return pct(lone / all); };
   const train = meta.training.splits.find(([name]) => name === 'train_id');
-  const [y, m, d] = meta.archive.split('-').map(Number);
   return { spread, at, whole, last: spread.at(-1), checked: [2017, spread.at(-1)[0]].map((year) => { const [, all, lone] = spread.find((row) => row[0] === year); return num(all - lone); }), train, trainYear: meta.training.years.at(-1), records, auto, photos, autoPhotos, cells: sum('cells'), lone: sum('lone'), found: sum('elsewhere'),
-    archive: new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) };
+    archive: isoDate(meta.archive) };
 }
 
 const once = (n) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -33,6 +32,7 @@ const ordered = (head) => el('div', { class: 'scroll' }, el('table', { class: 't
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, meta.backtest.order_before.first.map(([n, listed, plain, chance]) => el('tr', {}, el('th', { scope: 'row' }, num(n)), el('td', {}, num(listed)), el('td', {}, num(plain)), el('td', {}, once(chance)))))));
 const first = () => meta.backtest.order.first[0];
+const recent = () => meta.backtest.recent;
 const beside = () => meta.backtest.company.rules.beside;
 const testedGroups = () => Object.entries(meta.backtest.groups)
   .map(([name, group]) => [`${groupName(name)} (${num(group.corrected)})`, group.rules.listed]).sort((a, b) => b[1][2] - a[1][2]);
@@ -71,7 +71,7 @@ const dutch = (f) => [
   el('h1', {}, 'Zo is dit gemaakt, en dit weten we niet'),
   p('Vrijwilligers en automatische goedkeuring maken samen een schat aan gegevens mogelijk. Kenners kunnen niet alles bekijken. Deze site helpt kiezen waar hun blik het meest oplevert.'),
   h2('Automatisch goedgekeurd is niet hetzelfde als door AI goedgekeurd'),
-  p(`Het archief van ${f.archive} telt ${num(f.records)} Nederlandse waarnemingen. Daarvan zijn er ${num(f.auto)} (${pct(f.auto / f.records)}) automatisch goedgekeurd. Maar ${num(f.autoPhotos)} daarvan (${pct(f.autoPhotos / f.auto)}) hebben een foto. Het archief zegt niet per waarneming welke methode is gebruikt.`),
+  p(`Het archief van ${f.archive} telt ${num(f.records)} Nederlandse waarnemingen. Daarvan zijn er ${num(f.auto)} (${pct(f.auto / f.records)}) automatisch goedgekeurd. Slechts ${num(f.autoPhotos)} daarvan (${pct(f.autoPhotos / f.auto)}) hebben een foto. Het archief zegt niet per waarneming welke methode is gebruikt.`),
   p('Volgens ', link(ABOUT, 'Observation.org'), ' stellen kenners regels op waarmee gewone soorten zonder foto automatisch worden goedgekeurd. Een waarneming met foto kan automatisch worden goedgekeurd als de beeldherkenning zeker is en de waarneming bij die regels past.'),
   p('Bij waarnemingen met een foto groeit het aandeel met automatische goedkeuring snel. Dit gaat om het jaar van de waarneming, niet van de goedkeuring. Recente waarnemingen kunnen nog door een kenner worden bekeken.'),
   years(['Jaar', 'Met foto en automatisch goedgekeurd', 'Aandeel'], meta.years),
@@ -92,7 +92,7 @@ const dutch = (f) => [
   ul('Alleen automatisch goedgekeurde waarnemingen met een foto.',
     'Plaats: geen door een kenner goedgekeurde waarneming van de soort in het vak of de acht vakken eromheen. Dat kan al bij zo’n 7 kilometer zijn, gemeten tussen de middens van de vakken.',
     'Buiten het seizoen: geen door een kenner goedgekeurde waarneming binnen 21 dagen van de datum, bij soorten met minstens 50 gedateerde waarnemingen die een kenner goedkeurde.'),
-  p(`Kies je bij Toon voor "Rode Lijst zonder kenner", dan zie je ${num(meta.checks.gap)} waarnemingen met foto van soorten op de Rode Lijst, in vakken waar nog geen kenner de soort goedkeurde. Keurt een kenner per soort en vak één foto goed, dan verdwijnt de combinatie bij de volgende versie van het archief uit deze lijst. Dat bevestigt de vondst, niet dat de soort er leeft.`),
+  p(`Kies je bij Toon voor "Rode Lijst, nog niet door een kenner goedgekeurd", dan zie je ${num(meta.checks.gap)} waarnemingen met foto van soorten op de Rode Lijst, in vakken waar nog geen kenner de soort goedkeurde. Keurt een kenner per soort en vak één foto goed, dan verdwijnt de combinatie bij de volgende versie van het archief uit deze lijst. Dat bevestigt de vondst, niet dat de soort er leeft.`),
   p('Dit zijn eenvoudige regels. Soorten die zich uitbreiden vallen ook op. Rode Lijst en invasieve soorten staan bovenaan. Daarna telt de afstand tot de dichtstbijzijnde plek waar een kenner de soort goedkeurde. Die weegt zwaarder als er van de soort meer goedgekeurde waarnemingen zijn: ver van honderden bekende plekken zegt meer dan ver van drie.'),
   h2('Kwetsbare soorten'),
   p('Van sommige soorten kan een bekende plek de soort schaden. De ', link('https://ndff.nl/natuurdata/open-data/lijst-kwetsbare-soorten/', 'Lijst Kwetsbare Soorten'), ' van de NDFF zegt welke dat zijn. Voor elke soort op die lijst wijst deze site geen losse waarneming aan: niet op de kaart, niet bij Nakijken en niet in de steekproef. De regel geldt het hele jaar, ook als de NDFF alleen nesten of het broedseizoen afschermt.'),
@@ -106,7 +106,8 @@ const dutch = (f) => [
   p(`Zet deze volgorde fouten vooraan? Ik koos de weging op hernoemingen van na oktober 2023. Bij de eerste ${num(first()[0])} waarnemingen vond ze er ${num(first()[1])}, tegen ${num(first()[2])} op afstand alleen. Zo’n keuze kan toeval zijn. Daarom toetste ik haar op andere hernoemingen, die van oktober 2022 tot oktober 2023: ${num(meta.backtest.order_before.corrected)} van ${num(meta.backtest.order_before.records)} waarnemingen met foto, van alle soorten samen. De tabel toont hoeveel daarvan vooraan stonden.`),
   ordered(['Eerste', 'Deze volgorde', 'Alleen afstand', 'Door toeval']),
   p('Vooraan vindt deze volgorde meer dan afstand alleen, en veel meer dan willekeurig kiezen. Verder naar achteren verdwijnt het verschil met afstand. De aantallen zijn klein, en ook vooraan zijn verreweg de meeste waarnemingen niet hernoemd. In deze toets telden Rode Lijst en invasief niet mee.'),
-  p(`Je kunt de lijst ook ordenen op het meeste opgelost per foto. Dat dient een ander doel: verspreiding bevestigen. Neem de geïsoleerde vondsten van oktober 2023: verder dan het buurvak, tot vijf vakken ver, was de soort niet gemeld. Van de vondsten die later zijn hernoemd, had ${pct(beside()[0])} een waarneming van een ander bezoek in of naast het vak. Bij de niet hernoemde was dat ${pct(beside()[1])}. Wie fouten zoekt, begint dus beter bij losse vondsten. Maar een groepje is geen bewijs dat de naam klopt.`),
+  p(`Geldt dit ook nu veel meer foto’s automatisch worden goedgekeurd? Van oktober 2025 tot december 2026 kregen ${num(recent().corrected)} waarnemingen een andere soortnaam. Die voldeden ${ratio(recent().rules.listed)} keer zo vaak aan een regel van de lijst als andere. Bij de eerste ${num(recent().order.first[0][0])} waarnemingen met foto vond deze volgorde er ${num(recent().order.first[0][1])}, tegen ${num(recent().order.first[0][2])} op afstand alleen. Deze periode overlapt met die waarop ik de weging koos. Voor de volgorde is dit dus geen onafhankelijke toets.`),
+  p(`Je kunt de lijst ook ordenen op de meeste waarnemingen bevestigd met één foto. Dat dient een ander doel: verspreiding bevestigen. Neem de geïsoleerde vondsten van oktober 2023: verder dan het buurvak, tot vijf vakken ver, was de soort niet gemeld. Van de vondsten die later zijn hernoemd, had ${pct(beside()[0])} een waarneming van een ander bezoek in of naast het vak. Bij de niet hernoemde was dat ${pct(beside()[1])}. Wie fouten zoekt, begint dus beter bij losse vondsten. Maar een groepje is geen bewijs dat de naam klopt.`),
   el('details', {}, el('summary', {}, 'Toon per groep, voor beide regels samen'), tested(['Groep (hernoemd)', 'Later hernoemd', 'Niet hernoemd', 'Verhouding (95%)'], testedGroups())),
   p(`Kenners bekijken een ongewone plek misschien eerder. Daarom telde ik ook alleen waarnemingen die nu door een kenner zijn goedgekeurd, hernoemd of niet. De verhouding is dan ${ratio(meta.backtest.judged.rules.listed)}. Met alleen waarnemingen met foto is die ${ratio(meta.backtest.photo.rules.listed)}.`),
   p('Dit heeft grenzen. Een kenner kan bij een ongewone plek ook beter kijken, dus een deel van het verschil kan aandacht zijn. Een naam die niet veranderde is geen bewijs dat hij klopt. De meeste hernoemde waarnemingen voldeden aan geen enkele regel. En dit zegt niet hoe vaak automatische goedkeuring fout is.'),
@@ -123,7 +124,7 @@ const dutch = (f) => [
   p('Deze site noemt en vergelijkt geen waarnemers of kenners. Een foto wordt pas geladen als je erop klikt, rechtstreeks van observation.org. Die site ziet dan je internetadres. Je antwoorden en taalkeuze blijven in je browser.'),
   h2('Bronnen'),
   ul(el('span', {}, link(ARCHIVE, 'Observation.org, Nature data from around the World'), `, archief van ${f.archive}, CC BY-NC 4.0`),
-    el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF, maandelijkse kopie op Amazon'), ', 1 december 2026 en 1 oktober 2023'),
+    el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF, maandelijkse kopie op Amazon'), ', 1 december 2026, en 1 oktober 2022, 2023 en 2025'),
     el('span', {}, link('https://www.nederlandsesoorten.nl/', 'Nederlands Soortenregister'), ', Naturalis, CC BY 4.0'),
     el('span', {}, link('https://lks.ndff.nl/versions/1.2.0/', 'NDFF, Lijst Kwetsbare Soorten'), ', versie 1.2.0'),
     'GRIIS, invasieve exoten in Nederland, CC BY 4.0', 'Besluiten Rode Lijsten in de Staatscourant, 2015 tot en met 2026',
@@ -156,7 +157,7 @@ const english = (f) => [
   ul('Only records with a photo that were approved automatically.',
     'Place: no expert-approved record of the species in the square or the eight around it. That can be as near as about 7 kilometres, measured between the centres of the squares.',
     'Out of season: no expert-approved record within 21 days of the date, for species with at least 50 dated records approved by an expert.'),
-  p(`If you choose "Red List without expert" under Show, you see ${num(meta.checks.gap)} records with a photo of Red List species, in squares where no expert has approved the species yet. Once an expert approves one photo per species and square, the combination leaves this list with the next version of the archive. That confirms the find, not that the species lives there.`),
+  p(`If you choose "Red List, not yet approved by an expert" under Show, you see ${num(meta.checks.gap)} records with a photo of Red List species, in squares where no expert has approved the species yet. Once an expert approves one photo per species and square, the combination leaves this list with the next version of the archive. That confirms the find, not that the species lives there.`),
   p('These are simple rules. Species that are spreading also stand out. Red List and invasive species come first. Then the distance to the nearest place where an expert approved the species counts. It weighs more if the species has more approved records: far from hundreds of known places says more than far from three.'),
   h2('Vulnerable species'),
   p('For some species a known location can do harm. The ', link('https://ndff.nl/natuurdata/open-data/lijst-kwetsbare-soorten/', 'list of vulnerable species'), ' of the NDFF, the Dutch national database of flora and fauna, says which. For every species on it, this site points to no single record: not on the map, not under the list and not in the sample. The rule holds all year, even where the NDFF shields only nests or the breeding season.'),
@@ -170,7 +171,8 @@ const english = (f) => [
   p(`Does this order put mistakes first? I chose the weighing on renames made after October 2023. Among the first ${num(first()[0])} records it found ${num(first()[1])}, against ${num(first()[2])} by distance alone. Such a choice can be luck. So I tested it on other renames, those made between October 2022 and October 2023: ${num(meta.backtest.order_before.corrected)} of ${num(meta.backtest.order_before.records)} records with a photo, all species together. The table shows how many of those came first.`),
   ordered(['First', 'This order', 'Distance only', 'By chance']),
   p('At the front, this order finds more than distance alone, and far more than picking at random. Further down, the gain over distance disappears. The numbers are small, and even at the front by far most records were not renamed. Red List and invasive status played no part in this test.'),
-  p(`You can also order the list by most settled per photo. That serves another aim: confirming where species occur. Take the isolated finds of October 2023: beyond the neighbouring squares, up to five squares away, the species was not reported. Of the finds renamed later, ${pct(beside()[0])} had a record from another visit in or next to the square. For those not renamed it was ${pct(beside()[1])}. So to look for mistakes, start with lone finds. But a cluster is no proof that the name is right.`),
+  p(`Does this still hold now that many more photos are approved automatically? Between October 2025 and December 2026, ${num(recent().corrected)} records were given another species name. They met a rule of the list ${ratio(recent().rules.listed)} times as often as others. Among the first ${num(recent().order.first[0][0])} records with a photo this order found ${num(recent().order.first[0][1])}, against ${num(recent().order.first[0][2])} by distance alone. This period overlaps with the one I chose the weighing on. For the order it is therefore not an independent test.`),
+  p(`You can also order the list by most records confirmed with one photo. That serves another aim: confirming where species occur. Take the isolated finds of October 2023: beyond the neighbouring squares, up to five squares away, the species was not reported. Of the finds renamed later, ${pct(beside()[0])} had a record from another visit in or next to the square. For those not renamed it was ${pct(beside()[1])}. So to look for mistakes, start with lone finds. But a cluster is no proof that the name is right.`),
   el('details', {}, el('summary', {}, 'Show per group, for both rules together'), tested(['Group (renamed)', 'Renamed later', 'Not renamed', 'Ratio (95%)'], testedGroups())),
   p(`Experts may look sooner at an unusual place. So I also counted only records that an expert has approved by now, renamed or not. The ratio is then ${ratio(meta.backtest.judged.rules.listed)}. With only records that have a photo it is ${ratio(meta.backtest.photo.rules.listed)}.`),
   p('This has limits. An expert may also look harder at an unusual place, so part of the difference can be attention. A name that did not change is no proof that it is right. Most renamed records met no rule at all. Nor does this say how often automatic approval is wrong.'),
@@ -187,7 +189,7 @@ const english = (f) => [
   p('This site does not name or compare observers or experts. A photo loads only when you click it, directly from observation.org, which then sees your internet address. Your answers and language stay in your browser.'),
   h2('Sources'),
   ul(el('span', {}, link(ARCHIVE, 'Observation.org, Nature data from around the World'), `, archive of ${f.archive}, CC BY-NC 4.0`),
-    el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF monthly copy on Amazon'), ', 1 December 2026 and 1 October 2023'),
+    el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF monthly copy on Amazon'), ', 1 December 2026, and 1 October 2022, 2023 and 2025'),
     el('span', {}, link('https://www.nederlandsesoorten.nl/', 'Dutch Species Register'), ', Naturalis, CC BY 4.0'),
     el('span', {}, link('https://lks.ndff.nl/versions/1.2.0/', 'NDFF, Lijst Kwetsbare Soorten'), ', version 1.2.0'),
     'GRIIS, invasive species in the Netherlands, CC BY 4.0', 'Red List decrees in the Dutch government gazette, 2015 to 2026',
@@ -199,7 +201,7 @@ export function init(loaded) { meta = loaded; }
 export async function show() {
   sources = await load('sources');
   const [title, ...parts] = (lang() === 'nl' ? dutch : english)(facts());
-  const contents = el('nav', { class: 'contents', 'aria-label': t('contents') }, el('ol', {}, parts.filter((part) => part.tagName === 'H2')
-    .map((part) => el('li', {}, el('button', { type: 'button', class: 'quiet', onclick: () => { part.scrollIntoView(); part.focus({ preventScroll: true }); } }, part.textContent)))));
+  const contents = el('nav', { class: 'contents', 'aria-label': t('contents') }, el('details', { open: matchMedia('(min-width: 52.01rem)').matches }, el('summary', {}, t('contents')), el('ol', {}, parts.filter((part) => part.tagName === 'H2')
+    .map((part) => el('li', {}, el('button', { type: 'button', class: 'quiet', onclick: () => { part.scrollIntoView(); part.focus({ preventScroll: true }); } }, part.textContent))))));
   document.getElementById('view-methode').replaceChildren(title, contents, el('div', { class: 'text' }, parts));
 }
