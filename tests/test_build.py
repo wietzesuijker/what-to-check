@@ -1,5 +1,6 @@
 import json
 import re
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -64,6 +65,9 @@ def example(data: Path, shielded: str | None = None) -> None:
         {"dataset": ["m"], "title": ["Museum"], "doi": ["10.1/a"], "license": ["l"]}
     ).to_parquet(data / "datasets.parquet")
     held_back(data, [])
+    (data / "lists").mkdir()
+    with zipfile.ZipFile(data / "lists/cities500.zip", "w") as z:
+        z.writestr("cities500.txt", "")
     (data / "backtest.json").write_text("{}")
     (data / "training.json").write_text("{}")
     (data / "followup.json").write_text("{}")

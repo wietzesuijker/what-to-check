@@ -48,6 +48,7 @@ DECREES = {
 SOURCES = {
     "nsr.zip": "https://api.biodiversitydata.nl/v2/taxon/dwca/getDataSet/nsr",
     "lks.csv": "https://lks.ndff.nl/versions/1.2.0/downloads/lks-1-2-0.csv",
+    "cities500.zip": "https://download.geonames.org/export/dump/cities500.zip",
     "griis.zip": "https://cloud.gbif.org/griis/archive.do?r=griis-nl",
 } | {f"{d}.xml": f"https://zoek.officielebekendmakingen.nl/{d}.xml" for d, _ in DECREES.values()}
 
