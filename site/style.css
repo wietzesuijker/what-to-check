@@ -7,7 +7,7 @@
   --page: #f4f8f6; --sheet: #e6efeb; --ink: #12302c; --soft: #3f5f59; --line: #b3c8c1; --action: #12574d; --on-action: #f4f8f6;
   --s0: #cddbd6; --s1: #e8b04a; --s2: #b87414; --s3: #7d4510; --s4: #42200b; --here: #9a5c12; --red: #8a2f1b; --seen: #a24f93; --shade: 18 48 44;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --page: #10201f; --sheet: #182d2b; --ink: #e4efeb; --soft: #a9c2bb; --line: #3b5751; --action: #9fd6c8; --on-action: #10201f;
     --s0: #29433f; --s1: #6b4413; --s2: #a56c1e; --s3: #dd9f3c; --s4: #ffe3a6; --here: #f7cd7e; --red: #f0a58f; --seen: #b77fb0; --shade: 0 0 0;
@@ -18,7 +18,7 @@ html { scrollbar-color: var(--line) var(--page); -webkit-text-size-adjust: 100%;
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.125rem/1.5 "Alegreya Sans", sans-serif; font-variant-numeric: lining-nums; accent-color: var(--action); caret-color: var(--action); }
 ::selection { background: var(--s1); color: #12302c; }
 :focus-visible { outline: 3px solid var(--action); outline-offset: 3px; border-radius: 3px; }
-main:focus, #square h2:focus, #map:focus:not(:focus-visible) { outline: none; }
+main:focus, #check-filters:focus, #square h2:focus, #map:focus:not(:focus-visible) { outline: none; }
 #said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [hidden] { display: none !important; }
 a { color: var(--action); text-underline-offset: .18em; text-decoration-thickness: 1px; }
@@ -128,7 +128,8 @@ table { border-collapse: collapse; font-variant-numeric: lining-nums tabular-num
 th, td { text-align: left; padding: .4rem 1.5rem .4rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: right; padding-right: 0; }
 
-#check-count { margin-bottom: 1.5rem; color: var(--soft); }
+#check-count, #held-back { margin-bottom: 1.5rem; color: var(--soft); }
+#held-back { margin-top: -1rem; }
 #check-count b { color: var(--ink); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 2.75rem 2rem; }
 .card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .9rem; }
