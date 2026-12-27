@@ -27,9 +27,8 @@ function translate() {
   $('language').lang = lang() === 'nl' ? 'en' : 'nl';
 }
 
-// A link to a chosen group lands on that choice and its first record. The menu starts at the top.
-const start = (view, query) => (linked === 'page' && view === 'nakijken' && query
-  ? $('check-filters').getBoundingClientRect().top + scrollY - 16 : 0);
+// A link in the text with a choice in it lands on that choice. The menu starts at the top.
+const landing = { nakijken: 'check-filters', methode: 'trial' };
 
 // A link opens a view at the top, Back and Forward where the visitor left it.
 let places = new Map();
@@ -55,7 +54,11 @@ async function route(moved) {
   for (const id of Object.keys(views)) $(`view-${id}`).hidden = id !== view;
   const before = $('main').dataset.view;
   $('main').dataset.view = view;
-  if (moved && before !== view) { scrollTo(0, linked ? start(view, query) : places.get(view) ?? 0); $('main').focus({ preventScroll: true }); }
+  if (moved && before !== view) {
+    const target = linked === 'page' && query && $(landing[view]);
+    scrollTo(0, target ? target.getBoundingClientRect().top + scrollY - 16 : linked ? 0 : places.get(view) ?? 0);
+    (target || $('main')).focus({ preventScroll: true });
+  }
   linked = false;
 }
 
