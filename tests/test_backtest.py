@@ -22,13 +22,14 @@ def test_a_record_cannot_vouch_for_itself():
     assert got.squares.tolist() == [5, 0, 0, 2, np.inf]
 
 
-def test_the_order_starts_far_away_and_leaves_out_only_records(monkeypatch):
+def test_the_order_weighs_distance_by_known_records_and_leaves_out_only_records(monkeypatch):
     monkeypatch.setattr(backtest, "FIRST", (1, 2, 9))
     table = pd.DataFrame(
-        [(1, np.inf, True), (2, 5.0, False), (3, 90.0, True), (4, 7.0, False)],
-        columns=["id", "km", "corrected"],
+        [(1, np.inf, True, 1), (2, 5.0, False, 9), (3, 60.0, True, 900), (4, 90.0, False, 3)],
+        columns=["id", "km", "corrected", "known"],
     )
-    assert backtest.farthest_first(table, 100, 10) == [[1, 1, 0.1], [2, 1, 0.2]]
+    # Record 4 is further away, but record 3 is of a much better known species.
+    assert backtest.found_first(table, 100, 10) == [[1, 1, 0, 0.1], [2, 1, 1, 0.2]]
 
 
 def test_company_counts_other_visits_beside_isolated_finds_whatever_became_of_them():

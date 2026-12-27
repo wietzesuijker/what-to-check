@@ -101,8 +101,9 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
 def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     """The unusual records, and those that could confirm a Red List species in its square.
 
-    Threatened and invasive species come first, then the most remote. The order ignores other
-    sources: in the test on renamed records their absence said little.
+    Threatened and invasive species come first, then the most remote, weighed by how
+    well experts know the species: a far find says more if there are many records to be far from.
+    The order ignores other sources: in the test on renamed records their absence said little.
     """
     rows = db.sql("""
         SELECT c.*, s.square, p.photo, p.licence, e.sources, e.dataset, e.last_year AS seen,
@@ -110,7 +111,8 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
         FROM candidates c JOIN squares s USING (x, y) JOIN photo p USING (id)
         LEFT JOIN near_elsewhere e USING (species, x, y) JOIN occurrence o USING (id)
         WHERE far OR off_season OR gap
-        ORDER BY red_list IS NULL AND NOT invasive, far DESC, km DESC, id
+        ORDER BY red_list IS NULL AND NOT invasive, far DESC,
+          km * ln(1 + known) DESC, id
     """).df()
     species = rows.drop_duplicates("species").reset_index(drop=True)
     number = {name: i for i, name in enumerate(species.species)}
