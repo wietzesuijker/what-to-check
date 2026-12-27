@@ -8,8 +8,10 @@ The site is independent. It is not made or endorsed by Naturalis or Observation.
 
 - **Kaart**: for each species and map square, whether an expert approved at least one record.
 - **Nakijken**: automatically approved records with a photo, where no expert approved the species in the same map square or the eight around it, or at that time of year. A second list holds Red List species that have a photo but no expert approval in their square. Each card shows where and when experts did approve the species, and whether another source has it nearby.
-- **Steekproef**: a sample of records with a photo in twelve groups, partly random and partly unusual. Experts can judge it, and the answers give an error rate with its uncertainty.
+- **Steekproef**: a sample of records with a photo in the groups with enough unusual records, partly random and partly unusual. Experts can judge it, and the answers give an error rate with its uncertainty.
 - **Methode**: definitions, sources and limits.
+
+Species on the NDFF [Lijst Kwetsbare Soorten](https://lks.ndff.nl/versions/1.2.0/), whose locations are shielded in Dutch open data, are never linked to a single record. Those that list shows only at 10 km, or not at all, are left off the map.
 
 Unusual does not mean incorrect. Records that got another species name after October 2023 met the rules 2.8 times as often as other records of the same species (95% interval 2.5 to 3.1, 4,330 records of 1,710 species), judged only against records that were in the archive at that time. Part of that can be experts looking harder at unusual places. No error rate is shown until experts have judged the sample.
 
@@ -49,4 +51,4 @@ python3 -m http.server --directory site
 
 ## Licences
 
-No licence has been chosen for the code yet. The files in `site/data` are adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)) and stay under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Species names and origin come from the Dutch Species Register (Naturalis, CC BY 4.0) and GRIIS (CC BY 4.0). The other GBIF sources are credited in `site/data/sources.json` and on the method page. Photos are not stored here. They load from observation.org under their own licence. The typeface is Alegreya Sans (SIL Open Font License, in `site/fonts`).
+No licence has been chosen for the code yet. The files in `site/data` are adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)) and stay under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Species names and origin come from the Dutch Species Register (Naturalis, CC BY 4.0) and GRIIS (CC BY 4.0). The NDFF list of vulnerable species is read when the data is built and is not copied here. The other GBIF sources are credited in `site/data/sources.json` and on the method page. Photos are not stored here. They load from observation.org under their own licence. The typeface is Alegreya Sans (SIL Open Font License, in `site/fonts`).

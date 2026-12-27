@@ -1,7 +1,8 @@
-"""Species names, groups, official Red List categories and invasive status.
+"""Species names, groups, official Red List categories, invasive and shielded status.
 
 Red Lists come from the decrees in the Staatscourant, names from the Dutch Species Register
-(Naturalis, CC BY 4.0) and invasive species from GRIIS Netherlands (CC BY 4.0).
+(Naturalis, CC BY 4.0), invasive species from GRIIS Netherlands (CC BY 4.0) and species whose
+locations are shielded in open data from the NDFF Lijst Kwetsbare Soorten.
 Run as: python -m what_to_check.lists data/lists data/taxa.parquet
 """
 
@@ -46,6 +47,7 @@ DECREES = {
 }
 SOURCES = {
     "nsr.zip": "https://api.biodiversitydata.nl/v2/taxon/dwca/getDataSet/nsr",
+    "lks.csv": "https://lks.ndff.nl/versions/1.2.0/downloads/lks-1-2-0.csv",
     "griis.zip": "https://cloud.gbif.org/griis/archive.do?r=griis-nl",
 } | {f"{d}.xml": f"https://zoek.officielebekendmakingen.nl/{d}.xml" for d, _ in DECREES.values()}
 
@@ -211,6 +213,29 @@ def red_list(folder: Path, names: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(found, columns=columns)
 
 
+def shield(names: pd.DataFrame, listed: pd.DataFrame) -> pd.DataFrame:
+    """Mark species whose locations the NDFF shields in open data.
+
+    "record": never point to a single find. "map": the NDFF shows every record at 10 km or not at
+    all, which is coarser than the squares here, so the species also stays off the map.
+    A subspecies shields its whole species from links, because the archive name may not tell them
+    apart. It does not take the whole species off the map.
+    """
+    known = names.set_index("name").species
+    listed = listed.assign(name=listed.wetenschappelijke_naam.map(binomial)).dropna(subset="name")
+    coarse = (listed.kwetsbare_data == "Alle records") & listed.publieksgrid.isin(
+        ["10", "verborgen"]
+    )
+    off_map = listed.name[coarse & (listed.name == listed.wetenschappelijke_naam)]
+    # Names the register lacks are kept, or their records would slip through.
+    new = pd.DataFrame({"name": sorted(set(listed.name) - set(known.index))})
+    names = pd.concat([names, new.assign(species=new.name, exotic=False)], ignore_index=True)
+    names["shielded"] = None
+    for level, found in (("record", listed.name), ("map", off_map)):
+        names.loc[names.species.isin({known.get(n, n) for n in found}), "shielded"] = level
+    return names
+
+
 def main(folder: Path, out: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     for file, url in SOURCES.items():
@@ -241,7 +266,8 @@ def main(folder: Path, out: Path) -> None:
     names["invasive"] = names.species.isin(alien)
     # The register files lichens under fungi, so the lichen decree decides.
     names.loc[names.red_decree == DECREES["lichens"][0], "group"] = "lichens"
-    names.to_parquet(out)
+    listed = pd.read_csv(folder / "lks.csv", dtype=str)
+    shield(names, listed).to_parquet(out)
 
 
 if __name__ == "__main__":

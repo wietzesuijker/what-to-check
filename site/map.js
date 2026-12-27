@@ -124,10 +124,10 @@ const button = (text, onclick) => el('button', { type: 'button', class: 'link', 
 function speciesItem([index, , photo, noPhoto, flags, newest]) {
   const names = data.species[index];
   const counts = [photo && t('withPhoto', num(photo)), noPhoto && t('withoutPhoto', num(noPhoto))].filter(Boolean).join(', ');
-  const notes = [!photo && t('needsVisit'), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
+  const notes = [!photo ? t('needsVisit') : !newest && t('shielded'), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
   return el('li', {},
     el('p', { class: 'species' }, title(names), ' ', tags(names)),
-    el('p', { class: 'note' }, `${counts}. ${notes} `, photo && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null,
+    el('p', { class: 'note' }, `${counts}. ${notes} `, newest && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null,
       newest ? [' ', el('a', { href: recordUrl(newest), rel: 'noopener' }, t('openNewest'))] : null));
 }
 
@@ -154,7 +154,7 @@ function overview() {
     const names = data.species[species];
     const mine = data.lone.filter((row) => row[0] === species);
     return [el('h2', {}, title(names)), el('p', {}, tags(names)), el('p', {}, t('speciesText', t('squaresOf', num(mine.length)))),
-      mine.some((row) => row[2] && row[4] & 1) ? el('p', {}, checkLink(names[0], 'unusual')) : '', el('p', {}, button(t('back'), () => choose(group)))];
+      mine.some((row) => row[5] && row[4] & 1) ? el('p', {}, checkLink(names[0], 'unusual')) : '', el('p', {}, button(t('back'), () => choose(group)))];
   }
   const counts = new Map();
   for (const row of data.lone) if (fits(row)) counts.set(row[0], (counts.get(row[0]) ?? 0) + 1);

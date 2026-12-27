@@ -26,6 +26,7 @@ def test_counts_by_approver_and_photo(tmp_path):
             "invasive": [False] * 2,
             "red_list": ["VU"] * 2,
             "dutch": ["Zwarte mees"] * 2,
+            "shielded": [None] * 2,
         }
     )
     rows.to_parquet(tmp_path / "occurrence.parquet")

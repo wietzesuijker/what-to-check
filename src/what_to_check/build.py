@@ -205,7 +205,10 @@ def write_audit(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
 
 def main(data: Path, out: Path, archive: str) -> None:
     db = connect(data / "obs", data / "taxa.parquet")
-    db.execute(f"CREATE TABLE cells AS SELECT * FROM '{data}/cells.parquet'")
+    db.execute(f"""
+        CREATE TABLE cells AS FROM '{data}/cells.parquet'
+        ANTI JOIN (FROM '{data}/taxa.parquet' WHERE shielded = 'map') USING (species)
+    """)
     db.execute(f"CREATE VIEW candidates AS SELECT * FROM '{data}/candidates.parquet'")
     # Far means no expert-approved record in the square or its eight neighbours.
     db.execute("""
@@ -214,12 +217,13 @@ def main(data: Path, out: Path, archive: str) -> None:
           FROM cells, range(-1, 2) a(dx), range(-1, 2) b(dy) WHERE expert > 0)
         SELECT species, x, y, true AS far FROM cells ANTI JOIN near USING (species, x, y)
     """)
-    # One record with a photo to open per species and square without an expert.
+    # One record with a photo to open per species and square without an expert. Shielded species
+    # get none.
     db.execute("""
         CREATE TABLE newest AS
         SELECT species, x, y, arg_max(id, (year, day_start, id)) AS id FROM records
         SEMI JOIN (FROM cells WHERE expert = 0) c USING (species, x, y)
-        WHERE photos > 0 GROUP BY ALL
+        WHERE photos > 0 AND shielded IS NULL GROUP BY ALL
     """)
     for name in ("audit", "datasets"):
         db.execute(f"CREATE TABLE {name} AS SELECT * FROM '{data}/{name}.parquet'")

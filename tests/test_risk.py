@@ -29,7 +29,12 @@ def test_candidates_flag_far_and_off_season(tmp_path):
         expert + auto, columns=["species", "x", "y", "day_start", "expert", "automatic", "photos"]
     )
     records = records.assign(
-        id=range(len(records)), dutch="A", group="moths", red_list="VU", invasive=False
+        id=range(len(records)),
+        dutch="A",
+        group="moths",
+        red_list="VU",
+        invasive=False,
+        shielded=None,
     ).assign(province="Utrecht", year=2024, month=1, day_end=records.day_start)
     cells = pd.DataFrame(
         [("a", 100, 1040, 60), ("a", 104, 1040, 0)], columns=["species", "x", "y", "expert"]
