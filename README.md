@@ -15,6 +15,8 @@ Species on the NDFF [Lijst Kwetsbare Soorten](https://lks.ndff.nl/versions/1.2.0
 
 Unusual does not mean incorrect. Records that got another species name after October 2023 met the rules 2.8 times as often as other records of the same species (95% interval 2.5 to 3.1, 4,330 records of 1,710 species), judged only against records that were in the archive at that time. That leaves out name changes made 20 times or more. Among those 2,929 records alone, 2.2% met a rule, against 1.7% of the others, which is no clear difference. The list may not find mix-ups between common species that look alike and grow in the same place. Part of the difference can be experts looking harder at unusual places. No error rate is shown until experts have judged the sample.
 
+Whether the list helps is being measured. Of the 3,718 ordinary finds on it (a species in a square, not on a Red List, not invasive, not in the sample), a random 728 are held back from the site. The first archive that Observation.org itself publishes with a file date in 2028 decides. The list helps if a larger share of the finds shown than of those held back was settled, with the whole 95% interval of the difference above zero. Settled means that an expert approved a record of the find or that a record left the archive, as rejected ones do. Only the records that stood out on 22 December 2026 count. Without such an archive by 1 July 2028, or if a record of the trial has a status there other than `Approved | Automated` or one starting with `Approved | Expert`, the trial ends undecided. The site is built from the frozen start file, so a new archive changes nothing in the draw. The rule and the comparison are in [trial.py](src/what_to_check/trial.py). The SHA-256 of the frozen start file is `3e06ae55f1c8f5d1d52852206959f58fca88097b1e501ef283f355d793be076f`.
+
 ## Rebuild it
 
 Needs [uv](https://docs.astral.sh/uv/) and `unzip`. The archive is read as a stream and never unpacked to disk.
@@ -30,6 +32,8 @@ uv run python -m what_to_check.status data/obs data/taxa.parquet data/cells.parq
 uv run python -m what_to_check.risk data/obs data/taxa.parquet data/cells.parquet data/candidates.parquet
 uv run python -m what_to_check.elsewhere 2026-12-01 data/elsewhere.parquet
 uv run python -m what_to_check.audit data/candidates.parquet data/audit.parquet
+# Once only. The site needs data/trial.parquet, and the draw must not change.
+uv run python -m what_to_check.trial start data
 uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet data/audit.parquet data/photos.parquet
 
 # Which records got another name after each snapshot, and whether the rules pointed at them.
@@ -51,6 +55,8 @@ uv run python -m what_to_check.build data site/data 2026-12-22
 
 # The error rate per group, once experts have sent their answers.
 uv run python -m what_to_check.score data/audit.parquet answers/*.csv
+# The trial: shown finds against those held back, in a later archive.
+uv run python -m what_to_check.trial result data/trial.parquet data/obs/occurrence.parquet
 
 python3 -m http.server --directory site
 ```

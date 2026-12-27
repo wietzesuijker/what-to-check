@@ -23,7 +23,7 @@ main:focus, #square h2:focus, #map:focus:not(:focus-visible) { outline: none; }
 [hidden] { display: none !important; }
 a { color: var(--action); text-underline-offset: .18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
-h1, h2, h3 { line-height: 1.12; text-wrap: balance; margin: 0; }
+h1, h2, h3 { line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; margin: 0; }
 h1 { font-size: clamp(2rem, 1.6rem + 1.6vw, 2.9rem); font-weight: 800; letter-spacing: -.02em; }
 h2 { font-size: 1.5rem; font-weight: 800; }
 p, li { text-wrap: pretty; } p { margin: 0; max-width: 36rem; }
@@ -53,7 +53,8 @@ footer p { border-top: 1px solid var(--line); padding-top: 1.5rem; }
 .know li { color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
 .know a { display: inline-block; padding-block: .5rem; font-weight: 700; }
 
-button, select, input[type=search] { font: inherit; color: inherit; min-height: 2.75rem; border-radius: 4px; border: 1px solid var(--soft); background: var(--page); padding: .35rem .8rem; }
+section > *, .reasons > *, .list > *, #square > * { min-width: 0; }
+button, select, input[type=search] { max-width: 100%; font: inherit; color: inherit; min-height: 2.75rem; border-radius: 4px; border: 1px solid var(--soft); background: var(--page); padding: .35rem .8rem; }
 button { cursor: pointer; transition: background-color .18s cubic-bezier(.2, .8, .2, 1); }
 button:hover { background: var(--sheet); }
 button:disabled { color: var(--soft); border-color: var(--line); cursor: not-allowed; background: none; }
@@ -61,9 +62,9 @@ button:disabled { color: var(--soft); border-color: var(--line); cursor: not-all
 button.link { all: unset; cursor: pointer; color: var(--action); text-decoration: underline; text-underline-offset: .18em; padding-block: .35rem; }
 button.link:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.25rem; margin-bottom: 1.5rem; }
-.filters label { display: grid; gap: .15rem; font-size: 1rem; color: var(--soft); }
-.filters select, .filters input[type=search] { font-size: 1.125rem; color: var(--ink); min-width: 12rem; }
-.filters select { max-width: 17rem; text-overflow: ellipsis; }
+.filters label { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; gap: .15rem; font-size: 1rem; color: var(--soft); }
+.filters select, .filters input[type=search] { font-size: 1.125rem; color: var(--ink); min-width: min(12rem, 100%); }
+.filters select { max-width: min(17rem, 100%); text-overflow: ellipsis; }
 .filters .tick { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--ink); }
 .tick input { width: 1.2rem; height: 1.2rem; margin: 0; }
 
@@ -98,11 +99,11 @@ figcaption { margin-top: 1rem; color: var(--soft); font-size: 1rem; }
 .latin { font-weight: 400; color: var(--soft); }
 .note { color: var(--soft); font-size: 1rem; }
 .rank { display: grid; }
-.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(4.5rem, auto); gap: 1rem; align-items: baseline; border-bottom: 1px solid var(--line); font-variant-numeric: lining-nums tabular-nums; }
+.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(min(4.5rem, 20%), auto); gap: 1rem; align-items: baseline; border-bottom: 1px solid var(--line); font-variant-numeric: lining-nums tabular-nums; }
 .rank span { text-align: right; color: var(--soft); }
-.evidence { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1.25rem; align-items: end; width: 100%; }
+.evidence { display: grid; grid-template-columns: min(6.5rem, 40%) minmax(0, 1fr); gap: 1.25rem; align-items: end; width: 100%; }
 .mini { display: block; width: 100%; overflow: visible; }
-.evidence figcaption { margin-top: .35rem; line-height: 1.2; font-size: .95rem; }
+.evidence figcaption { overflow-wrap: anywhere; margin-top: .35rem; line-height: 1.2; font-size: .95rem; }
 .mini .here { fill: var(--here); stroke: var(--page); stroke-width: 2; }
 .mini circle.here[r="24"] { stroke-width: 6; }
 .mini .today { stroke: var(--here); stroke-width: 2; fill: none; }
@@ -123,11 +124,12 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 #check-count { margin-bottom: 1.5rem; color: var(--soft); }
 #check-count b { color: var(--ink); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 2.75rem 2rem; }
-.card { display: grid; align-content: start; gap: .9rem; }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .9rem; }
 .card h2 { font-size: 1.3rem; }
 .caption details { margin: 0; font-size: 1.05rem; }
 .caption details ul { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .caption { display: grid; align-content: start; justify-items: start; gap: .55rem; }
+.where, .reasons, .credit { overflow-wrap: anywhere; }
 .where, .reasons { font-size: 1.05rem; }
 .reasons { display: grid; gap: .35rem; }
 .tags:empty { display: none; }
@@ -137,7 +139,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 .judge .stage { place-items: start; }
 .card .stage.open { aspect-ratio: max(var(--r, 0), 4 / 3); }
 .card .stage:not(.open) { aspect-ratio: auto; height: 7.5rem; }
-.plate { position: relative; width: 100%; height: 100%; display: grid; background: var(--sheet); padding: .75rem; }
+.plate { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--sheet); padding: .75rem; }
 .plate::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
     linear-gradient(135deg, var(--soft) 50%, transparent calc(50% + 1px)) 0 0, linear-gradient(225deg, var(--soft) 50%, transparent calc(50% + 1px)) 100% 0,
@@ -177,6 +179,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 .prose h2:focus { outline: none; }
 .prose h1 { margin-bottom: 1.25rem; }
 .prose h2 { margin: 2.75rem 0 .7rem; }
+.text li { overflow-wrap: anywhere; }
 .prose p + p, .prose ul + p, .prose details + p { margin-top: .9rem; }
 .prose ul { list-style: disc; padding-left: 1.2rem; display: grid; gap: .45rem; margin-top: .7rem; }
 .prose table { width: 100%; margin-top: 1rem; }

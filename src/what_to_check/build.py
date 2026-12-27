@@ -8,11 +8,13 @@ from __future__ import annotations
 import json
 import shutil
 import sys
+from math import hypot
 from pathlib import Path
 
 import duckdb
 import pandas as pd
 
+from what_to_check.risk import SQUARE_KM
 from what_to_check.spread import new_squares
 from what_to_check.status import connect
 
@@ -114,17 +116,32 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     return summary
 
 
+def within(squares: set[tuple[int, int]], spot: tuple[int, int], km: float) -> bool:
+    """Whether every square within this distance of the spot is one of these squares."""
+    wide, high = SQUARE_KM
+    x, y = spot
+    across, up = int(km / wide), int(km / high)
+    return all(
+        (x + i, y + j) in squares
+        for i in range(-across, across + 1)
+        for j in range(-up, up + 1)
+        if hypot(i * wide, j * high) <= km
+    )
+
+
 def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     """The unusual records, and those that could confirm a Red List species in its square.
 
     Threatened and invasive species come first, then the most remote, weighed by how
     well experts know the species: a far find says more if there are many records to be far from.
+    Finds held back for the trial are left out, here and in the links on the map.
     The order ignores other sources: in the test on renamed records their absence said little.
     """
     rows = db.sql("""
         SELECT c.*, s.square, p.photo, p.licence, e.sources, e.dataset, e.last_year AS seen,
           o.life_stage
-        FROM candidates c JOIN squares s USING (x, y) JOIN photo p USING (id)
+        FROM candidates c ANTI JOIN held USING (species, x, y)
+        JOIN squares s USING (x, y) JOIN photo p USING (id)
         LEFT JOIN near_elsewhere e USING (species, x, y) JOIN occurrence o USING (id)
         WHERE far OR off_season OR gap
         ORDER BY red_list IS NULL AND NOT invasive, far DESC,
@@ -164,7 +181,12 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     evidence = write_known(db, species, out)
     unusual = rows[rows.far | rows.off_season]
     # The front page tells the story of the first far record, from a file of its own to stay light.
-    first = next((record for record in records if record[5]), None)
+    # No unseen place abroad may be nearer than the nearest known one,
+    # whose distance is rounded.
+    grid = {i: (x, y) for x, y, i in db.sql("SELECT x, y, square FROM squares").fetchall()}
+    far = [record for record in records if record[5]]
+    inland = (r for r in far if within(set(grid.values()), grid[r[2]], r[5] + 0.5))
+    first = next(inland, far[0] if far else None)
     dump(
         out / "opening.json",
         first
@@ -176,7 +198,8 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
             "groups": unusual.group.value_counts().sort_index().to_dict(),
         },
     )
-    return {"unusual": len(unusual), "gap": int(rows.gap.sum())}
+    held = db.sql("SELECT count(*) FILTER (held), count(*) FROM trial").fetchall()[0]
+    return {"unusual": len(unusual), "gap": int(rows.gap.sum()), "held": held}
 
 
 def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path) -> list[list]:
@@ -250,15 +273,20 @@ def main(data: Path, out: Path, archive: str) -> None:
           FROM cells, range(-1, 2) a(dx), range(-1, 2) b(dy) WHERE expert > 0)
         SELECT species, x, y, true AS far FROM cells ANTI JOIN near USING (species, x, y)
     """)
-    # One record with a photo to open per species and square without an expert.
+    for name in ("audit", "datasets"):
+        db.execute(f"CREATE TABLE {name} AS SELECT * FROM '{data}/{name}.parquet'")
+    # From the frozen start: a new archive or sample must not release or add a find.
+    db.execute(f"CREATE TABLE trial AS SELECT species, x, y, held FROM '{data}/trial.parquet'")
+    db.execute("CREATE TABLE held AS SELECT species, x, y FROM trial WHERE held")
+    # One record with a photo to open per species and square without an expert. Finds held back
+    # get none.
     db.execute("""
         CREATE TABLE newest AS
         SELECT species, x, y, arg_max(id, (year, day_start, id)) AS id FROM records
         SEMI JOIN (FROM cells WHERE expert = 0) c USING (species, x, y)
+        ANTI JOIN held USING (species, x, y)
         WHERE photos > 0 GROUP BY ALL
     """)
-    for name in ("audit", "datasets"):
-        db.execute(f"CREATE TABLE {name} AS SELECT * FROM '{data}/{name}.parquet'")
     db.execute(f"CREATE VIEW occurrence AS SELECT * FROM '{data}/obs/occurrence.parquet'")
     db.execute(f"""
         CREATE TABLE photo AS SELECT id, min(photo) AS photo, arg_min(licence, photo) AS licence
