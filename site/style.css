@@ -188,7 +188,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
   .filters select, .filters input[type=search] { width: 100%; }
   #language { margin-left: auto; }
   .top { gap: .1rem 1rem; }
-  nav { order: 3; width: 100%; gap: 0 1.1rem; }
+  .top nav { order: 3; width: 100%; gap: 0 1.1rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) { #map path, .key, .bar span { forced-color-adjust: none; } }
