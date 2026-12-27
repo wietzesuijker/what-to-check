@@ -48,14 +48,13 @@ function breaks() {
   return { cuts: [...new Set(cuts)].filter((cut) => cut > sorted[0]), low: sorted[0], high: sorted.at(-1) };
 }
 
-const states = () => (expert ? ['expert', 'auto', 'none'] : ['auto', 'hidden']);
-const FILL = { expert: 'known', auto: 's2', none: 's0', hidden: 's0' };
+const FILL = { expert: 'known', auto: 's2', none: 's0' };
 const keyItem = (colour, text) => el('li', {}, el('span', { class: `key ${colour}` }), text);
 
 function legend({ cuts, low, high }) {
   if (species !== null) {
     return $('legend').replaceChildren(el('p', {}, title(data.species[species])),
-      el('ul', {}, states().map((state) => keyItem(FILL[state], t('states')[state]))));
+      el('ul', {}, Object.keys(FILL).map((state) => keyItem(FILL[state], t('states')[state]))));
   }
   const share = isShare();
   const show = share ? pct : num;
@@ -139,7 +138,7 @@ const button = (text, onclick) => el('button', { type: 'button', class: 'link', 
 function speciesItem([index, , photo, noPhoto, flags, newest]) {
   const names = data.species[index];
   const counts = [photo && t('withPhoto', num(photo)), noPhoto && t('withoutPhoto', num(noPhoto))].filter(Boolean).join(', ');
-  const notes = [!photo ? t('needsVisit') : !newest && t('shielded'), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
+  const notes = [!photo && t('needsVisit'), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
   return el('li', {},
     el('p', { class: 'species' }, title(names), ' ', tags(names)),
     el('p', { class: 'note' }, `${counts}. ${notes} `, newest && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null,
@@ -175,7 +174,7 @@ function overview() {
   if (species !== null) {
     const names = data.species[species];
     const mine = data.lone.filter((row) => row[0] === species);
-    return [el('h2', {}, title(names)), el('p', {}, tags(names)), el('p', {}, t('speciesText', t('squaresOf', num(mine.length)), expert && t('squaresOf', num(expert.length)))),
+    return [el('h2', {}, title(names)), el('p', {}, tags(names)), el('p', {}, t('speciesText', t('squaresOf', num(mine.length)), t('squaresOf', num(expert.length)))),
       mine.some((row) => row[5] && row[4] & 1) ? el('p', {}, checkLink(names[0], 'unusual')) : '', el('p', {}, button(t('back'), () => choose(group)))];
   }
   const counts = new Map();
@@ -202,7 +201,7 @@ function fill(box) {
   const found = values.get(picked);
   const parts = [el('h2', {}, placeName(meta.squares[picked], meta.provinces)),
     el('p', {}, button(t('close'), () => { picked = null; mark(); panel(); }))];
-  if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[expert ? found?.state ?? 'none' : 'hidden']));
+  if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[found?.state ?? 'none']));
   if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t('squareNone')));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
   parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total))));
@@ -231,7 +230,7 @@ function table() {
 function describe(square) {
   const { n, total, state, value } = values.get(square);
   if (state === 'auto') return t('autoRecords', num(value));
-  return state ? t('states')[expert ? state : 'hidden'] : t('ofSpecies', num(n), num(total));
+  return state ? t('states')[state] : t('ofSpecies', num(n), num(total));
 }
 
 function pick(square) {
@@ -307,9 +306,10 @@ async function find(text) {
   if (values.has(square)) { pick(square); return reveal(); }
   await fillNames();
   const same = (entry) => [entry[0], entry[1]].some((name) => name?.toLowerCase() === wanted);
-  const like = (entry) => [entry[0], entry[1]].some((name) => name?.toLowerCase().includes(wanted));
-  const hit = findable.find(same) ?? findable.find(like);
+  const like = (test) => (entry) => [entry[0], entry[1]].some((name) => name && test(name.toLowerCase()));
+  const hit = findable.find(same) ?? findable.find(like((name) => name.startsWith(wanted))) ?? findable.find(like((name) => name.includes(wanted)));
   if (!hit) { $('find-note').textContent = t('findNone', text.trim()); return; }
+  if (!hit[2]) { $('find-note').textContent = t('withheld', common(hit)); return; }
   picked = null;
   choose(hit[2], hit[0]);
 }

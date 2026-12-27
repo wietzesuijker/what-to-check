@@ -104,17 +104,20 @@ def test_site_data_from_a_small_archive(tmp_path):
 
 
 def test_shielded_species_are_never_pointed_to(tmp_path):
-    for level, on_map in (("record", True), ("map", False)):
+    for level in ("record", "map"):
         example(tmp_path / level, level)
         out = tmp_path / f"site-{level}"
         build.main(tmp_path / level, out, "2026-12-22")
         assert json.loads((out / "check.json").read_text())["records"] == []
         assert json.loads((out / "opening.json").read_text()) is None
         group = json.loads((out / "g" / "butterflies.json").read_text())
-        assert ("Aglais io" in [names[0] for names in group["species"]]) is on_map
-        assert not any(row[5] for row in group["lone"])
-        expert = json.loads((out / "e" / "butterflies.json").read_text())
-        assert expert == ([None, []] if on_map else [[]])
+        assert [names[0] for names in group["species"]] == ["Vanessa atalanta"]
+        assert json.loads((out / "e" / "butterflies.json").read_text()) == [[]]
+        assert group["totals"] == [[group["lone"][0][1], 1, 0]]
+        # Only the name is on the site, to tell who looks for it why it is missing.
+        assert ["Aglais io", "Dagpauwoog", None] in json.loads((out / "species.json").read_text())
+        files = [p for p in out.rglob("*.json") if "Aglais io" in p.read_text()]
+        assert {p.name for p in files} <= {"species.json", "butterflies.json", "meta.json"}
 
 
 def test_page_texts_exist_in_both_languages():
