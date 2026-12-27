@@ -49,8 +49,9 @@ function draw(focus) {
   } }, t('clear'));
   const question = el('h2', { id: 'question' }, t('question', common(species)));
   const slot = plate(photo, licence, common(species), id, seen);
-  slot.querySelector('.plate').setAttribute('aria-labelledby', 'question');
-  slot.querySelector('.plate button')?.setAttribute('aria-describedby', 'question');
+  const sheet = slot.querySelector('.plate');
+  sheet.setAttribute('role', 'group');
+  sheet.setAttribute('aria-labelledby', 'question');
   $('sample').replaceChildren(
     el('p', { role: 'status' }, el('b', {}, count === records.length ? t('done') : count && count % ROUND === 0 ? t('roundDone', count / ROUND) : t('progress', count % ROUND, Math.floor(count / ROUND) + 1)), ` ${t('inGroup', num(count), num(records.length))}`),
     el('div', { class: 'judge' },
@@ -64,7 +65,7 @@ function draw(focus) {
           el('button', { type: 'button', class: 'quiet', disabled: position === records.length - 1, onclick: () => go(position + 1) }, t('next'))))),
     el('p', { class: 'keep' }, t('kept'), el('a', { href: 'https://github.com/wietzesuijker/what-to-check/issues/new', rel: 'noopener' }, t('shareLink')), '.'),
     el('div', { class: 'steps' }, el('button', { type: 'button', disabled: !count, onclick: download }, t('download')), clear));
-  if (focus) (slot.querySelector('.plate button') ?? slot.querySelector('.plate')).focus();
+  if (focus) sheet.focus();
 }
 
 async function refresh() {

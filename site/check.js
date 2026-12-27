@@ -8,18 +8,15 @@ const PAGE = 24;
 const SEVERITY = ['CR', 'EN', 'VU', 'NT', 'RE', 'REW'];
 const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
-let meta, data, evidence, shown = PAGE;
+let meta, data, evidence, typing, shown = PAGE;
 
-// Photos the visitor asked for stay open when a card is drawn again.
-const opened = new Set();
-// An empty plate slot. The photo only loads from its source when the visitor asks for it.
+// A plate slot. The browser fetches the photo from its source once the slot comes near the screen.
 // `seen` runs once the visitor could judge it: the photo is there, or the record was opened.
 export function plate(photo, licence, name, id, seen = () => {}) {
   const slot = el('div', { class: 'plate', tabindex: '-1' });
   const stage = el('div', { class: 'stage' }, slot);
-  const show = () => {
-    opened.add(photo);
-    const image = el('img', { alt: t('photoAlt', name) });
+  const show = (retried) => {
+    const image = el('img', { alt: t('photoAlt', name), loading: 'lazy' });
     image.addEventListener('load', () => {
       // The slot takes the shape of the photo, so the mounts hold its corners.
       stage.style.setProperty('--r', image.naturalWidth / image.naturalHeight);
@@ -27,15 +24,13 @@ export function plate(photo, licence, name, id, seen = () => {}) {
       slot.replaceChildren(image);
       seen();
     });
-    image.addEventListener('error', () => slot.replaceChildren(el('div', { class: 'broken' }, el('p', { role: 'alert' }, t('photoFailed')),
-      el('button', { type: 'button', onclick: open }, el('b', {}, t('retry'))))));
-    stage.classList.add('open');
-    slot.replaceChildren(el('p', { role: 'status' }, t('photoLoading')));
+    // Without a connection every photo fails at once, so only a failed retry is announced.
+    image.addEventListener('error', () => slot.replaceChildren(el('div', { class: 'broken' }, el('p', { role: retried && 'alert' }, t('photoFailed')),
+      el('button', { type: 'button', onclick: () => { show(true); slot.focus(); } }, el('b', {}, t('retry'))))));
+    slot.replaceChildren(el('p', { 'aria-hidden': 'true' }, t('photoLoading')), image);
     image.src = `https://observation.org/photos/${photo}.jpg`;
   };
-  const open = () => { show(); slot.focus(); };
-  slot.append(el('button', { type: 'button', onclick: open }, el('b', {}, t('showPhoto')), el('span', {}, t('showFrom'))));
-  if (opened.has(photo)) show();
+  show();
   const [label, path] = licence === 'zero' ? ['CC0', 'publicdomain/zero/1.0'] : [`CC ${licence.toUpperCase()} 4.0`, `licenses/${licence}/4.0`];
   return el('div', { class: 'mount' }, stage, el('p', { class: 'credit' }, el('a', { href: recordUrl(id), rel: 'noopener', onclick: seen }, t('credit')), ', ',
     el('a', { href: `https://creativecommons.org/${path}/`, rel: 'license noopener' }, label)));
@@ -131,7 +126,11 @@ function keep() {
 
 export function init(loaded) {
   meta = loaded;
-  $('check-filters').addEventListener('input', () => { shown = PAGE; draw(); keep(); });
+  $('check-filters').addEventListener('input', (event) => {
+    clearTimeout(typing);
+    // A redraw fetches photos, so typing a name waits for a pause.
+    typing = setTimeout(() => { shown = PAGE; draw(); keep(); }, event.target.name === 'species' ? 300 : 0);
+  });
   $('more-filters').addEventListener('click', () => allFilters(!$('check-filters').classList.contains('all')));
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
   $('more').addEventListener('click', () => {
@@ -139,7 +138,9 @@ export function init(loaded) {
     shown += PAGE;
     draw();
     // Keyboard users continue at the first new record.
-    $('cards').children[first]?.querySelector('button')?.focus();
+    const next = $('cards').children[first];
+    next.tabIndex = -1;
+    next.focus({ preventScroll: true });
   });
 }
 
