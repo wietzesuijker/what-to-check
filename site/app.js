@@ -27,6 +27,9 @@ function translate() {
   $('language').lang = lang() === 'nl' ? 'en' : 'nl';
 }
 
+// A link opens a view at the top, Back and Forward where the visitor left it.
+let places = new Map();
+let linked = false;
 let latest = 0;
 async function route(moved) {
   const mine = ++latest;
@@ -48,7 +51,8 @@ async function route(moved) {
   for (const id of Object.keys(views)) $(`view-${id}`).hidden = id !== view;
   const before = $('main').dataset.view;
   $('main').dataset.view = view;
-  if (moved && before !== view) { scrollTo(0, 0); $('main').focus({ preventScroll: true }); }
+  if (moved && before !== view) { scrollTo(0, linked ? 0 : places.get(view) ?? 0); $('main').focus({ preventScroll: true }); }
+  linked = false;
 }
 
 async function start() {
@@ -58,9 +62,20 @@ async function start() {
   again = () => route(false);
   translate();
   for (const view of Object.values(views)) view.init(meta, fail);
-  addEventListener('hashchange', () => route(true));
+  history.scrollRestoration = 'manual';
+  addEventListener('pagehide', () => { places.set($('main').dataset.view, scrollY); try { sessionStorage.setItem('places', JSON.stringify([...places])); } catch { /* storage is off */ } });
+  addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[href^="#"]');
+    const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
+    linked = Boolean(link) && !newTab && link.hash !== location.hash;
+  });
+  addEventListener('hashchange', () => { places.set($('main').dataset.view, scrollY); route(true); });
   $('language').addEventListener('click', () => { setLang(lang() === 'nl' ? 'en' : 'nl'); translate(); route(false); });
+  if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate') {
+    try { places = new Map(JSON.parse(sessionStorage.getItem('places'))); } catch { /* storage is off */ }
+  }
   await route(false);
+  scrollTo(0, places.get($('main').dataset.view) ?? 0);
 }
 
 translate();

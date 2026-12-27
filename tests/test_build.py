@@ -9,6 +9,14 @@ from what_to_check import build, risk, status
 EXPERT, AUTOMATIC = "Approved | Expert", "Approved | Automated"
 
 
+def held_back(data: Path, rows: list[tuple]) -> None:
+    """The frozen start of the trial: species, x, y and whether the find is held back."""
+    frame = pd.DataFrame(rows, columns=["species", "x", "y", "held"])
+    frame.astype({"species": str, "x": int, "y": int, "held": bool}).to_parquet(
+        data / "trial.parquet"
+    )
+
+
 def example(data: Path, shielded: str | None = None) -> None:
     """Two species: one known near Utrecht only, with automatic records there and far away."""
     rows = [(i, "Aglais io", 5.10, 52.05, 180, EXPERT) for i in range(1, 61)]
@@ -55,6 +63,7 @@ def example(data: Path, shielded: str | None = None) -> None:
     pd.DataFrame(
         {"dataset": ["m"], "title": ["Museum"], "doi": ["10.1/a"], "license": ["l"]}
     ).to_parquet(data / "datasets.parquet")
+    held_back(data, [])
     (data / "backtest.json").write_text("{}")
     (data / "training.json").write_text("{}")
     (data / "followup.json").write_text("{}")
@@ -81,7 +90,7 @@ def test_site_data_from_a_small_archive(tmp_path):
     # The map of a species tells its expert squares from those nobody reported.
     assert read["e/butterflies.json"] == [[square[102, 1041]], []]
     assert ["Aglais io", "Dagpauwoog", "butterflies"] in read["species.json"]
-    assert meta["checks"] == {"unusual": 2, "gap": 3}
+    assert meta["checks"] == {"unusual": 2, "gap": 3, "held": [0, 0]}
     assert meta["spread"]["years"] == [[2024, 4, 3, 3, 2]]
 
     check = read["check.json"]
@@ -103,6 +112,13 @@ def test_site_data_from_a_small_archive(tmp_path):
     assert "Private Person" not in "".join(p.read_text() for p in out.rglob("*.json"))
 
 
+def test_a_spot_is_inland_until_the_distance_reaches_a_missing_square():
+    squares = {(x, y) for x in range(9) for y in range(9)}
+    assert build.within(squares, (4, 4), 15)
+    assert not build.within(squares, (4, 4), 18)  # five squares west is 17 km
+    assert not build.within(squares - {(5, 5)}, (4, 4), 15)
+
+
 def test_shielded_species_are_never_pointed_to(tmp_path):
     for level in ("record", "map"):
         example(tmp_path / level, level)
@@ -118,6 +134,19 @@ def test_shielded_species_are_never_pointed_to(tmp_path):
         assert ["Aglais io", "Dagpauwoog", None] in json.loads((out / "species.json").read_text())
         files = [p for p in out.rglob("*.json") if "Aglais io" in p.read_text()]
         assert {p.name for p in files} <= {"species.json", "butterflies.json", "meta.json"}
+
+
+def test_a_find_held_back_for_the_trial_is_linked_nowhere(tmp_path):
+    data, out = tmp_path / "data", tmp_path / "site"
+    example(data)
+    # The species is on the Red List by now. The frozen start still holds the find back.
+    held_back(data, [("Aglais io", 130, 1064, True), ("Aglais io", 103, 1041, False)])
+    build.main(data, out, "2026-12-22")
+    assert json.loads((out / "meta.json").read_text())["checks"]["held"] == [1, 2]
+    text = "".join((out / name).read_text() for name in ("check.json", "opening.json"))
+    assert "62" not in text and "63" not in text
+    lone = json.loads((out / "g" / "butterflies.json").read_text())["lone"]
+    assert [row[5] for row in lone if row[4] & 1] == [0, 0]
 
 
 def test_page_texts_exist_in_both_languages():
