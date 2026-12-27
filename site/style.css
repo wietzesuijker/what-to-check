@@ -145,8 +145,6 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 /* The slot: a sheet with four corner mounts that hold a plate once it is there. */
 .stage { aspect-ratio: 4 / 3; container-type: size; display: grid; place-items: end center; }
 .judge .stage { place-items: start; }
-.card .stage.open { aspect-ratio: max(var(--r, 0), 4 / 3); }
-.card .stage:not(.open) { aspect-ratio: auto; height: 7.5rem; }
 .plate { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--sheet); padding: .75rem; }
 .plate::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
@@ -158,11 +156,11 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 .judge .stage { max-height: 68vh; width: 100%; }
 .plate button { border: 0; background: none; display: grid; place-content: center; gap: .1rem; }
 .plate button b { font-size: 1.2rem; text-decoration: underline; text-underline-offset: .18em; }
-.plate button span { color: var(--soft); font-size: 1rem; }
 .plate button:hover { background: var(--page); }
 .broken { display: grid; place-content: center; justify-items: center; gap: .5rem; }
 .plate p { place-self: center; text-align: center; max-width: 24ch; }
 .plate img { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; padding: .4rem; }
+.plate:not(.filled) img { opacity: 0; }
 @keyframes place { from { transform: translateY(-10px) rotate(-1.2deg); box-shadow: 0 14px 22px rgb(var(--shade) / .25); } }
 .credit { font-size: .95rem; color: var(--soft); }
 .credit a { color: inherit; }
