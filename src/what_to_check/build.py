@@ -339,6 +339,7 @@ def main(data: Path, out: Path, archive: str) -> None:
             "backtest": json.loads((data / "backtest.json").read_text()),
             "followup": json.loads((data / "followup.json").read_text()),
             "training": json.loads((data / "training.json").read_text()),
+            "caution": json.loads((data / "caution.json").read_text()),
             "spread": new_squares(db, int(archive[:4]) - 1),
             "provinces": provinces,
             "squares": [

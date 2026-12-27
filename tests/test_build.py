@@ -70,6 +70,7 @@ def example(data: Path, shielded: str | None = None) -> None:
         z.writestr("cities500.txt", "")
     (data / "backtest.json").write_text("{}")
     (data / "training.json").write_text("{}")
+    (data / "caution.json").write_text("{}")
     (data / "followup.json").write_text("{}")
 
 
