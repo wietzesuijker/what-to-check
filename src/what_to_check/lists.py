@@ -239,6 +239,8 @@ def main(folder: Path, out: Path) -> None:
     names["red_list"] = names.species.map(worst.red_list)
     names["red_decree"] = names.species.map(worst.decree)
     names["invasive"] = names.species.isin(alien)
+    # The register files lichens under fungi, so the lichen decree decides.
+    names.loc[names.red_decree == DECREES["lichens"][0], "group"] = "lichens"
     names.to_parquet(out)
 
 
