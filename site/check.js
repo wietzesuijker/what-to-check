@@ -55,7 +55,7 @@ function card([record, ...others], clears) {
   return el('li', { class: 'card' },
     el('div', { class: 'caption' },
       el('h2', {}, title(species)),
-      el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta.provinces)}.`,
+      el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta)}.`,
         stageName && stageName !== 'unknown' ? ` ${t('stage')}: ${t('stages')[stageName] ?? stageName}.` : ''),
       el('p', { class: 'tags' }, tags(species))),
     el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),

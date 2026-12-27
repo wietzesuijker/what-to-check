@@ -27,6 +27,10 @@ function translate() {
   $('language').lang = lang() === 'nl' ? 'en' : 'nl';
 }
 
+// On a phone, a link to a chosen group lands on that choice and its first record. The menu starts at the top.
+const start = (view, query) => (linked === 'page' && view === 'nakijken' && query && matchMedia('(max-width: 52rem)').matches
+  ? $('check-filters').getBoundingClientRect().top + scrollY - 16 : 0);
+
 // A link opens a view at the top, Back and Forward where the visitor left it.
 let places = new Map();
 let linked = false;
@@ -51,14 +55,15 @@ async function route(moved) {
   for (const id of Object.keys(views)) $(`view-${id}`).hidden = id !== view;
   const before = $('main').dataset.view;
   $('main').dataset.view = view;
-  if (moved && before !== view) { scrollTo(0, linked ? 0 : places.get(view) ?? 0); $('main').focus({ preventScroll: true }); }
+  if (moved && before !== view) { scrollTo(0, linked ? start(view, query) : places.get(view) ?? 0); $('main').focus({ preventScroll: true }); }
   linked = false;
 }
 
-async function start() {
+async function begin() {
   try {
-    meta = await load('meta');
-  } catch (error) { again = start; return fail(error); }
+    const [facts, places] = await Promise.all([load('meta'), load('places').catch(() => [])]);
+    meta = { ...facts, places };
+  } catch (error) { again = begin; return fail(error); }
   again = () => route(false);
   translate();
   for (const view of Object.values(views)) view.init(meta, fail);
@@ -67,7 +72,7 @@ async function start() {
   addEventListener('click', (event) => {
     const link = event.target.closest?.('a[href^="#"]');
     const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
-    linked = Boolean(link) && !newTab && link.hash !== location.hash;
+    linked = link && !newTab && link.hash !== location.hash ? (link.closest('.top') ? 'menu' : 'page') : false;
   });
   addEventListener('hashchange', () => { places.set($('main').dataset.view, scrollY); route(true); });
   $('language').addEventListener('click', () => { setLang(lang() === 'nl' ? 'en' : 'nl'); translate(); route(false); });
@@ -80,4 +85,4 @@ async function start() {
 
 translate();
 $('skip').addEventListener('click', (event) => { event.preventDefault(); $('main').focus(); });
-await start();
+await begin();

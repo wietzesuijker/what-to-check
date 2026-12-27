@@ -2,11 +2,11 @@ import { el, load, options, remember, svg, undelta } from './dom.js';
 import { opening } from './opening.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
-import { CITIES, common, groupName, placeName, recordUrl, tags, title } from './names.js';
+import { CITIES, bare, common, groupName, placeName, recordUrl, tags, title } from './names.js';
 
 const STEPS = 4;
 const $ = (id) => document.getElementById(id);
-let meta, data, expert, picked = null, species = null, values = new Map(), at, frame;
+let meta, data, expert, picked = null, species = null, values = new Map(), at, frame, near = null;
 
 const form = () => $('map-filters').elements;
 const matches = (red, alone) => (!form().red.checked || red) && (!form().alone.checked || alone);
@@ -73,7 +73,7 @@ const step = (i, n) => (n === 1 ? 2 : 1 + Math.round((i * (STEPS - 1)) / (n - 1)
 
 function draw() {
   compute();
-  const { X, Y, NS, EW } = frame;
+  const { NS, EW } = frame;
   const scale = breaks();
   const paths = {};
   for (const [square, { value, state }] of values) {
@@ -86,17 +86,55 @@ function draw() {
   map.replaceChildren(
     ...Object.entries(paths).map(([fill, d]) => svg('path', { d, class: fill })),
     svg('path', { d: borders(), class: 'halo' }), svg('path', { d: borders(), class: 'border' }),
-    ...CITIES.flatMap(([name, lon, lat]) => {
-      const cx = X(lon * 20), cy = Y(lat * 20 - 1);
-      const label = svg('text', { x: cx + 6, y: cy + 4, class: name === 'Groningen' ? 'north' : '' });
-      label.textContent = name;
-      return [svg('circle', { cx, cy, r: 2.6 }), label];
-    }),
+    svg('g', { id: 'labels' }),
     svg('rect', { id: 'cursor', width: EW, height: NS, visibility: 'hidden' }),
   );
   legend(scale);
+  labels();
   table();
   mark();
+}
+
+// Close up, the largest places in view that leave room for each other.
+function labels() {
+  const { X, Y, NS, EW } = frame;
+  const shown = near ? [] : meta.places.filter(([name]) => CITIES.includes(name));
+  if (near) {
+    for (const place of meta.places) {
+      const [, x, y] = place;
+      const inside = Math.abs(x - near[0]) <= 8 && Math.abs(y - near[1]) <= 5;
+      if (inside && !shown.some(([, a, b]) => Math.abs(y - b) < 1 ? Math.abs(x - a) < 9 : Math.abs(y - b) < 2 && Math.abs(x - a) < 3)) shown.push(place);
+    }
+  }
+  $('labels').replaceChildren(...shown.flatMap(([name, x, y]) => {
+    const cx = X(x + 0.5), cy = Y(y) + NS / 2;
+    const left = near ? x > near[0] : false;
+    const label = svg('text', { x: cx + (left ? -1 : 1) * (near ? 3 : 6), y: cy + (near ? 2 : 4), 'text-anchor': left ? 'end' : 'start', class: name === 'Groningen' ? 'north' : '' });
+    label.textContent = bare(name);
+    return [svg('circle', { cx, cy, r: near ? 1 : 2.6 }), label];
+  }));
+}
+
+// A square is too small for a finger, so a tap first brings its surroundings close.
+const ZOOM = 5;
+const byFinger = matchMedia('(max-width: 52rem), (pointer: coarse)');
+// Near holds the column and row in the middle of the view, which stays inside the country's frame.
+function zoom(square) {
+  const { X, Y, NS, EW, viewBox } = frame;
+  const [left, top, width, height] = viewBox.split(' ').map(Number);
+  const wide = width / ZOOM, high = height / ZOOM;
+  near = null;
+  if (square !== null) {
+    const [column, row] = meta.squares[square];
+    const x = Math.min(Math.max(X(column + 0.5) - wide / 2, left), left + width - wide);
+    const y = Math.min(Math.max(Y(row) + NS / 2 - high / 2, top), top + height - high);
+    near = [frame.left + (x + wide / 2) / EW - 0.5, frame.top - (y + high / 2) / NS + 0.5];
+    $('map').setAttribute('viewBox', `${x} ${y} ${wide} ${high}`);
+  } else $('map').setAttribute('viewBox', viewBox);
+  $('map').classList.toggle('near', Boolean(near));
+  $('whole').hidden = !near;
+  $('said').textContent = near ? t('zoomed', placeName(meta.squares[square], meta)) : t('zoomedOut');
+  labels();
 }
 
 let borderPath;
@@ -199,7 +237,7 @@ function panel() {
 function fill(box) {
   if (picked === null) return box.replaceChildren(...overview());
   const found = values.get(picked);
-  const parts = [el('h2', {}, placeName(meta.squares[picked], meta.provinces)),
+  const parts = [el('h2', {}, placeName(meta.squares[picked], meta)),
     el('p', {}, button(t('close'), () => { picked = null; mark(); panel(); }))];
   if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[found?.state ?? 'none']));
   if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t('squareNone')));
@@ -223,7 +261,7 @@ function table() {
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, t('place')), el('th', { scope: 'col' }, t('value')))),
     el('tbody', {}, rows.map(([square, v]) => el('tr', {},
       el('td', {}, el('button', { type: 'button', class: 'link', onclick: () => { pick(square); reveal(); } },
-        `${placeName(meta.squares[square], meta.provinces)} (${(meta.squares[square][1] / 20).toFixed(2)}, ${(meta.squares[square][0] / 20).toFixed(2)})`)),
+        `${placeName(meta.squares[square], meta)} (${(meta.squares[square][1] / 20).toFixed(2)}, ${(meta.squares[square][0] / 20).toFixed(2)})`)),
       el('td', {}, show(v.value)))))));
 }
 
@@ -235,23 +273,24 @@ function describe(square) {
 
 function pick(square) {
   picked = square;
+  const [x, y] = meta.squares[square];
+  if (near && (Math.abs(x - near[0]) > 9 || Math.abs(y - near[1]) > 5)) zoom(square);
   mark(); panel();
-  $('said').textContent = `${placeName(meta.squares[square], meta.provinces)}: ${describe(square)}`;
+  $('said').textContent = `${placeName(meta.squares[square], meta)}: ${describe(square)}`;
 }
 
 function under(event) {
   const map = $('map');
   const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(map.getScreenCTM().inverse());
-  const square = at.get(`${Math.floor(point.x / frame.EW) + frame.left},${frame.top - Math.floor(point.y / frame.NS)}`);
-  return values.has(square) ? square : undefined;
+  return at.get(`${Math.floor(point.x / frame.EW) + frame.left},${frame.top - Math.floor(point.y / frame.NS)}`);
 }
 
 function hover(event) {
   const tip = $('map-tip');
   const square = under(event);
-  tip.hidden = square === undefined;
+  tip.hidden = !values.has(square);
   if (tip.hidden) return;
-  tip.replaceChildren(el('b', {}, describe(square)), ` ${placeName(meta.squares[square], meta.provinces)}`);
+  tip.replaceChildren(el('b', {}, describe(square)), ` ${placeName(meta.squares[square], meta)}`);
   const frame = $('map').parentElement.getBoundingClientRect();
   const x = event.clientX - frame.left;
   tip.style.left = `${Math.min(x + 14, frame.width - tip.offsetWidth)}px`;
@@ -288,19 +327,20 @@ async function refresh(latin) {
   draw(); panel();
 }
 
-let findable, towns;
+let findable;
 // So that accents, hyphens and apostrophes need not be typed exactly.
 const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019`]/g, '').replace(/[-\s]+/g, ' ').trim().toLowerCase();
 async function fillNames() {
   if (findable && $('map-names').lang === lang()) return;
-  [findable, towns] = await Promise.all([load('species'), load('places')]);
+  findable = await load('species');
   $('map-names').lang = lang();
-  $('map-names').replaceChildren(...[...towns.map(([name]) => name), ...findable.map(common)].map((value) => el('option', { value })));
+  $('map-names').replaceChildren(...[...meta.places.map(([name]) => name), ...findable.map(common)].map((value) => el('option', { value })));
 }
 
 function visit([name, x, y]) {
   const square = at.get(`${x},${y}`);
   if (!values.has(square)) { $('find-note').textContent = t('placeNone', name); return; }
+  if (byFinger.matches) zoom(square);
   pick(square);
   reveal();
 }
@@ -311,7 +351,7 @@ async function find(text) {
   $('find-note').textContent = '';
   if (!wanted) return;
   await fillNames();
-  const town = (test) => towns.find(([name]) => test(plain(name)));
+  const town = (test) => meta.places.find(([name]) => test(plain(name)));
   const kind = (test) => findable.find((entry) => [entry[0], entry[1]].some((name) => name && test(plain(name))));
   const same = (name) => name === wanted;
   const starts = (name) => name.startsWith(wanted);
@@ -322,6 +362,7 @@ async function find(text) {
   if (!hit) { $('find-note').textContent = t('findNone', text.trim()); return; }
   if (!hit[2]) { $('find-note').textContent = t('withheld', common(hit)); return; }
   picked = null;
+  if (near) zoom(null);
   choose(hit[2], hit[0]);
 }
 
@@ -332,7 +373,15 @@ export function init(loaded, fail) {
   $('map').setAttribute('viewBox', frame.viewBox);
   $('map').addEventListener('pointermove', hover);
   $('map').addEventListener('pointerleave', () => { $('map-tip').hidden = true; });
-  $('map').addEventListener('click', (event) => { const square = under(event); if (square !== undefined) { pick(square); reveal(); } });
+  $('map').addEventListener('click', (event) => {
+    const square = under(event);
+    if (square === undefined) return;
+    if (byFinger.matches && !near) return zoom(square);
+    if (!values.has(square)) return;
+    pick(square);
+    reveal();
+  });
+  $('whole').addEventListener('click', () => { zoom(null); $('map').focus({ preventScroll: true }); });
   $('map').addEventListener('keydown', keys);
   $('map-filters').addEventListener('change', (event) => {
     const { name, value } = event.target;

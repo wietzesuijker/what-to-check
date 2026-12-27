@@ -53,7 +53,8 @@
           <svg id="map" role="application" tabindex="0" aria-describedby="map-help"></svg>
           <div id="map-tip" hidden></div>
         </div>
-        <p id="map-help" class="note" data-t="mapHelp"></p>
+        <button type="button" id="whole" data-t="whole" hidden></button>
+        <p id="map-help" class="note"><span class="by-mouse" data-t="mapHelp"></span><span class="by-finger" data-t="mapTouch"></span> <span data-t="mapSea"></span></p>
       </figure>
       <section id="square"></section>
       <p id="said" role="status"></p>
@@ -65,6 +66,7 @@
     <div class="intro">
       <h1 data-t="checkTitle"></h1>
       <p id="check-lead"></p>
+      <p><span data-t="checkHow"></span><a href="#steekproef" data-t="checkSample"></a>.</p>
     </div>
     <form class="filters" id="check-filters">
       <label><span data-t="list"></span><select name="list"></select></label>
