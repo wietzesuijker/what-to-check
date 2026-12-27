@@ -6,7 +6,8 @@ import { CITIES, bare, common, groupName, placeName, recordUrl, tags, title } fr
 
 const STEPS = 4;
 const $ = (id) => document.getElementById(id);
-let meta, data, expert, picked = null, species = null, values = new Map(), at, frame, near = null;
+// The group on the map changes together with its data. The form can already show the next one.
+let meta, data, group, expert, picked = null, species = null, values = new Map(), at, frame, near = null;
 
 const form = () => $('map-filters').elements;
 const matches = (red, alone) => (!form().red.checked || red) && (!form().alone.checked || alone);
@@ -23,11 +24,11 @@ function computeSpecies() {
 }
 
 function compute() {
-  const { red, group } = form();
+  const { red } = form();
   const lone = new Map();
   values = new Map();
   if (species !== null) return computeSpecies();
-  if (group.value === 'all') {
+  if (group === 'all') {
     for (const row of data.by) lone.set(row[0], (lone.get(row[0]) ?? 0) + row[column()]);
   } else {
     for (const row of data.lone) if (fits(row)) lone.set(row[1], (lone.get(row[1]) ?? 0) + 1);
@@ -82,7 +83,7 @@ function draw() {
     paths[fill] = (paths[fill] ?? '') + frame.path([[x, y]]);
   }
   const map = $('map');
-  map.setAttribute('aria-label', `${t('map')}: ${species === null ? groupName(form().group.value) : common(data.species[species])}`);
+  map.setAttribute('aria-label', `${t('map')}: ${species === null ? groupName(group) : common(data.species[species])}`);
   map.replaceChildren(
     ...Object.entries(paths).map(([fill, d]) => svg('path', { d, class: fill })),
     svg('path', { d: borders(), class: 'halo' }), svg('path', { d: borders(), class: 'border' }),
@@ -113,7 +114,7 @@ function labels() {
   $('labels').replaceChildren(...shown.flatMap(([name, x, y]) => {
     const cx = X(x + 0.5), cy = Y(y) + NS / 2;
     const left = near ? x > near[0] : false;
-    const label = svg('text', { x: cx + (left ? -1 : 1) * (near ? 3 : 6), y: cy + (near ? 2 : 4), 'text-anchor': left ? 'end' : 'start', class: name === 'Groningen' ? 'north' : '' });
+    const label = svg('text', { x: cx + (left ? -1 : 1) * (near ? 4.4 : 6), y: cy + (near ? 2 : 4), 'text-anchor': left ? 'end' : 'start', class: name === 'Groningen' ? 'north' : '' });
     label.textContent = bare(name);
     return [svg('circle', { cx, cy, r: near ? 1 : 2.6 }), label];
   }));
@@ -189,15 +190,15 @@ function speciesItem([index, , photo, noPhoto, flags, newest]) {
 }
 
 // Every choice is in the address, so a view can be shared.
-function address(group, latin) {
+function address(chosen, latin) {
   const { measure, red, alone } = form();
   return new URLSearchParams({
-    ...(group !== 'all' && { group }), ...(latin && { species: latin }), ...(measure.value === 'share' && { measure: 'share' }),
+    ...(chosen !== 'all' && { group: chosen }), ...(latin && { species: latin }), ...(measure.value === 'share' && { measure: 'share' }),
     ...(red.checked && { red: 1 }), ...(alone.checked && { alone: 1 }),
   });
 }
-function choose(group, latin) {
-  const query = address(group, latin);
+function choose(chosen, latin) {
+  const query = address(chosen, latin);
   location.hash = `kaart${query.size ? `?${query}` : ''}`;
 }
 
@@ -212,7 +213,6 @@ function rowsOfGroups() {
 }
 
 function overview() {
-  const group = form().group.value;
   if (group === 'all') return [el('h2', {}, t('start')), el('p', {}, t('startText')), rowsOfGroups()];
   if (species !== null) {
     const names = data.species[species];
@@ -248,7 +248,7 @@ function fill(box) {
   if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t('squareNone')));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
   parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total))));
-  if (form().group.value === 'all') return box.replaceChildren(...parts, el('p', {}, t('chooseGroup')), rowsOfGroups());
+  if (group === 'all') return box.replaceChildren(...parts, el('p', {}, t('chooseGroup')), rowsOfGroups());
   const rank = ([index, , photo, , flags]) => (data.species[index][2] ? 0 : 4) + (flags & 1 ? 0 : 2) + (photo ? 0 : 1);
   const rows = data.lone.filter((row) => row[1] === picked && fits(row))
     .sort((a, b) => rank(a) - rank(b) || common(data.species[a[0]]).localeCompare(common(data.species[b[0]]), lang()));
@@ -318,14 +318,15 @@ function keys(event) {
 let latest = 0;
 async function refresh(latin) {
   const mine = ++latest;
-  const group = form().group.value;
+  const wanted = form().group.value;
   $('map').classList.add('waiting');
   try {
-    const next = await load(`g/${group}`);
+    const next = await load(`g/${wanted}`);
     const index = next.species?.findIndex((names) => names[0] === latin) ?? -1;
-    const approved = index < 0 ? null : (await load(`e/${group}`))[index];
+    const approved = index < 0 ? null : (await load(`e/${wanted}`))[index];
     if (mine !== latest) return;
     data = next;
+    group = wanted;
     species = index < 0 ? null : index;
     expert = approved && undelta(approved);
   } finally { if (mine === latest) $('map').classList.remove('waiting'); }
@@ -336,7 +337,7 @@ let findable;
 // So that accents, hyphens and apostrophes need not be typed exactly.
 const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019`]/g, '').replace(/[-\s]+/g, ' ').trim().toLowerCase();
 async function fillNames() {
-  if (findable && $('map-names').lang === lang()) return;
+  if (findable && meta.places.length && $('map-names').lang === lang()) return;
   findable = await load('species');
   if (!meta.places.length) meta.places = await load('places').catch(() => []);
   $('map-names').lang = lang();
@@ -354,9 +355,10 @@ function visit([name, x, y]) {
 // Goes to a species, or to the square of a town.
 async function find(text) {
   const wanted = plain(text);
-  $('find-note').textContent = '';
+  $('find-note').textContent = wanted ? t('loading') : '';
   if (!wanted) return;
   await fillNames();
+  $('find-note').textContent = '';
   const town = (test) => meta.places.find(([name]) => test(plain(name)));
   const kind = (test) => findable.find((entry) => [entry[0], entry[1]].some((name) => name && test(plain(name))));
   const same = (name) => name === wanted;
@@ -406,6 +408,8 @@ export function init(loaded, fail) {
   form().find.addEventListener('keydown', (event) => { if (event.key === 'Enter') setTimeout(() => seek(form().find.value)); });
   form().find.addEventListener('focus', () => { sought = undefined; fillNames().catch(fail); });
   $('map-table').addEventListener('toggle', table);
+  // The names can arrive after the first drawing.
+  load('places').then((list) => { meta.places = list; if (data) labels(); }, () => {});
 }
 
 let told;
@@ -418,8 +422,8 @@ export async function show(query) {
   // Whoever arrives with a choice wants the map at once. Later choices leave the page in place.
   if ($('view-kaart').hidden) told = !String(query);
   await opening(told, meta);
-  const group = query.get('group');
-  form().group.value = meta.groups[group] ? group : 'all';
+  const asked = query.get('group');
+  form().group.value = meta.groups[asked] ? asked : 'all';
   form().measure.value = query.get('measure') === 'share' ? 'share' : 'count';
   for (const name of ['red', 'alone']) form()[name].checked = query.has(name);
   remember('kaart', query);
