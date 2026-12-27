@@ -50,7 +50,10 @@ def example(data: Path) -> None:
     pd.DataFrame(
         {"species": ["Inachis io"], "dataset": ["m"], "x": [131], "y": [1064], "last_year": [1999]}
     ).to_parquet(data / "elsewhere.parquet")
-    pd.DataFrame({"dataset": ["m"], "title": ["Museum"]}).to_parquet(data / "datasets.parquet")
+    pd.DataFrame(
+        {"dataset": ["m"], "title": ["Museum"], "doi": ["10.1/a"], "license": ["l"]}
+    ).to_parquet(data / "datasets.parquet")
+    (data / "backtest.json").write_text("{}")
 
 
 def test_site_data_from_a_small_archive(tmp_path):
@@ -74,6 +77,7 @@ def test_site_data_from_a_small_archive(tmp_path):
     assert [r[0] for r in check["records"]] == [62, 63]
     assert [r[6] for r in check["records"]] == [0, 1]
     assert check["records"][0][10:] == [1, 0, 1999] and check["sources"] == [["m", "Museum"]]
+    assert read["sources.json"] == [["m", "Museum", "10.1/a", "l"]]
     ((steps, periods),) = read["known.json"]
     assert steps == [square[102, 1041]]
     assert periods[17] == 60 and sum(periods) == 60 and len(periods) == build.PERIODS

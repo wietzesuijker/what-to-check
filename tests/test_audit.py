@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from what_to_check.audit import draw, estimate
+from what_to_check.audit import draw, estimate, settle
+from what_to_check.score import score
 
 
 def population(n=20_000):
@@ -47,10 +48,26 @@ def test_unsure_is_reported_and_bad_input_refused():
     sizes = {"high": 10, "rest": 90}
     rows = [("high", "wrong"), ("rest", "correct"), ("rest", "unsure")]
     got = estimate(pd.DataFrame(rows, columns=["stratum", "answer"]), sizes)
-    assert got["unsure"] == 1 and got["judged"] == 2 and got["rate"] == pytest.approx(0.1)
+    assert got["unsure"] == 1 and got["judged"] == 2 and got["rate"] == pytest.approx(10 / 55)
     with pytest.raises(ValueError):
         estimate(pd.DataFrame([("rest", "maybe")], columns=["stratum", "answer"]), sizes)
     with pytest.raises(ValueError):
         estimate(pd.DataFrame([("rest", "correct")], columns=["stratum", "answer"]), sizes)
     with pytest.raises(ValueError):
         draw(population(100), 90, 20, 0.5, seed=1)
+
+
+def test_experts_who_disagree_leave_a_record_undecided():
+    rows = [(1, "wrong"), (1, "wrong"), (2, "wrong"), (2, "correct"), (3, "unsure"), (3, "correct")]
+    got = settle(pd.DataFrame(rows, columns=["id", "answer"])).set_index("id").answer
+    assert got.to_dict() == {1: "wrong", 2: "unsure", 3: "correct"}
+
+
+def test_score_joins_the_downloaded_answers_to_the_sample():
+    audit = pd.DataFrame({"id": [1, 2, 3], "group": "bees", "stratum": ["high", "rest", "rest"]})
+    audit = audit.assign(size_high=10, size_rest=90)
+    mine = pd.DataFrame({"id": [1, 2], "answer": ["wrong", "correct"], "archive": "2026-12-22"})
+    (row,) = score(audit, [mine]).to_dict("records")
+    assert (row["drawn"], row["judged"], row["rate"]) == (3, 2, pytest.approx(0.1))
+    with pytest.raises(ValueError):
+        score(audit, [mine.assign(id=[1, 9])])

@@ -25,7 +25,6 @@ function translate() {
 
 async function route(moved) {
   const [name, query] = location.hash.slice(1).split('?');
-  if (name === 'main') return;
   const view = views[name] ? name : 'kaart';
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === `#${view}`) link.setAttribute('aria-current', 'page');
@@ -38,13 +37,14 @@ async function route(moved) {
     await views[view].show(new URLSearchParams(query));
     $('status').hidden = true;
   } catch (error) { fail(error); return; }
-  for (const id of Object.keys(views)) $(id).hidden = id !== view;
+  for (const id of Object.keys(views)) $(`view-${id}`).hidden = id !== view;
   const before = $('main').dataset.view;
   $('main').dataset.view = view;
   if (moved && before !== view) { scrollTo(0, 0); $('main').focus({ preventScroll: true }); }
 }
 
 translate();
+$('skip').addEventListener('click', (event) => { event.preventDefault(); $('main').focus(); });
 try {
   const meta = await load('meta');
   for (const view of Object.values(views)) view.init(meta, fail);

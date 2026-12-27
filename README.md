@@ -1,17 +1,17 @@
 # Wat eerst nakijken? (what-to-check)
 
-A Dutch website that shows where our knowledge of species rests only on automatic approval, and which records deserve a second look by an expert. It uses the public [Observation.org](https://observation.org) archive on GBIF. In Dutch, with an English version.
+A Dutch website that shows where no expert has approved any record of a species on Waarneming.nl, and which automatically approved records deserve a second look. It uses the public [Observation.org](https://observation.org) archive on GBIF. In Dutch, with an English version.
 
 The site is independent. It is not made or endorsed by Naturalis or Observation.org.
 
 ## What it shows
 
 - **Kaart**: for each species and map square, whether an expert approved at least one record.
-- **Nakijken**: automatically approved records with a photo, far from or out of season with everything experts approved. Each card shows where and when experts did approve the species, and whether another source has it nearby.
-- **Steekproef**: a random and high-risk sample per group. Experts can judge it, and the answers give an error rate with its uncertainty.
+- **Nakijken**: automatically approved records with a photo, where no expert approved the species in the same map square or the eight around it, or at that time of year. Each card shows where and when experts did approve the species, and whether another source has it nearby.
+- **Steekproef**: a sample of records with a photo in twelve groups, partly random and partly unusual. Experts can judge it, and the answers give an error rate with its uncertainty.
 - **Methode**: definitions, sources and limits.
 
-Unusual does not mean incorrect. The rules behind the list have not been tested against known errors yet, and no error rate is shown until experts have judged the sample.
+Unusual does not mean incorrect. Moth records that got another species name after October 2023 met the rules 4.3 times as often as other records of the same species (95% interval 2.6 to 11.1, 116 cases). Part of that can be experts looking sooner at unusual places. No error rate is shown until experts have judged the sample.
 
 ## Rebuild it
 
@@ -29,11 +29,20 @@ uv run python -m what_to_check.risk data/obs data/taxa.parquet data/cells.parque
 uv run python -m what_to_check.elsewhere 2026-12-01 data/elsewhere.parquet
 uv run python -m what_to_check.audit data/candidates.parquet data/audit.parquet
 uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet data/audit.parquet data/photos.parquet
+
+# The moth test. Download ami.zip, a copy from October 2023, from https://zenodo.org/records/11358689 first.
+uv run python -m what_to_check.revisions data/raw/ami.zip data/moths2023.parquet
+uv run python -m what_to_check.compare data/moths2023.parquet data/obs data/taxa.parquet data/moth_changes.parquet
+uv run python -m what_to_check.backtest data
+
 uv run python -m what_to_check.build data site/data 2026-12-22
+
+# The error rate per group, once experts have sent their answers.
+uv run python -m what_to_check.score data/audit.parquet answers/*.csv
 
 python3 -m http.server --directory site
 ```
 
 ## Licences
 
-No licence has been chosen for the code yet. The files in `site/data` are adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)) and stay under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Species names and origin come from the Dutch Species Register (Naturalis, CC BY 4.0) and GRIIS (CC BY 4.0). Photos are not stored here. They load from observation.org under their own licence. The typeface is Alegreya Sans (SIL Open Font License, in `site/fonts`).
+No licence has been chosen for the code yet. The files in `site/data` are adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)) and stay under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Species names and origin come from the Dutch Species Register (Naturalis, CC BY 4.0) and GRIIS (CC BY 4.0). The other GBIF sources are credited in `site/data/sources.json` and on the method page. Photos are not stored here. They load from observation.org under their own licence. The typeface is Alegreya Sans (SIL Open Font License, in `site/fonts`).

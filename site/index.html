@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' https://observation.org; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Waar rust onze kennis van Nederlandse soorten alleen op automatische goedkeuring? Een kaart en een lijst voor kenners.">
+<meta name="description" content="Waar keurde op Waarneming.nl nog geen kenner de soort goed? Een kaart en een lijst voor kenners.">
 <title>Wat eerst nakijken?</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,7 +13,7 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<a class="skip" href="#main" data-t="skip">Naar de inhoud</a>
+<a class="skip" id="skip" href="#main" data-t="skip">Naar de inhoud</a>
 <header class="top">
   <a class="name" href="#kaart" data-t="name">Wat eerst nakijken?</a>
   <nav aria-label="Hoofdmenu" data-t-label="menu">
@@ -28,7 +28,7 @@
   <p id="status" role="status" data-t="loading">Gegevens laden…</p>
   <noscript><p>Deze site heeft JavaScript nodig. This site needs JavaScript.</p></noscript>
 
-  <section id="kaart" hidden>
+  <section id="view-kaart" hidden>
     <div class="intro">
       <h1 data-t="mapTitle"></h1>
       <p id="map-lead"></p>
@@ -45,12 +45,13 @@
         <div id="map-tip" hidden></div>
         <figcaption><div id="legend"></div><p id="map-help" data-t="mapHelp"></p></figcaption>
       </figure>
-      <section id="square" aria-live="polite"></section>
+      <section id="square"></section>
+      <p id="said" role="status"></p>
     </div>
     <details id="map-table"><summary data-t="asTable"></summary><div class="scroll"></div></details>
   </section>
 
-  <section id="nakijken" hidden>
+  <section id="view-nakijken" hidden>
     <div class="intro">
       <h1 data-t="checkTitle"></h1>
       <p data-t="checkLead"></p>
@@ -69,7 +70,7 @@
     <button type="button" id="more" data-t="more" hidden></button>
   </section>
 
-  <section id="steekproef" hidden>
+  <section id="view-steekproef" hidden>
     <div class="intro">
       <h1 data-t="sampleTitle"></h1>
       <p data-t="sampleLead"></p>
@@ -80,10 +81,10 @@
     <div id="sample"></div>
   </section>
 
-  <section id="methode" class="prose" hidden></section>
+  <section id="view-methode" class="prose" hidden></section>
 </main>
 <footer>
-  <p data-t="footer"></p>
+  <p><span data-t="footer"></span> <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>. <a href="https://github.com/wietzesuijker/what-to-check/issues" rel="noopener" data-t="contact"></a>.</p>
 </footer>
 </body>
 </html>
