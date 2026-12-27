@@ -94,6 +94,7 @@ function sortedMost(rows) {
 }
 
 function draw() {
+  clearTimeout(typing);
   const records = filtered();
   const gap = form().list.value === 'gap';
   const most = !gap && form().order.value === 'most';
@@ -128,8 +129,10 @@ export function init(loaded) {
   meta = loaded;
   $('check-filters').addEventListener('input', (event) => {
     clearTimeout(typing);
+    shown = PAGE;
     // A redraw fetches photos, so typing a name waits for a pause.
-    typing = setTimeout(() => { shown = PAGE; draw(); keep(); }, event.target.name === 'species' ? 300 : 0);
+    typing = setTimeout(draw, event.target.name === 'species' ? 300 : 0);
+    keep();
   });
   $('more-filters').addEventListener('click', () => allFilters(!$('check-filters').classList.contains('all')));
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
@@ -137,8 +140,8 @@ export function init(loaded) {
     const first = shown;
     shown += PAGE;
     draw();
-    // Keyboard users continue at the first new record.
-    const next = $('cards').children[first];
+    // Keyboard users continue at the first new record. A name typed just before can leave none.
+    const next = $('cards').children[first] ?? $('check-count');
     next.tabIndex = -1;
     next.focus({ preventScroll: true });
   });
