@@ -91,14 +91,13 @@ function draw() {
     ...['cursor-edge', 'cursor'].map((id) => svg('rect', { id, width: EW, height: NS, visibility: 'hidden' })),
   );
   legend(scale);
-  labels();
   table();
   mark();
 }
 
 const inView = ([x, y], columns = 9) => !near || (Math.abs(x - near[0]) <= columns && Math.abs(y - near[1]) <= 5);
 
-// Close up, the largest places in view that leave room for each other.
+// Close up, the largest places in view that leave room for each other and for the chosen square.
 function labels() {
   const { X, Y, NS, EW } = frame;
   const shown = near ? [] : meta.places.filter(([name]) => CITIES.includes(name));
@@ -107,11 +106,15 @@ function labels() {
     const span = ([name, x]) => { const long = 1 + bare(name).length * 0.4; return x > near[0] ? [x - long, x + 0.5] : [x - 0.5, x + long]; };
     const clash = (one, other) => {
       const [from, to] = span(one), [start, end] = span(other), rows = Math.abs(one[2] - other[2]);
-      return rows === 0 ? from < end && start < to : rows === 1 && Math.abs(one[1] - other[1]) < 3;
+      return rows === 0 ? from < end && start < to : rows === 1 && Boolean(one[0] && other[0]) && Math.abs(one[1] - other[1]) < 3;
     };
+    if (values.has(picked)) {
+      const [x, y] = meta.squares[picked];
+      shown.push(meta.places.find((place) => place[1] === x && place[2] === y) ?? ['', x, y]);
+    }
     for (const place of meta.places) if (inView(place.slice(1), 8) && !shown.some((other) => clash(place, other))) shown.push(place);
   }
-  $('labels').replaceChildren(...shown.flatMap(([name, x, y]) => {
+  $('labels').replaceChildren(...shown.filter(([name]) => name).flatMap(([name, x, y]) => {
     const cx = X(x + 0.5), cy = Y(y) + NS / 2;
     const left = near ? x > near[0] : false;
     const label = svg('text', { x: cx + (left ? -1 : 1) * (near ? 4.4 : 6), y: cy + (near ? 2 : 4), 'text-anchor': left ? 'end' : 'start', class: name === 'Groningen' ? 'north' : '' });
@@ -163,6 +166,7 @@ function mark() {
     const [x, y] = meta.squares[picked];
     cursor.setAttribute('x', frame.X(x)); cursor.setAttribute('y', frame.Y(y));
   }
+  labels();
 }
 
 const checkLink = (name, list) => el('a', { href: `#nakijken?${new URLSearchParams({ species: name, list })}` }, t('openCheck'));
@@ -315,9 +319,10 @@ function keys(event) {
   }
 }
 
-let latest = 0;
+let latest = 0, asked;
 async function refresh(latin) {
   const mine = ++latest;
+  asked = latin;
   const wanted = form().group.value;
   $('map').classList.add('waiting');
   try {
@@ -328,7 +333,11 @@ async function refresh(latin) {
     data = next;
     group = wanted;
     species = index < 0 ? null : index;
+    asked = index < 0 ? undefined : latin;
     expert = approved && undelta(approved);
+  } catch (error) {
+    if (mine !== latest) return;
+    throw error;
   } finally { if (mine === latest) $('map').classList.remove('waiting'); }
   draw(); panel();
 }
@@ -339,7 +348,10 @@ const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u20
 async function fillNames() {
   if (findable && meta.places.length && $('map-names').lang === lang()) return;
   findable = await load('species');
-  if (!meta.places.length) meta.places = await load('places').catch(() => []);
+  if (!meta.places.length) {
+    meta.places = await load('places').catch(() => []);
+    if (data) labels();
+  }
   $('map-names').lang = lang();
   $('map-names').replaceChildren(...[...meta.places.map(([name]) => name), ...findable.map(common)].map((value) => el('option', { value })));
 }
@@ -357,8 +369,7 @@ async function find(text) {
   const wanted = plain(text);
   $('find-note').textContent = wanted ? t('loading') : '';
   if (!wanted) return;
-  await fillNames();
-  $('find-note').textContent = '';
+  try { await fillNames(); } finally { $('find-note').textContent = ''; }
   const town = (test) => meta.places.find(([name]) => test(plain(name)));
   const kind = (test) => findable.find((entry) => [entry[0], entry[1]].some((name) => name && test(plain(name))));
   const same = (name) => name === wanted;
@@ -367,7 +378,7 @@ async function find(text) {
   const place = town(same) ?? (!exact && !kind(starts) && town(starts));
   if (place && !exact) return visit(place);
   const hit = exact ?? kind(starts) ?? kind((name) => name.includes(wanted));
-  if (!hit) { $('find-note').textContent = t('findNone', text.trim()); return; }
+  if (!hit) { $('find-note').textContent = meta.places.length ? t('findNone', text.trim()) : t('failed'); return; }
   if (!hit[2]) { $('find-note').textContent = t('withheld', common(hit)); return; }
   picked = null;
   if (near) zoom(null);
@@ -375,7 +386,9 @@ async function find(text) {
   choose(hit[2], hit[0]);
 }
 
-export function init(loaded, fail) {
+export function init(loaded, report) {
+  // An error on the map is of no use to someone who has left it.
+  const fail = (error) => { if (!$('view-kaart').hidden) report(error); };
   meta = loaded;
   at = new Map(meta.squares.map(([x, y], i) => [`${x},${y}`, i]));
   frame = grid(meta.squares);
@@ -397,9 +410,8 @@ export function init(loaded, fail) {
     const { name, value } = event.target;
     if (name === 'find') return value === sought ? undefined : seek(value);
     if (name === 'group') { picked = null; return choose(value); }
-    const latin = species === null ? undefined : data.species[species][0];
-    remember('kaart', address(form().group.value, latin));
-    refresh(latin).catch(fail);
+    remember('kaart', address(form().group.value, asked));
+    refresh(asked).catch(fail);
   });
   $('map-filters').addEventListener('submit', (event) => event.preventDefault());
   // While its suggestions are open, Safari sends no change event on Enter, only a late one when the field is left.
@@ -422,8 +434,8 @@ export async function show(query) {
   // Whoever arrives with a choice wants the map at once. Later choices leave the page in place.
   if ($('view-kaart').hidden) told = !String(query);
   await opening(told, meta);
-  const asked = query.get('group');
-  form().group.value = meta.groups[asked] ? asked : 'all';
+  const wanted = query.get('group');
+  form().group.value = meta.groups[wanted] ? wanted : 'all';
   form().measure.value = query.get('measure') === 'share' ? 'share' : 'count';
   for (const name of ['red', 'alone']) form()[name].checked = query.has(name);
   remember('kaart', query);
