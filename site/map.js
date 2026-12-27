@@ -407,6 +407,7 @@ export function init(loaded, report) {
   $('map-filters').addEventListener('change', (event) => {
     const { name, value } = event.target;
     if (name === 'find') return value === sought ? undefined : seek(value);
+    $('find-note').textContent = '';
     if (name === 'group') { picked = null; return choose(value); }
     remember('kaart', address(form().group.value, asked));
     const done = refresh(asked), mine = latest;
@@ -425,6 +426,7 @@ export function init(loaded, report) {
 
 let told;
 export async function show(query) {
+  $('find-note').textContent = '';
   const names = Object.keys(meta.groups).sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().group, ['all', ...names].map((g) => [g, groupName(g)]));
   options(form().measure, [['count', t('count')], ['share', t('share')]]);
