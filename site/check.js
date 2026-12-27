@@ -4,6 +4,9 @@ import { place, season } from './evidence.js';
 import { common, groupName, placeName, recordUrl, tags, title } from './names.js';
 
 const PAGE = 24;
+const SEVERITY = ['CR', 'EN', 'VU', 'NT', 'RE', 'REW'];
+// Bits in the flag of a record.
+const OFF_SEASON = 1, GAP = 2;
 const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
 let meta, data, evidence, shown = PAGE;
@@ -29,13 +32,14 @@ export function plate(photo, licence, name, id) {
 }
 
 function card([record, ...others]) {
-  const [id, index, square, year, day, km, off, photo, licence, stage, sources, source, seen] = record;
+  const [id, index, square, year, day, km, flags, photo, licence, stage, sources, source, seen] = record;
   const species = data.species[index];
   const known = data.known[index];
   const stageName = data.stages[stage];
   const reasons = [
+    flags & GAP ? t('gap') : null,
     km ? t('far', num(km)) : null,
-    off ? t('season', num(known)) : null,
+    flags & OFF_SEASON ? t('season', num(known)) : null,
     sources ? [t('elsewhere'), el('a', { href: `https://www.gbif.org/dataset/${data.sources[source][0]}`, rel: 'noopener' }, data.sources[source][1]), t('elsewhereMore', seen, sources - 1)] : t('notElsewhere'),
   ].filter(Boolean);
   return el('li', { class: 'card' },
@@ -53,15 +57,19 @@ function card([record, ...others]) {
 }
 
 function filtered() {
-  const { group, province, species, red, alone } = form();
+  const { list, group, province, species, red, alone } = form();
+  const gap = list.value === 'gap';
   const wanted = species.value.trim().toLowerCase();
-  return data.records.filter(([, index, square, , , , , , , , sources]) => {
+  const rows = data.records.filter(([, index, square, , , km, flags, , , , sources]) => {
     const names = data.species[index];
-    return (group.value === 'all' || data.groups[index] === group.value)
+    return (gap ? flags & GAP : km || flags & OFF_SEASON)
+      && (group.value === 'all' || data.groups[index] === group.value)
       && (province.value === 'all' || meta.squares[square][2] === Number(province.value))
       && (!red.checked || names[2]) && (!alone.checked || !sources)
       && (!wanted || names[0].toLowerCase().includes(wanted) || names[1]?.toLowerCase().includes(wanted));
   });
+  const rank = (row) => SEVERITY.indexOf(data.species[row[1]][2]);
+  return gap ? rows.sort((a, b) => rank(a) - rank(b)) : rows;
 }
 
 // One card per species and square, so a much visited spot does not fill the list.
@@ -77,7 +85,11 @@ function bySpot(records) {
 function draw() {
   const records = filtered();
   const rows = bySpot(records);
-  $('check-count').replaceChildren(el('b', {}, t('found', num(records.length), num(rows.length))), rows.length ? ` ${t('sorted')}` : ` ${t('empty')}`);
+  const gap = form().list.value === 'gap';
+  // Every record in this list is on the Red List already.
+  form().red.parentElement.hidden = gap;
+  $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
+  $('check-count').replaceChildren(el('b', {}, t('found', num(records.length), num(rows.length))), rows.length ? ` ${t(gap ? 'sortedGap' : 'sorted')}` : ` ${t('empty')}`);
   $('cards').replaceChildren(...rows.slice(0, shown).map(card));
   $('more').hidden = rows.length <= shown;
 }
@@ -98,12 +110,14 @@ export function init(loaded) {
 export async function show(query) {
   [data, evidence] = await Promise.all([load('check'), load('known')]);
   const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
+  options(form().list, [['unusual', t('listUnusual')], ['gap', t('listGap')]]);
   options(form().group, ['all', ...groups].map((g) => [g, groupName(g)]));
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
   if (query.has('species')) {
     $('check-filters').reset();
     form().species.value = query.get('species');
+    form().list.value = query.get('list') ?? 'unusual';
   }
   draw();
 }

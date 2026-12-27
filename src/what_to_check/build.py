@@ -13,6 +13,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
+from what_to_check.spread import new_squares
 from what_to_check.status import connect
 
 # Periods of 10 days in a year, the last one a few days longer.
@@ -96,17 +97,18 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     return summary
 
 
-def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> int:
-    """The flagged records, threatened and invasive species first, then the most remote.
+def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
+    """The unusual records, and those that could confirm a Red List species in its square.
 
-    The order ignores other sources: in the moth test their absence hardly said anything.
+    Threatened and invasive species come first, then the most remote. The order ignores other
+    sources: in the moth test their absence hardly said anything.
     """
     rows = db.sql("""
         SELECT c.*, s.square, p.photo, p.licence, e.sources, e.dataset, e.last_year AS seen,
           o.life_stage
         FROM candidates c JOIN squares s USING (x, y) JOIN photo p USING (id)
         LEFT JOIN near_elsewhere e USING (species, x, y) JOIN occurrence o USING (id)
-        WHERE far OR off_season
+        WHERE far OR off_season OR gap
         ORDER BY red_list IS NULL AND NOT invasive, far DESC, km DESC, id
     """).df()
     species = rows.drop_duplicates("species").reset_index(drop=True)
@@ -126,7 +128,7 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> int:
             "licences": licences,
             "records": [
                 [int(r.id), number[r.species], int(r.square), int(r.year), int(r.day)]
-                + [round(r.km) if r.far else 0, int(r.off_season)]
+                + [round(r.km) if r.far else 0, int(r.off_season) + 2 * int(r.gap)]
                 + [int(r.photo), licences.index(r.licence)]
                 + [stages.index(r.life_stage) if pd.notna(r.life_stage) else -1]
                 # Number of other sources nearby, the one seen last there, and in which year.
@@ -140,7 +142,7 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> int:
         },
     )
     write_known(db, species, out)
-    return len(rows)
+    return {"unusual": int((rows.far | rows.off_season).sum()), "gap": int(rows.gap.sum())}
 
 
 def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path) -> None:
@@ -258,6 +260,8 @@ def main(data: Path, out: Path, archive: str) -> None:
             "groups": groups,
             "audit": audit,
             "backtest": json.loads((data / "backtest.json").read_text()),
+            "training": json.loads((data / "training.json").read_text()),
+            "spread": new_squares(db, int(archive[:4]) - 1),
             "provinces": provinces,
             "squares": [
                 [int(r.x), int(r.y), provinces.index(r.province) if pd.notna(r.province) else -1]

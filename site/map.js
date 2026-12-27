@@ -107,7 +107,7 @@ function mark() {
   cursor.setAttribute('visibility', 'visible');
 }
 
-const checkLink = (name) => el('a', { href: `#nakijken?species=${encodeURIComponent(name)}` }, t('openCheck'));
+const checkLink = (name, list) => el('a', { href: `#nakijken?${new URLSearchParams({ species: name, list })}` }, t('openCheck'));
 const button = (text, onclick) => el('button', { type: 'button', class: 'link', onclick }, text);
 
 function speciesItem([index, , photo, noPhoto, flags]) {
@@ -116,7 +116,7 @@ function speciesItem([index, , photo, noPhoto, flags]) {
   const notes = [!photo && t('needsVisit'), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
   return el('li', {},
     el('p', { class: 'species' }, title(names), ' ', tags(names)),
-    el('p', { class: 'note' }, `${counts}. ${notes} `, flags & 1 && photo ? checkLink(names[0]) : null));
+    el('p', { class: 'note' }, `${counts}. ${notes} `, photo && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null));
 }
 
 // Choosing a group or species also puts it in the address, so a view can be shared.
@@ -142,7 +142,7 @@ function overview() {
     const names = data.species[species];
     const mine = data.lone.filter((row) => row[0] === species);
     return [el('h2', {}, title(names)), el('p', {}, tags(names)), el('p', {}, t('speciesText', t('squaresOf', num(mine.length)))),
-      mine.some((row) => row[2] && row[4] & 1) ? el('p', {}, checkLink(names[0])) : '', el('p', {}, button(t('back'), () => choose(group)))];
+      mine.some((row) => row[2] && row[4] & 1) ? el('p', {}, checkLink(names[0], 'unusual')) : '', el('p', {}, button(t('back'), () => choose(group)))];
   }
   const counts = new Map();
   for (const row of data.lone) if (fits(row)) counts.set(row[0], (counts.get(row[0]) ?? 0) + 1);

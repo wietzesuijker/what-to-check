@@ -17,6 +17,7 @@ def example(data: Path) -> None:
         (62, "Aglais io", 6.50, 53.20, 180, AUTOMATIC),  # far
         (63, "Aglais io", 6.50, 53.20, 20, AUTOMATIC),  # far and out of season
         (64, "Aglais io", 6.50, 53.20, 180, AUTOMATIC),  # far, but without a photo
+        (66, "Aglais io", 5.15, 52.05, 180, AUTOMATIC),  # beside a square with an expert
         (65, "Vanessa atalanta", 5.15, 52.05, 180, AUTOMATIC),  # never approved by an expert
     ]
     obs = data / "obs"
@@ -24,10 +25,10 @@ def example(data: Path) -> None:
     frame = pd.DataFrame(rows, columns=["id", "name", "lon", "lat", "day_start", "status"])
     frame = frame.assign(
         day_end=frame.day_start, year=2024, month=6, family="Nymphalidae", vernacular=None
-    ).assign(province=["Utrecht"] * 61 + ["Groningen"] * 3 + [None], life_stage=None)
+    ).assign(province=["Utrecht"] * 61 + ["Groningen"] * 3 + ["Utrecht"] + [None], life_stage=None)
     frame["observer"] = "Private Person"
     frame.to_parquet(obs / "occurrence.parquet")
-    with_photo = [61, 62, 63]
+    with_photo = [61, 62, 63, 66]
     pd.DataFrame({"id": with_photo, "photos": 1, "open_photo": False}).to_parquet(
         obs / "media.parquet"
     )
@@ -40,7 +41,7 @@ def example(data: Path) -> None:
     db = status.connect(obs, data / "taxa.parquet")
     status.write_cells(db, data / "cells.parquet", 2022)
     risk.write_candidates(db, data / "cells.parquet", data / "candidates.parquet")
-    pd.DataFrame({"id": with_photo, "photo": [7, 8, 9], "licence": "by-nc"}).to_parquet(
+    pd.DataFrame({"id": with_photo, "photo": [7, 8, 9, 10], "licence": "by-nc"}).to_parquet(
         data / "photos.parquet"
     )
     pd.DataFrame({"id": [62, 61], "group": "butterflies", "species": "Aglais io"}).assign(
@@ -54,6 +55,7 @@ def example(data: Path) -> None:
         {"dataset": ["m"], "title": ["Museum"], "doi": ["10.1/a"], "license": ["l"]}
     ).to_parquet(data / "datasets.parquet")
     (data / "backtest.json").write_text("{}")
+    (data / "training.json").write_text("{}")
 
 
 def test_site_data_from_a_small_archive(tmp_path):
@@ -63,19 +65,25 @@ def test_site_data_from_a_small_archive(tmp_path):
     read = {str(p.relative_to(out)): json.loads(p.read_text()) for p in out.rglob("*.json")}
 
     meta = read["meta.json"]
-    assert meta["totals"] == {"records": 65, "auto": 5, "photos": 3, "auto_photos": 3}
+    assert meta["totals"] == {"records": 66, "auto": 6, "photos": 4, "auto_photos": 4}
     # Species never approved anywhere count as resting on automatic approval, and as far.
     assert meta["groups"]["butterflies"] == {
-        "cells": 3, "lone": 2, "far": 2, "elsewhere": 1, "red": 1,
+        "cells": 4, "lone": 3, "far": 2, "elsewhere": 1, "red": 2,
     }  # fmt: skip
     group = read["g/butterflies.json"]
     square = {tuple(s[:2]): i for i, s in enumerate(meta["squares"])}
-    assert group["lone"] == [[0, square[130, 1064], 2, 1, 3], [1, square[103, 1041], 0, 1, 1]]
-    assert meta["squares"][square[103, 1041]][2] == -1
+    near = square[103, 1041]
+    assert group["lone"] == [
+        [0, square[130, 1064], 2, 1, 3], [0, near, 1, 0, 0], [1, near, 0, 1, 1],
+    ]  # fmt: skip
+    assert meta["checks"] == {"unusual": 2, "gap": 3}
+    assert meta["spread"]["years"] == [[2024, 4, 3, 3, 2]]
 
     check = read["check.json"]
-    assert [r[0] for r in check["records"]] == [62, 63]
-    assert [r[6] for r in check["records"]] == [0, 1]
+    assert [r[0] for r in check["records"]] == [62, 63, 66]
+    # Far records in a square without an expert, one also out of season, and one near an expert.
+    assert [r[6] for r in check["records"]] == [2, 3, 2]
+    assert [r[5] > 0 for r in check["records"]] == [True, True, False]
     assert check["records"][0][10:] == [1, 0, 1999] and check["sources"] == [["m", "Museum"]]
     assert read["sources.json"] == [["m", "Museum", "10.1/a", "l"]]
     ((steps, periods),) = read["known.json"]
