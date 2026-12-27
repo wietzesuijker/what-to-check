@@ -29,6 +29,13 @@ function translate() {
 
 // A link in the text with a choice in it lands on that choice. The menu starts at the top.
 const landing = { nakijken: 'check-filters', methode: 'trial' };
+function land() {
+  const target = location.hash.includes('?') && $(landing[$('main').dataset.view]);
+  if (!target) return false;
+  scrollTo(0, target.getBoundingClientRect().top + scrollY - 16);
+  target.focus({ preventScroll: true });
+  return true;
+}
 
 // A link opens a view at the top, Back and Forward where the visitor left it.
 let places = new Map();
@@ -54,10 +61,9 @@ async function route(moved) {
   for (const id of Object.keys(views)) $(`view-${id}`).hidden = id !== view;
   const before = $('main').dataset.view;
   $('main').dataset.view = view;
-  if (moved && before !== view) {
-    const target = linked === 'page' && query && $(landing[view]);
-    scrollTo(0, target ? target.getBoundingClientRect().top + scrollY - 16 : linked ? 0 : places.get(view) ?? 0);
-    (target || $('main')).focus({ preventScroll: true });
+  if (moved && before !== view && !(linked === 'page' && land())) {
+    scrollTo(0, linked ? 0 : places.get(view) ?? 0);
+    $('main').focus({ preventScroll: true });
   }
   linked = false;
 }
@@ -86,7 +92,8 @@ async function begin() {
     try { places = new Map(JSON.parse(sessionStorage.getItem('places'))); } catch { /* storage is off */ }
   }
   await route(false);
-  scrollTo(0, places.get($('main').dataset.view) ?? 0);
+  const place = places.get($('main').dataset.view);
+  if (place !== undefined || !land()) scrollTo(0, place ?? 0);
 }
 
 translate();
