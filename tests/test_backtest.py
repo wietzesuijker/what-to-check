@@ -1,3 +1,4 @@
+import duckdb
 import numpy as np
 import pandas as pd
 
@@ -28,3 +29,20 @@ def test_the_order_starts_far_away_and_leaves_out_only_records(monkeypatch):
         columns=["id", "km", "corrected"],
     )
     assert backtest.farthest_first(table, 100, 10) == [[1, 1, 0.1], [2, 1, 0.2]]
+
+
+def test_company_needs_another_visit_in_or_beside_the_square():
+    rows = [
+        (1, "a", 0, 0, 1, True),  # Its only neighbour is from the same visit.
+        (2, "a", 1, 0, 1, False),
+        (3, "a", 5, 5, 2, False),  # Seen beside it on another visit.
+        (4, "a", 6, 6, 3, False),
+        (5, "a", 8, 8, 4, True),  # Two squares away is not beside it.
+        (6, "b", 8, 8, 5, False),
+    ]
+    past = pd.DataFrame(rows, columns=["id", "species", "x", "y", "visit", "corrected"])
+    db = duckdb.connect()
+    db.register("past", past)
+    table = past.assign(far_2=True, km=9.0)
+    case, other = backtest.company(db, table)["rules"]["beside"][:2]
+    assert (case, other) == (0, round(2 / 3, 4))

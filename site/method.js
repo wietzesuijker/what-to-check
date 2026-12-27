@@ -32,6 +32,7 @@ const testedRules = (names) => Object.entries(names).map(([rule, name]) => [name
 const ordered = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, meta.backtest.order.first.map(([n, found, chance]) => el('tr', {}, el('th', { scope: 'row' }, num(n)), el('td', {}, num(found)), el('td', {}, once(chance)))))));
+const beside = () => meta.backtest.company.rules.beside;
 const testedGroups = () => Object.entries(meta.backtest.groups)
   .map(([name, group]) => [`${groupName(name)} (${num(group.corrected)})`, group.rules.listed]).sort((a, b) => b[1][2] - a[1][2]);
 
@@ -104,6 +105,7 @@ const dutch = (f) => [
   p(`Helpt het om de verste waarnemingen eerst te bekijken? Ik zette de ${num(meta.backtest.order.records)} waarnemingen met foto uit die kopie op volgorde van afstand, van alle soorten samen. Daarvan zijn er ${num(meta.backtest.order.corrected)} later hernoemd.`),
   ordered(['Verste waarnemingen', 'Later hernoemd', 'Verwacht bij willekeurig kiezen']),
   p('De verste waarnemingen leveren dus veel meer op dan willekeurig kiezen. Toch zijn ook daar verreweg de meeste niet hernoemd.'),
+  p(`Je kunt de lijst ook ordenen op het meeste opgelost per foto. Dat dient een ander doel: verspreiding bevestigen. Van de afgelegen waarnemingen die later zijn hernoemd, had ${pct(beside()[0])} een andere waarneming van die soort in of naast het vak, op een ander moment. Bij niet hernoemde was dat ${pct(beside()[1])}. Wie fouten zoekt, begint dus beter bij losse vondsten.`),
   el('details', {}, el('summary', {}, 'Toon per groep, voor beide regels samen'), tested(['Groep (hernoemd)', 'Later hernoemd', 'Niet hernoemd', 'Verhouding (95%)'], testedGroups())),
   p(`Kenners bekijken een ongewone plek misschien eerder. Daarom telde ik ook alleen waarnemingen die nu door een kenner zijn goedgekeurd, hernoemd of niet. De verhouding is dan ${ratio(meta.backtest.judged.rules.listed)}. Met alleen waarnemingen met foto is die ${ratio(meta.backtest.photo.rules.listed)}.`),
   p('Dit heeft grenzen. Een kenner kan bij een ongewone plek ook beter kijken, dus een deel van het verschil kan aandacht zijn. Een naam die niet veranderde is geen bewijs dat hij klopt. De meeste hernoemde waarnemingen voldeden aan geen enkele regel. En dit zegt niet hoe vaak automatische goedkeuring fout is.'),
@@ -167,6 +169,7 @@ const english = (f) => [
   p(`Does it help to look at the most remote records first? I sorted the ${num(meta.backtest.order.records)} records with a photo in that copy by distance, all species together. Of these, ${num(meta.backtest.order.corrected)} were renamed later.`),
   ordered(['Most remote records', 'Renamed later', 'Expected when picking at random']),
   p('The most remote records therefore yield far more than picking at random. Even there, by far most were not renamed.'),
+  p(`You can also order the list by most settled per photo. That serves another aim: confirming where species occur. Of the remote records that were renamed later, ${pct(beside()[0])} had another record of that species in or next to the square, from another visit. For those not renamed it was ${pct(beside()[1])}. So to look for mistakes, start with lone finds.`),
   el('details', {}, el('summary', {}, 'Show per group, for both rules together'), tested(['Group (renamed)', 'Renamed later', 'Not renamed', 'Ratio (95%)'], testedGroups())),
   p(`Experts may look sooner at an unusual place. So I also counted only records that an expert has approved by now, renamed or not. The ratio is then ${ratio(meta.backtest.judged.rules.listed)}. With only records that have a photo it is ${ratio(meta.backtest.photo.rules.listed)}.`),
   p('This has limits. An expert may also look harder at an unusual place, so part of the difference can be attention. A name that did not change is no proof that it is right. Most renamed records met no rule at all. Nor does this say how often automatic approval is wrong.'),

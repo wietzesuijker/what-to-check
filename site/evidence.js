@@ -2,6 +2,8 @@
 import { el, svg } from './dom.js';
 import { date, num, t } from './i18n.js';
 
+// Bits in the flag of a record.
+export const OFF_SEASON = 1, GAP = 2;
 const NS = 10, EW = 6.13;
 export const inFrame = ([, y]) => y < 1073; // Below 53.65 degrees north. Further out is only open sea.
 let frame;

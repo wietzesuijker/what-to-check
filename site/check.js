@@ -1,12 +1,11 @@
 import { el, load, options } from './dom.js';
 import { date, lang, num, t } from './i18n.js';
-import { place, season } from './evidence.js';
+import { route } from './cover.js';
+import { GAP, OFF_SEASON, place, season } from './evidence.js';
 import { common, groupName, placeName, recordUrl, tags, title } from './names.js';
 
 const PAGE = 24;
 const SEVERITY = ['CR', 'EN', 'VU', 'NT', 'RE', 'REW'];
-// Bits in the flag of a record.
-const OFF_SEASON = 1, GAP = 2;
 const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
 let meta, data, evidence, shown = PAGE;
@@ -36,7 +35,7 @@ export function plate(photo, licence, name, id, seen = () => {}) {
     el('a', { href: `https://creativecommons.org/${path}/`, rel: 'license noopener' }, label)));
 }
 
-function card([record, ...others]) {
+function card([record, ...others], clears) {
   const [id, index, square, year, day, km, flags, photo, licence, stage, sources, source, seen] = record;
   const species = data.species[index];
   const known = data.known[index];
@@ -57,7 +56,7 @@ function card([record, ...others]) {
       el('div', { class: 'evidence' }, place(meta.squares, evidence[index][0], square, km), season(evidence[index][1], year, day)),
       el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),
       el('a', { href: recordUrl(id), rel: 'noopener' }, t('openRecord')),
-      others.length ? el('details', {}, el('summary', {}, t('sameSquare', num(others.length))),
+      others.length ? el('details', {}, el('summary', {}, t(clears ? 'clears' : 'sameSquare', num(others.length))),
         el('ul', {}, others.map((other) => el('li', {}, el('a', { href: recordUrl(other[0]), rel: 'noopener' }, date(other[3], other[4])))))) : null));
 }
 
@@ -87,15 +86,23 @@ function bySpot(records) {
   return [...spots.values()];
 }
 
+function sortedMost(rows) {
+  const first = rows.slice(0, 100);
+  return t('sortedMost', num(first.length), num(first.flat().length));
+}
+
 function draw() {
   const records = filtered();
-  const rows = bySpot(records);
   const gap = form().list.value === 'gap';
+  const most = !gap && form().order.value === 'most';
+  const rows = most ? route(records, meta.squares) : bySpot(records);
   // Every record in this list is on the Red List already.
   form().red.parentElement.hidden = gap;
+  form().order.parentElement.hidden = gap;
   $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
-  $('check-count').replaceChildren(el('b', {}, t('found', num(records.length), num(rows.length))), rows.length ? ` ${t(gap ? 'sortedGap' : 'sorted')}` : ` ${t('empty')}`);
-  $('cards').replaceChildren(...rows.slice(0, shown).map(card));
+  $('check-count').replaceChildren(el('b', {}, most ? t('foundMost', num(records.length)) : t('found', num(records.length), num(rows.length))),
+    rows.length ? ` ${most ? sortedMost(rows) : t(gap ? 'sortedGap' : 'sorted')}` : ` ${t('empty')}`);
+  $('cards').replaceChildren(...rows.slice(0, shown).map((row) => card(row, most)));
   $('more').hidden = rows.length <= shown;
 }
 
@@ -116,6 +123,7 @@ export async function show(query) {
   [data, evidence] = await Promise.all([load('check'), load('known')]);
   const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().list, [['unusual', t('listUnusual')], ['gap', t('listGap')]]);
+  options(form().order, [['far', t('orderFar')], ['most', t('orderMost')]]);
   options(form().group, ['all', ...groups].map((g) => [g, groupName(g)]));
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
