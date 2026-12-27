@@ -1,7 +1,8 @@
 """Find automatically approved photo records that are unusual for their species, with reasons.
 
 A record is compared with the records of the same species that an expert approved: how far away
-is the nearest one, and does the species occur at this time of year?
+is the nearest one, and does the species occur at this time of year? Species whose locations are
+shielded in open data are left out, so nothing made from these candidates points to a find.
 Run as: python -m what_to_check.risk data/obs data/taxa.parquet data/cells.parquet \
     data/candidates.parquet
 """
@@ -76,7 +77,7 @@ def write_candidates(db: duckdb.DuckDBPyConnection, cells: Path, out: Path) -> N
           FROM records r LEFT JOIN lone l USING (species, x, y)
           LEFT JOIN known k USING (species)
           LEFT JOIN near_day d ON d.species = r.species AND d.day = r.day_start
-          WHERE r.automatic AND r.photos > 0
+          WHERE r.automatic AND r.photos > 0 AND r.shielded IS NULL
         ) TO '{out}' (FORMAT parquet, COMPRESSION zstd)
     """)
 

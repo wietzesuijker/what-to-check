@@ -1,6 +1,7 @@
+import pandas as pd
 import pytest
 
-from what_to_check.lists import binomial, match_species, read_decree
+from what_to_check.lists import binomial, match_species, read_decree, shield
 
 KNOWN = {
     "Rosa canina": "Rosa canina",
@@ -73,3 +74,30 @@ def test_decree_rows_follow_their_category_heading():
 def test_unexpected_decree_row_is_an_error():
     with pytest.raises(ValueError, match="unexpected"):
         read_decree(decree(["Bedreigd"], ["Uitgestorven"]), 0)
+
+
+def test_shielded_species_get_the_strictest_level_that_fits():
+    names = pd.DataFrame(
+        [("Crex crex", "Crex crex"), ("Rallus crex", "Crex crex"), ("Buteo buteo", "Buteo buteo"),
+         ("Lanius collurio", "Lanius collurio"), ("Parus major", "Parus major")],
+        columns=["name", "species"],
+    ).assign(group="birds", exotic=False)  # fmt: skip
+    listed = pd.DataFrame(
+        [
+            ("Rallus crex", "Alle records", "10"),
+            ("Buteo buteo vulpinus", "Alle records", "10"),  # only the subspecies is that coarse
+            ("Lanius collurio", "Waarnemingen in het broedseizoen", "10"),
+            ("Ophrys holosericea", "Alle records", "verborgen"),  # not in the register
+            ("Aconitum", "Alle records", "1"),
+        ],
+        columns=["wetenschappelijke_naam", "kwetsbare_data", "publieksgrid"],
+    )
+    got = shield(names, listed).set_index("name").shielded
+    assert got.where(got.notna(), None).to_dict() == {
+        "Crex crex": "map",
+        "Rallus crex": "map",
+        "Buteo buteo": "record",
+        "Lanius collurio": "record",
+        "Parus major": None,
+        "Ophrys holosericea": "map",
+    }

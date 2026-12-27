@@ -9,7 +9,7 @@ from what_to_check import build, risk, status
 EXPERT, AUTOMATIC = "Approved | Expert", "Approved | Automated"
 
 
-def example(data: Path) -> None:
+def example(data: Path, shielded: str | None = None) -> None:
     """Two species: one known near Utrecht only, with automatic records there and far away."""
     rows = [(i, "Aglais io", 5.10, 52.05, 180, EXPERT) for i in range(1, 61)]
     rows += [
@@ -37,6 +37,7 @@ def example(data: Path) -> None:
     taxa = taxa.assign(group="butterflies", exotic=False, invasive=False)
     taxa["red_list"] = ["VU", "VU", None]
     taxa["dutch"] = ["Dagpauwoog", "Dagpauwoog", None]
+    taxa["shielded"] = [shielded, shielded, None]
     taxa.to_parquet(data / "taxa.parquet")
     db = status.connect(obs, data / "taxa.parquet")
     status.write_cells(db, data / "cells.parquet", 2022)
@@ -92,6 +93,17 @@ def test_site_data_from_a_small_archive(tmp_path):
 
     assert [row[0] for row in read["audit/butterflies.json"]] == [62, 61]
     assert "Private Person" not in "".join(p.read_text() for p in out.rglob("*.json"))
+
+
+def test_shielded_species_are_never_pointed_to(tmp_path):
+    for level, on_map in (("record", True), ("map", False)):
+        example(tmp_path / level, level)
+        out = tmp_path / f"site-{level}"
+        build.main(tmp_path / level, out, "2026-12-22")
+        assert json.loads((out / "check.json").read_text())["records"] == []
+        group = json.loads((out / "g" / "butterflies.json").read_text())
+        assert ("Aglais io" in [names[0] for names in group["species"]]) is on_map
+        assert not any(row[5] for row in group["lone"])
 
 
 def test_page_texts_exist_in_both_languages():

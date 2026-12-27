@@ -22,7 +22,7 @@ def name_table(names: pd.DataFrame, taxa: pd.DataFrame) -> pd.DataFrame:
     """Give each archive name its accepted species. Names the register lacks keep their own."""
     names = names.assign(key=names.name.map(binomial)).dropna(subset=["key"])
     names = names.merge(taxa.rename(columns={"name": "key"}), on="key", how="left")
-    names["in_register"] = names.species.notna()
+    names["in_register"] = names.group.notna()
     names["species"] = names.species.fillna(names.key)
     # An unknown species takes the group most common in its family.
     usual = names.dropna(subset=["group"]).groupby("family").group.agg(lambda g: g.mode().iloc[0])
@@ -30,7 +30,7 @@ def name_table(names: pd.DataFrame, taxa: pd.DataFrame) -> pd.DataFrame:
     for flag in ("invasive", "exotic"):
         names[flag] = names[flag].eq(True)
     columns = ["name", "species", "group", "in_register", "invasive", "exotic", "red_list", "dutch"]
-    return names[columns].drop_duplicates("name")
+    return names[[*columns, "shielded"]].drop_duplicates("name")
 
 
 def connect(obs: Path, taxa: Path, memory: str = "8GB") -> duckdb.DuckDBPyConnection:
@@ -45,7 +45,7 @@ def connect(obs: Path, taxa: Path, memory: str = "8GB") -> duckdb.DuckDBPyConnec
     db.execute(f"""
         CREATE VIEW records AS
         SELECT o.* EXCLUDE (family, vernacular), n.species, n."group", n.red_list, n.invasive,
-          n.exotic, n.in_register, n.dutch, CAST(round(lon * 20) AS INT) AS x,
+          n.exotic, n.in_register, n.dutch, n.shielded, CAST(round(lon * 20) AS INT) AS x,
           CAST(round(lat * 20) AS INT) AS y, coalesce(m.photos, 0) AS photos,
           coalesce(m.open_photo, false) AS open_photo, {EXPERT} AS expert, {AUTOMATIC} AS automatic
         FROM '{obs}/occurrence.parquet' o JOIN names n USING (name)
