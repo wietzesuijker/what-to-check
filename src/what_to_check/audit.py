@@ -56,8 +56,19 @@ def wilson(wrong: int, n: int) -> tuple[float, float]:
     return max(0.0, middle - half), min(1.0, middle + half)
 
 
+def settle(answers: pd.DataFrame) -> pd.DataFrame:
+    """One answer per record. Experts who disagree, or cannot tell, leave the record undecided."""
+    judged = answers[answers.answer != "unsure"].groupby("id").answer
+    agreed = judged.first()[judged.nunique() == 1]
+    once = answers.drop_duplicates("id")
+    return once.assign(answer=once.id.map(agreed).fillna("unsure"))
+
+
 def estimate(answers: pd.DataFrame, sizes: dict[str, int]) -> dict:
     """Weighted share of wrong records with a 95% interval, among records an expert could judge.
+
+    ``answers`` has one row per record. Strata count by how many of their records can be judged,
+    so a stratum with many unclear photos does not weigh too much.
 
     Wilson intervals per stratum are combined by the MOVER method, which holds up at low rates
     where the usual normal interval fails.
@@ -65,14 +76,15 @@ def estimate(answers: pd.DataFrame, sizes: dict[str, int]) -> dict:
     if not set(answers.answer) <= ANSWERS or not set(answers.stratum) <= set(sizes):
         raise ValueError("unknown answer or stratum")
     judged = answers[answers.answer != "unsure"]
-    total = sum(sizes.values())
-    rate = below = above = 0.0
+    asked, clear = answers.stratum.value_counts(), judged.stratum.value_counts()
     for stratum, size in sizes.items():
-        if size == 0:
-            continue
-        mine = judged[judged.stratum == stratum]
-        if mine.empty:
+        if size and stratum not in clear:
             raise ValueError(f"no judged records in stratum {stratum}")
+    parts = {s: size * clear[s] / asked[s] for s, size in sizes.items() if size}
+    total = sum(parts.values())
+    rate = below = above = 0.0
+    for stratum, size in parts.items():
+        mine = judged[judged.stratum == stratum]
         wrong, n, weight = int((mine.answer == "wrong").sum()), len(mine), size / total
         low, high = wilson(wrong, n)
         rate += weight * wrong / n

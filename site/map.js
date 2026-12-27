@@ -158,6 +158,13 @@ function overview() {
 
 function panel() {
   const box = $('square');
+  const held = box.contains(document.activeElement);
+  fill(box);
+  // The pressed button is gone, so keyboard users continue at the new heading.
+  if (held) { box.firstElementChild.tabIndex = -1; box.firstElementChild.focus(); }
+}
+
+function fill(box) {
   if (picked === null) return box.replaceChildren(...overview());
   const found = values.get(picked);
   const parts = [el('h2', {}, placeName(meta.squares[picked], meta.provinces)),
@@ -184,7 +191,12 @@ function table() {
       el('td', {}, show(v.value)))))));
 }
 
-function pick(square) { picked = square; mark(); panel(); }
+function pick(square) {
+  picked = square;
+  mark(); panel();
+  const { n, total } = values.get(square);
+  $('said').textContent = `${placeName(meta.squares[square], meta.provinces)}: ${num(n)} / ${num(total)}`;
+}
 
 function under(event) {
   const map = $('map');

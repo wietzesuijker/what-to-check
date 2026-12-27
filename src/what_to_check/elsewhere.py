@@ -23,6 +23,9 @@ BUCKET = "https://gbif-open-data-eu-central-1.s3.eu-central-1.amazonaws.com/occu
 OBSERVATION_ORG = "8a863029-f435-446a-821e-275f4f641165"
 # Pl@ntNet's automatic names are image recognition too, so they cannot support it.
 PLANTNET_AUTOMATIC = "14d5676a-2c54-4f94-9023-1e8dcd822aa0"
+# Counts of dead birds that were themselves submitted to Observation.org.
+DEAD_BIRDS = "1711ea40-a09b-43e9-8a3d-8dbbf9bb6387"
+EXCLUDED = (OBSERVATION_ORG, PLANTNET_AUTOMATIC, DEAD_BIRDS)
 # A less precise record cannot be placed in a square.
 MAX_UNCERTAINTY = 5000
 WORKERS = 24
@@ -33,7 +36,7 @@ COUNT = f"""
       floor(decimallongitude * 20 + 1e-6)::INT AS x, floor(decimallatitude * 20 + 1e-6)::INT AS y,
       count(*) AS n, min(year) AS first_year, max(year) AS last_year
     FROM read_parquet(?)
-    WHERE countrycode = 'NL' AND datasetkey NOT IN ('{OBSERVATION_ORG}', '{PLANTNET_AUTOMATIC}')
+    WHERE countrycode = 'NL' AND datasetkey NOT IN {EXCLUDED}
       AND species IS NOT NULL AND occurrencestatus IN ('PRESENT', 'DETECTED')
       AND basisofrecord NOT IN ('FOSSIL_SPECIMEN', 'LIVING_SPECIMEN')
       AND decimallatitude IS NOT NULL AND decimallongitude IS NOT NULL
@@ -68,9 +71,26 @@ def combine(parts: list[pd.DataFrame]) -> pd.DataFrame:
     )
 
 
-def title(dataset: str) -> str:
-    with urllib.request.urlopen(f"https://api.gbif.org/v1/dataset/{dataset}", timeout=60) as reply:
-        return json.load(reply)["title"]
+def describe(dataset: str) -> dict[str, str | None]:
+    """Title, DOI and licence address, to credit the publisher."""
+    for attempt in range(RETRIES):
+        try:
+            url = f"https://api.gbif.org/v1/dataset/{dataset}"
+            with urllib.request.urlopen(url, timeout=60) as reply:
+                found = json.load(reply)
+            return {key: found.get(key) for key in ("title", "doi", "license")}
+        except OSError:
+            if attempt == RETRIES - 1:
+                raise
+            time.sleep(2**attempt)
+    raise AssertionError("unreachable")
+
+
+def write_datasets(found: pd.DataFrame, out: Path) -> None:
+    keys = found.groupby("dataset", as_index=False).n.sum()
+    with ThreadPoolExecutor(4) as pool:
+        about = pd.DataFrame(pool.map(describe, keys.dataset))
+    pd.concat([keys, about], axis=1).to_parquet(out, index=False)
 
 
 def main(month: str, out: Path) -> None:
@@ -94,10 +114,7 @@ def main(month: str, out: Path) -> None:
         raise ValueError("no Dutch records found, the snapshot may have changed its codes")
     found = combine(parts)
     found.to_parquet(out, index=False)
-    keys = found.groupby("dataset", as_index=False).n.sum()
-    with ThreadPoolExecutor(4) as pool:
-        keys["title"] = list(pool.map(title, keys.dataset))
-    keys.to_parquet(out.with_name("datasets.parquet"), index=False)
+    write_datasets(found, out.with_name("datasets.parquet"))
     print(len(urls), "files;", int(found.n.sum()), "records;", len(found), "rows")
 
 

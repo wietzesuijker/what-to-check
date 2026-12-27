@@ -15,6 +15,7 @@ def test_counts_only_usable_dutch_records_from_other_datasets(tmp_path):
     bad = [
         (*good[:1], elsewhere.OBSERVATION_ORG, *good[2:]),
         (*good[:1], elsewhere.PLANTNET_AUTOMATIC, *good[2:]),
+        (*good[:1], elsewhere.DEAD_BIRDS, *good[2:]),
         (*good[:2], "FOSSIL_SPECIMEN", *good[3:]),
         (*good[:6], "BE", *good[7:]),
         (*good[:7], "ABSENT", None),

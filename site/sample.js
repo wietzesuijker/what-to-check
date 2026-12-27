@@ -51,7 +51,7 @@ function draw(focus) {
           el('button', { type: 'button', class: 'quiet', disabled: position === 0, onclick: () => go(position - 1) }, t('previous')),
           el('span', {}, `${position + 1} / ${records.length}`),
           el('button', { type: 'button', class: 'quiet', disabled: position === records.length - 1, onclick: () => go(position + 1) }, t('next'))))),
-    el('p', { class: 'keep' }, t('kept')),
+    el('p', { class: 'keep' }, t('kept'), el('a', { href: 'https://github.com/wietzesuijker/what-to-check/issues/new', rel: 'noopener' }, t('share')), '.'),
     el('div', { class: 'steps' }, el('button', { type: 'button', disabled: !count, onclick: download }, t('download')), clear));
   if (focus) question.focus();
 }

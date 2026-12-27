@@ -97,14 +97,17 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
 
 
 def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> int:
-    """The flagged records, threatened and invasive species first, then the most remote."""
+    """The flagged records, threatened and invasive species first, then the most remote.
+
+    The order ignores other sources: in the moth test their absence hardly said anything.
+    """
     rows = db.sql("""
         SELECT c.*, s.square, p.photo, p.licence, e.sources, e.dataset, e.last_year AS seen,
           o.life_stage
         FROM candidates c JOIN squares s USING (x, y) JOIN photo p USING (id)
         LEFT JOIN near_elsewhere e USING (species, x, y) JOIN occurrence o USING (id)
         WHERE far OR off_season
-        ORDER BY e.species IS NOT NULL, red_list IS NULL AND NOT invasive, far DESC, km DESC, id
+        ORDER BY red_list IS NULL AND NOT invasive, far DESC, km DESC, id
     """).df()
     species = rows.drop_duplicates("species").reset_index(drop=True)
     number = {name: i for i, name in enumerate(species.species)}
@@ -163,6 +166,21 @@ def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path)
     dump(out / "known.json", rows)
 
 
+def write_sources(db: duckdb.DuckDBPyConnection, data: Path, out: Path) -> None:
+    """Credit every other source that the site counted as support for a species and square."""
+    rows = db.sql(f"""
+        WITH taxa AS (SELECT name, any_value(species) AS accepted
+            FROM '{data}/taxa.parquet' GROUP BY name),
+          used AS (SELECT DISTINCT e.dataset
+            FROM '{data}/elsewhere.parquet' e LEFT JOIN taxa ON taxa.name = e.species
+            JOIN cells c ON c.species = coalesce(accepted, e.species) AND c.expert = 0
+              AND e.x BETWEEN c.x - 1 AND c.x + 1 AND e.y BETWEEN c.y - 1 AND c.y + 1)
+        SELECT dataset, title, doi, license FROM datasets JOIN used USING (dataset)
+        ORDER BY lower(title), dataset
+    """).fetchall()
+    dump(out / "sources.json", rows)
+
+
 def write_audit(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     """A checklist per group. It leaves out which records were drawn as high risk."""
     sizes = {}
@@ -217,6 +235,7 @@ def main(data: Path, out: Path, archive: str) -> None:
     shutil.rmtree(out, ignore_errors=True)
     groups = write_groups(db, out)
     checks = write_check(db, out)
+    write_sources(db, data, out)
     audit = write_audit(db, out)
     years = db.sql(f"""
         SELECT year, count(*) AS photos, count(*) FILTER (status = 'Approved | Automated') AS auto
@@ -238,6 +257,7 @@ def main(data: Path, out: Path, archive: str) -> None:
             "years": years,
             "groups": groups,
             "audit": audit,
+            "backtest": json.loads((data / "backtest.json").read_text()),
             "provinces": provinces,
             "squares": [
                 [int(r.x), int(r.y), provinces.index(r.province) if pd.notna(r.province) else -1]

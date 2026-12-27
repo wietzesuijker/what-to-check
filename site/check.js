@@ -10,11 +10,12 @@ let meta, data, evidence, shown = PAGE;
 
 // An empty plate slot. The photo only loads from its source when the visitor asks for it.
 export function plate(photo, licence, name, id) {
-  const slot = el('div', { class: 'plate' });
+  const slot = el('div', { class: 'plate', tabindex: '-1' });
   const button = el('button', { type: 'button', onclick: () => {
     const image = el('img', { alt: t('photoAlt', name), decoding: 'async', src: `https://observation.org/photos/${photo}.jpg` });
     slot.replaceChildren(image);
     slot.classList.add('filled', 'waiting');
+    slot.focus();
     image.addEventListener('load', () => slot.classList.remove('waiting'));
     image.addEventListener('error', () => {
       slot.classList.remove('filled', 'waiting');
@@ -22,8 +23,9 @@ export function plate(photo, licence, name, id) {
     });
   } }, el('b', {}, t('showPhoto')), el('span', {}, t('showFrom')));
   slot.append(button);
-  const label = licence === 'zero' ? 'CC0' : `CC ${licence.toUpperCase()}`;
-  return el('div', { class: 'mount' }, slot, el('a', { class: 'credit', href: recordUrl(id), rel: 'noopener' }, t('credit', label)));
+  const [label, path] = licence === 'zero' ? ['CC0', 'publicdomain/zero/1.0'] : [`CC ${licence.toUpperCase()} 4.0`, `licenses/${licence}/4.0`];
+  return el('div', { class: 'mount' }, slot, el('p', { class: 'credit' }, el('a', { href: recordUrl(id), rel: 'noopener' }, t('credit')), ', ',
+    el('a', { href: `https://creativecommons.org/${path}/`, rel: 'license noopener' }, label)));
 }
 
 function card([record, ...others]) {
@@ -34,7 +36,7 @@ function card([record, ...others]) {
   const reasons = [
     km ? t('far', num(km)) : null,
     off ? t('season', num(known)) : null,
-    sources ? t('elsewhere', data.sources[source][1], seen, sources - 1) : t('notElsewhere'),
+    sources ? [t('elsewhere'), el('a', { href: `https://www.gbif.org/dataset/${data.sources[source][0]}`, rel: 'noopener' }, data.sources[source][1]), t('elsewhereMore', seen, sources - 1)] : t('notElsewhere'),
   ].filter(Boolean);
   return el('li', { class: 'card' },
     plate(photo, data.licences[licence], common(species), id),

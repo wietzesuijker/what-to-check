@@ -1,12 +1,13 @@
-import { el } from './dom.js';
+import { el, load } from './dom.js';
 import { lang, num, pct } from './i18n.js';
 
-let meta;
+let meta, sources;
 const link = (href, text) => el('a', { href, rel: 'noopener' }, text);
 const h2 = (text) => el('h2', {}, text);
 const p = (...parts) => el('p', {}, ...parts);
 const ul = (...items) => el('ul', {}, items.map((item) => el('li', {}, item)));
 const ARCHIVE = 'https://doi.org/10.15468/5nilie';
+const ABOUT = 'https://www.gbif.org/dataset/8a863029-f435-446a-821e-275f4f641165#methodology';
 
 function facts() {
   const sum = (key) => Object.values(meta.groups).reduce((n, g) => n + g[key], 0);
@@ -14,6 +15,23 @@ function facts() {
   const [y, m, d] = meta.archive.split('-').map(Number);
   return { records, auto, photos, autoPhotos, cells: sum('cells'), lone: sum('lone'), found: sum('elsewhere'),
     archive: new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) };
+}
+
+// Share of the corrected moth records and of the others that each rule would have picked.
+function tested(head, names) {
+  const once = (n) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+    el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
+    el('tbody', {}, Object.entries(names).map(([rule, name]) => {
+      const [corrected, others, ratio, low, high] = meta.backtest.rules[rule];
+      return el('tr', {}, el('th', { scope: 'row' }, name), el('td', {}, pct(corrected)), el('td', {}, pct(others)), el('td', {}, `${once(ratio)} `, el('span', {}, `(${once(low)}–${once(high)})`)));
+    }))));
+}
+
+function credits(summary) {
+  const label = (url) => (url.includes('zero') ? 'CC0' : url.includes('by-nc') ? 'CC BY-NC 4.0' : 'CC BY 4.0');
+  return el('details', {}, el('summary', {}, summary(num(sources.length))),
+    el('ul', {}, sources.map(([, title, doi, licence]) => el('li', {}, link(`https://doi.org/${doi}`, title), `, ${label(licence)}`))));
 }
 
 function years(head) {
@@ -28,21 +46,27 @@ function years(head) {
 
 const dutch = (f) => [
   el('h1', {}, 'Zo is dit gemaakt, en dit weten we niet'),
-  p('Miljoenen vrijwilligers en automatische goedkeuring maken samen een schat aan gegevens mogelijk. Kenners hebben te weinig tijd om alles te bekijken. Deze site helpt kiezen waar hun blik het meeste toevoegt.'),
+  p('Vrijwilligers en automatische goedkeuring maken samen een schat aan gegevens mogelijk. Kenners hebben te weinig tijd om alles te bekijken. Deze site helpt kiezen waar hun blik het meeste toevoegt.'),
   h2('Automatisch goedgekeurd is niet hetzelfde als door AI goedgekeurd'),
-  p(`Het archief van ${f.archive} telt ${num(f.records)} Nederlandse waarnemingen. Daarvan zijn er ${num(f.auto)} (${pct(f.auto / f.records)}) automatisch goedgekeurd. Maar ${num(f.autoPhotos)} daarvan (${pct(f.autoPhotos / f.auto)}) hebben een foto. Zonder foto kan er geen beeldherkenning zijn gebruikt. Het archief zegt niet welke methode is toegepast.`),
+  p(`Het archief van ${f.archive} telt ${num(f.records)} Nederlandse waarnemingen. Daarvan zijn er ${num(f.auto)} (${pct(f.auto / f.records)}) automatisch goedgekeurd. Maar ${num(f.autoPhotos)} daarvan (${pct(f.autoPhotos / f.auto)}) hebben een foto. Het archief zegt niet per waarneming welke methode is gebruikt.`),
+  p('Volgens ', link(ABOUT, 'Observation.org'), ' stellen kenners regels op waarmee gewone soorten zonder foto automatisch worden goedgekeurd. Een waarneming met foto kan automatisch worden goedgekeurd als de beeldherkenning zeker is en de waarneming bij die regels past.'),
   p('Bij waarnemingen met een foto groeit het aandeel met automatische goedkeuring snel. Dit gaat om het jaar van de waarneming, niet van de goedkeuring. Recente waarnemingen kunnen nog door een kenner worden bekeken.'),
   years(['Jaar', 'Met foto en automatisch goedgekeurd', 'Aandeel']),
   h2('De kaart'),
-  p(`Een vak is 0,05 bij 0,05 graad, ongeveer 3,4 bij 5,6 kilometer. Preciezer zijn de locaties in het archief niet. Voor elke soort in elk vak telde ik of minstens één waarneming door een kenner is goedgekeurd. In ${num(f.lone)} van de ${num(f.cells)} combinaties was dat niet zo.`),
-  p(`In ${num(f.found)} daarvan (${pct(f.found / f.lone)}) staat de soort wel in een andere bron op GBIF, in hetzelfde vak of een vak ernaast. Denk aan museumcollecties, iNaturalist en meetnetten. Dat is steun, geen bewijs: iemand kan dezelfde vondst op twee plekken invoeren, en oude vondsten zeggen weinig over nu.`),
+  p(`Een vak is 0,05 bij 0,05 graad, ongeveer 3,4 bij 5,6 kilometer. Preciezere coördinaten geeft het archief niet voor Nederland. Voor elke soort in elk vak telde ik of minstens één waarneming door een kenner is goedgekeurd. In ${num(f.lone)} van de ${num(f.cells)} combinaties was dat niet zo.`),
+  p(`In ${num(f.found)} daarvan (${pct(f.found / f.lone)}) staat de soort wel in een andere bron op GBIF, in hetzelfde vak of een vak ernaast. Denk aan museumcollecties, iNaturalist en meetnetten. Dat is steun, geen bewijs: iemand kan dezelfde vondst op twee plekken invoeren, en oude vondsten zeggen weinig over nu. Niet meegeteld: automatische namen van Pl@ntNet, fossielen, levende collecties, een telling die zelf uit Observation.org komt, en locaties met meer dan 5 kilometer onzekerheid.`),
   h2('De lijst'),
   ul('Alleen automatisch goedgekeurde waarnemingen met een foto.',
-    'Ver weg: geen door een kenner goedgekeurde waarneming van de soort in het vak of de acht vakken eromheen.',
+    'Plaats: geen door een kenner goedgekeurde waarneming van de soort in het vak of de acht vakken eromheen. Dat kan al bij zo’n 7 kilometer zijn.',
     'Buiten het seizoen: geen door een kenner goedgekeurde waarneming binnen 21 dagen van de datum, bij soorten met minstens 50 gedateerde waarnemingen.'),
-  p('Dit zijn eenvoudige regels. Het is nog niet getoetst of ze fouten beter vinden dan toeval. Soorten die zich uitbreiden vallen ook op.'),
+  p('Dit zijn eenvoudige regels. Soorten die zich uitbreiden vallen ook op. Rode Lijst en invasieve soorten staan bovenaan, daarna telt de afstand.'),
+  h2('Vindt de lijst waarnemingen die later een andere naam kregen?'),
+  p(`Voor nachtvlinders kon ik dat toetsen. Ik vergeleek een openbare kopie van oktober 2023 met het archief van nu. ${num(meta.backtest.corrected)} waarnemingen van ${num(meta.backtest.species)} soorten kregen intussen een andere soortnaam. Andere spellingen, nieuwe geslachtsnamen en naamswijzigingen van 20 of meer tegelijk telden niet mee. De vergelijking is met ${num(meta.backtest.others)} andere waarnemingen van dezelfde soorten.`),
+  tested(['Regel', 'Later hernoemd', 'Niet hernoemd', 'Verhouding (95%)'], { listed: 'Op de lijst', far_4: 'Minstens 4 vakken ver', far_6: 'Minstens 6 vakken ver', alone: 'Niet in andere bronnen' }),
+  p('Later hernoemde waarnemingen voldeden dus vaker aan de regels, en hoe verder weg, hoe sterker. Ontbreken in andere bronnen zei bijna niets, daarom telt het niet mee in de volgorde.'),
+  p(`Dit heeft grenzen. Het gaat alleen om nachtvlinders en om weinig gevallen. Nu zijn ${num(meta.backtest.expert_now)} van de ${num(meta.backtest.corrected)} door een kenner goedgekeurd, en kenners bekijken een ongewone plek misschien eerder. Een deel van het verschil kan dus aandacht zijn, geen fout. Het zegt ook niet hoe vaak automatische goedkeuring fout is.`),
   h2('De steekproef'),
-  p('Per groep zijn tot 100 willekeurige waarnemingen getrokken en tot 100 extra uit de opvallende. Omdat bekend is hoe groot elk deel is, kan uit de antwoorden een foutpercentage met onzekerheid worden berekend. Dat percentage geldt alleen voor waarnemingen met een foto die goed genoeg is om te beoordelen. Je ziet de gemelde naam, dus dat kan je oordeel sturen.'),
+  p('Voor twaalf groepen met genoeg opvallende waarnemingen zijn 100 willekeurige getrokken en tot 100 extra uit de opvallende. Omdat bekend is hoe groot elk deel is, kan uit de antwoorden een foutpercentage met onzekerheid worden berekend. Dat percentage geldt alleen voor waarnemingen in dit archief met een foto die goed genoeg is om te beoordelen. Wat al is afgekeurd zit er niet in. Je ziet de gemelde naam, dus dat kan je oordeel sturen.'),
   p('Zolang kenners de steekproef niet hebben gedaan, staat hier geen foutpercentage.'),
   h2('Wat je moet weten'),
   ul('Ik lees "Approved | Expert" en "Approved | Expert | Evidence" als beoordeling door een mens, en "Approved | Automated" als automatisch. Dit is nog niet bevestigd door Observation.org.',
@@ -56,27 +80,35 @@ const dutch = (f) => [
   ul(el('span', {}, link(ARCHIVE, 'Observation.org, Nature data from around the World'), `, archief van ${f.archive}, CC BY-NC 4.0`),
     el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF, maandelijkse kopie op Amazon'), ', 1 december 2026'),
     el('span', {}, link('https://www.nederlandsesoorten.nl/', 'Nederlands Soortenregister'), ', Naturalis, CC BY 4.0'),
+    link('https://zenodo.org/records/11358689', 'AMI, kopie van nachtvlinderwaarnemingen uit oktober 2023'),
     'GRIIS, invasieve exoten in Nederland, CC BY 4.0', 'Besluiten Rode Lijsten in de Staatscourant, 2015 tot en met 2026',
     el('span', {}, 'Lettertype ', link('https://github.com/huertatipografica/Alegreya-Sans', 'Alegreya Sans'), ', SIL Open Font License')),
+  credits((n) => `De ${n} andere bronnen op GBIF die als steun zijn geteld`),
 ];
 
 const english = (f) => [
   el('h1', {}, 'How this was made, and what is not known'),
   p('Volunteers and automatic approval together make a very large body of data possible. Experts have too little time to look at everything. This site helps to choose where their look adds most.'),
   h2('Approved automatically does not mean approved by AI'),
-  p(`The archive of ${f.archive} holds ${num(f.records)} Dutch records. Of these, ${num(f.auto)} (${pct(f.auto / f.records)}) were approved automatically, but only ${num(f.autoPhotos)} of those (${pct(f.autoPhotos / f.auto)}) have a photo. Without a photo, image recognition cannot have been used. The archive does not say which method was applied.`),
+  p(`The archive of ${f.archive} holds ${num(f.records)} Dutch records. Of these, ${num(f.auto)} (${pct(f.auto / f.records)}) were approved automatically, but only ${num(f.autoPhotos)} of those (${pct(f.autoPhotos / f.auto)}) have a photo. The archive does not say per record which method was used.`),
+  p('According to ', link(ABOUT, 'Observation.org'), ', experts set rules by which common species without a photo are approved automatically. A record with a photo can be approved automatically when image recognition is certain and the record fits those rules.'),
   p('Among records with a photo, the automatic share is growing fast. This is the year of the sighting, not of the approval. Experts may still look at recent records.'),
   years(['Year', 'With photo and approved automatically', 'Share']),
   h2('The map'),
-  p(`A square is 0.05 by 0.05 degrees, about 3.4 by 5.6 kilometres. The archive gives no finer location. For every species in every square I counted whether an expert approved at least one record. In ${num(f.lone)} of the ${num(f.cells)} combinations none had been.`),
-  p(`In ${num(f.found)} of those (${pct(f.found / f.lone)}) another source on GBIF does have the species, in the same square or one next to it. Examples are museum collections, iNaturalist and monitoring schemes. This is support, not proof: one find can be entered in two places, and old finds say little about today.`),
+  p(`A square is 0.05 by 0.05 degrees, about 3.4 by 5.6 kilometres. The archive gives no finer coordinates for the Netherlands. For every species in every square I counted whether an expert approved at least one record. In ${num(f.lone)} of the ${num(f.cells)} combinations none had been.`),
+  p(`In ${num(f.found)} of those (${pct(f.found / f.lone)}) another source on GBIF does have the species, in the same square or one next to it. Examples are museum collections, iNaturalist and monitoring schemes. This is support, not proof: one find can be entered in two places, and old finds say little about today. Not counted: automatic names from Pl@ntNet, fossils, living collections, a count that itself comes from Observation.org, and locations with more than 5 kilometres of uncertainty.`),
   h2('The list'),
   ul('Only records with a photo that were approved automatically.',
-    'Far away: no expert-approved record of the species in the square or the eight around it.',
+    'Place: no expert-approved record of the species in the square or the eight around it. That can be as near as about 7 kilometres.',
     'Out of season: no expert-approved record within 21 days of the date, for species with at least 50 dated records.'),
-  p('These are simple rules. It has not been tested yet whether they find errors better than chance. Species that are spreading also stand out.'),
+  p('These are simple rules. Species that are spreading also stand out. Red List and invasive species come first, then distance counts.'),
+  h2('Does the list find records that later got another name?'),
+  p(`For moths I could test this. I compared a public copy from October 2023 with the archive of today. ${num(meta.backtest.corrected)} records of ${num(meta.backtest.species)} species have since been given another species name. Other spellings, new genus names and changes of 20 or more at once were left out. The comparison is with ${num(meta.backtest.others)} other records of the same species.`),
+  tested(['Rule', 'Renamed later', 'Not renamed', 'Ratio (95%)'], { listed: 'On the list', far_4: 'At least 4 squares away', far_6: 'At least 6 squares away', alone: 'Not in other sources' }),
+  p('Records that were renamed later met the rules more often, and more so the further away they were. Being absent from other sources said almost nothing, so it does not affect the order.'),
+  p(`This has limits. It covers moths only, and few cases. Experts have by now approved ${num(meta.backtest.expert_now)} of the ${num(meta.backtest.corrected)}, and experts may look sooner at an unusual place. Part of the difference may therefore be attention, not error. Nor does it say how often automatic approval is wrong.`),
   h2('The sample'),
-  p('For each group, up to 100 random records were drawn, and up to 100 extra from the unusual ones. Because the size of each part is known, the answers can give an error rate with its uncertainty. That rate only covers records whose photo is good enough to judge. You see the reported name, which can steer your judgement.'),
+  p('For twelve groups with enough unusual records, 100 random records were drawn, and up to 100 extra from the unusual ones. Because the size of each part is known, the answers can give an error rate with its uncertainty. That rate only covers records in this archive whose photo is good enough to judge. Records already rejected are not in it. You see the reported name, which can steer your judgement.'),
   p('Until experts have done the sample, no error rate is shown here.'),
   h2('Good to know'),
   ul('I read "Approved | Expert" and "Approved | Expert | Evidence" as judged by a person, and "Approved | Automated" as automatic. Observation.org has not confirmed this yet.',
@@ -90,9 +122,11 @@ const english = (f) => [
   ul(el('span', {}, link(ARCHIVE, 'Observation.org, Nature data from around the World'), `, archive of ${f.archive}, CC BY-NC 4.0`),
     el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF monthly copy on Amazon'), ', 1 December 2026'),
     el('span', {}, link('https://www.nederlandsesoorten.nl/', 'Dutch Species Register'), ', Naturalis, CC BY 4.0'),
+    link('https://zenodo.org/records/11358689', 'AMI, copy of moth records from October 2023'),
     'GRIIS, invasive species in the Netherlands, CC BY 4.0', 'Red List decrees in the Dutch government gazette, 2015 to 2026',
     el('span', {}, 'Typeface ', link('https://github.com/huertatipografica/Alegreya-Sans', 'Alegreya Sans'), ', SIL Open Font License')),
+  credits((n) => `The ${n} other sources on GBIF that were counted as support`),
 ];
 
 export function init(loaded) { meta = loaded; }
-export async function show() { document.getElementById('methode').replaceChildren(...(lang() === 'nl' ? dutch : english)(facts())); }
+export async function show() { sources = await load('sources'); document.getElementById('view-methode').replaceChildren(...(lang() === 'nl' ? dutch : english)(facts())); }
