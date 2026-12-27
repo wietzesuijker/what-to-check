@@ -32,6 +32,16 @@ function draw(focus) {
   const species = [latin, dutch];
   const go = (to) => { position = Math.min(records.length - 1, Math.max(0, to)); draw(true); };
   let sure = false;
+  // A judgement counts only after the photo or the record was looked at.
+  const seen = () => {
+    for (const button of choices.children) button.disabled = false;
+    hint.hidden = true;
+  };
+  const choices = el('div', { class: 'answers', role: 'group' }, ANSWERS.map((answer) => el('button', {
+    type: 'button', 'aria-pressed': String(given[id] === answer), disabled: !given[id],
+    onclick: () => { save({ ...answers(), [id]: answer }); go(position + 1); },
+  }, t(answer))));
+  const hint = el('p', { class: 'note', hidden: Boolean(given[id]) }, t('lookFirst'));
   const clear = el('button', { type: 'button', class: 'quiet', disabled: !count, onclick: () => {
     if (!sure) { sure = true; clear.textContent = t('clearSure'); return; }
     save({}); position = 0; draw(true);
@@ -40,13 +50,10 @@ function draw(focus) {
   $('sample').replaceChildren(
     el('p', { role: 'status' }, el('b', {}, t('progress', num(count), num(records.length))), count === records.length ? ` ${t('done')}` : ''),
     el('div', { class: 'judge' },
-      plate(photo, licence, common(species), id),
+      plate(photo, licence, common(species), id, seen),
       el('div', { class: 'caption' }, question, el('p', {}, title(species)),
-        el('div', { class: 'answers', role: 'group' }, ANSWERS.map((answer) => el('button', {
-          type: 'button', 'aria-pressed': String(given[id] === answer),
-          onclick: () => { save({ ...answers(), [id]: answer }); go(position + 1); },
-        }, t(answer)))),
-        el('p', {}, el('a', { href: recordUrl(id), rel: 'noopener' }, t('openRecord'))),
+        hint, choices,
+        el('p', {}, el('a', { href: recordUrl(id), rel: 'noopener', onclick: seen }, t('openRecord'))),
         el('div', { class: 'steps' },
           el('button', { type: 'button', class: 'quiet', disabled: position === 0, onclick: () => go(position - 1) }, t('previous')),
           el('span', {}, `${position + 1} / ${records.length}`),

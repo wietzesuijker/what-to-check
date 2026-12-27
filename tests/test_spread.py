@@ -21,5 +21,5 @@ def test_only_approval_in_the_first_year_confirms_a_new_square(monkeypatch):
     db.register("records", records)
     got = spread.new_squares(db, 2025)
     assert got["years"] == [(2017, 2, 1, 2, 1), (2025, 2, 1, 1, 0)]
-    assert got["groups"] == [("moths", 2017, 2, 1), ("moths", 2025, 2, 1)]
+    assert got["groups"] == [("moths", 2017, 2, 1), ("moths", 2025, 1, 0)]
     assert got["species"] == [("a", None, "moths", 2, 1)]

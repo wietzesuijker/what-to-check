@@ -11,7 +11,7 @@ The site is independent. It is not made or endorsed by Naturalis or Observation.
 - **Steekproef**: a sample of records with a photo in twelve groups, partly random and partly unusual. Experts can judge it, and the answers give an error rate with its uncertainty.
 - **Methode**: definitions, sources and limits.
 
-Unusual does not mean incorrect. Moth records that got another species name after October 2023 met the rules 4.3 times as often as other records of the same species (95% interval 2.6 to 11.1, 116 cases). Part of that can be experts looking sooner at unusual places. No error rate is shown until experts have judged the sample.
+Unusual does not mean incorrect. Records that got another species name after October 2023 met the rules 3.9 times as often as other records of the same species (95% interval 3.4 to 4.5, 4,294 records of 1,698 species). Part of that can be experts looking harder at unusual places. No error rate is shown until experts have judged the sample.
 
 ## Rebuild it
 
@@ -30,9 +30,9 @@ uv run python -m what_to_check.elsewhere 2026-12-01 data/elsewhere.parquet
 uv run python -m what_to_check.audit data/candidates.parquet data/audit.parquet
 uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet data/audit.parquet data/photos.parquet
 
-# The moth test. Download ami.zip, a copy from October 2023, from https://zenodo.org/records/11358689 first.
-uv run python -m what_to_check.revisions data/raw/ami.zip data/moths2023.parquet
-uv run python -m what_to_check.compare data/moths2023.parquet data/obs data/taxa.parquet data/moth_changes.parquet
+# Which records got another name since October 2023, and whether the rules pointed at them.
+uv run python -m what_to_check.snapshot 2023-10-01 data/snapshot2023.parquet
+uv run python -m what_to_check.compare data/snapshot2023.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes.parquet
 uv run python -m what_to_check.backtest data
 
 # Approval status of the labels in a public training set. Download train_id.csv, val_id.csv and test_id.csv

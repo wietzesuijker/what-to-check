@@ -12,22 +12,27 @@ const form = () => $('check-filters').elements;
 let meta, data, evidence, shown = PAGE;
 
 // An empty plate slot. The photo only loads from its source when the visitor asks for it.
-export function plate(photo, licence, name, id) {
+// `seen` runs once the visitor could judge it: the photo is there, or the record was opened.
+export function plate(photo, licence, name, id, seen = () => {}) {
   const slot = el('div', { class: 'plate', tabindex: '-1' });
-  const button = el('button', { type: 'button', onclick: () => {
-    const image = el('img', { alt: t('photoAlt', name), decoding: 'async', src: `https://observation.org/photos/${photo}.jpg` });
-    slot.replaceChildren(image);
-    slot.classList.add('filled', 'waiting');
-    slot.focus();
-    image.addEventListener('load', () => slot.classList.remove('waiting'));
-    image.addEventListener('error', () => {
-      slot.classList.remove('filled', 'waiting');
-      slot.replaceChildren(el('p', { role: 'alert' }, t('photoFailed')));
+  const stage = el('div', { class: 'stage' }, slot);
+  slot.append(el('button', { type: 'button', onclick: () => {
+    const image = el('img', { alt: t('photoAlt', name) });
+    image.addEventListener('load', () => {
+      // The slot takes the shape of the photo, so the mounts hold its corners.
+      slot.style.setProperty('--r', image.naturalWidth / image.naturalHeight);
+      slot.classList.add('filled');
+      slot.replaceChildren(image);
+      seen();
     });
-  } }, el('b', {}, t('showPhoto')), el('span', {}, t('showFrom')));
-  slot.append(button);
+    image.addEventListener('error', () => slot.replaceChildren(el('p', { role: 'alert' }, t('photoFailed'))));
+    stage.classList.add('open');
+    slot.replaceChildren(el('p', { role: 'status' }, t('photoLoading')));
+    slot.focus();
+    image.src = `https://observation.org/photos/${photo}.jpg`;
+  } }, el('b', {}, t('showPhoto')), el('span', {}, t('showFrom'))));
   const [label, path] = licence === 'zero' ? ['CC0', 'publicdomain/zero/1.0'] : [`CC ${licence.toUpperCase()} 4.0`, `licenses/${licence}/4.0`];
-  return el('div', { class: 'mount' }, slot, el('p', { class: 'credit' }, el('a', { href: recordUrl(id), rel: 'noopener' }, t('credit')), ', ',
+  return el('div', { class: 'mount' }, stage, el('p', { class: 'credit' }, el('a', { href: recordUrl(id), rel: 'noopener', onclick: seen }, t('credit')), ', ',
     el('a', { href: `https://creativecommons.org/${path}/`, rel: 'license noopener' }, label)));
 }
 

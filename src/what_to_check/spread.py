@@ -9,14 +9,14 @@ from __future__ import annotations
 import duckdb
 
 FIRST_YEAR = 2012
-# Groups with fewer new squares than this in the last full year are left out of the table.
+# Groups with fewer new photo squares than this in the last full year are left out of the table.
 MIN_NEW = 1000
 # Species are listed on their new squares from this year on.
 SINCE = 2021
 
 
 def new_squares(db: duckdb.DuckDBPyConnection, last_year: int) -> dict[str, list]:
-    """Per year, and per group and year: new squares, and those without an expert that year."""
+    """Per year, and per group and year with a photo: new squares, and those without an expert."""
     db.execute("""
         CREATE OR REPLACE TEMP TABLE first_seen AS
         WITH dated AS (SELECT species, "group", dutch, x, y, year, expert,
@@ -35,8 +35,9 @@ def new_squares(db: duckdb.DuckDBPyConnection, last_year: int) -> dict[str, list
     ).fetchall()
     groups = db.execute(
         """SELECT "group", first, count(*), count(*) FILTER (NOT expert) FROM first_seen
-          WHERE first IN (2017, 2021, $last) AND "group" IN (SELECT "group" FROM first_seen
-            WHERE first = $last GROUP BY 1 HAVING count(*) >= $least)
+          WHERE photo AND first IN (2017, 2021, $last)
+            AND "group" IN (SELECT "group" FROM first_seen
+            WHERE photo AND first = $last GROUP BY 1 HAVING count(*) >= $least)
           GROUP BY ALL ORDER BY 1, 2""",
         {"last": last_year, "least": MIN_NEW},
     ).fetchall()
