@@ -5,12 +5,12 @@
 
 :root {
   --page: #f4f8f6; --sheet: #e6efeb; --ink: #12302c; --soft: #3f5f59; --line: #b3c8c1; --action: #12574d; --on-action: #f4f8f6;
-  --s0: #cddbd6; --s1: #e8b04a; --s2: #b87414; --s3: #7d4510; --s4: #42200b; --here: #9a5c12; --red: #8a2f1b; --shade: 18 48 44;
+  --s0: #cddbd6; --s1: #e8b04a; --s2: #b87414; --s3: #7d4510; --s4: #42200b; --here: #9a5c12; --red: #8a2f1b; --seen: #a24f93; --shade: 18 48 44;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --page: #10201f; --sheet: #182d2b; --ink: #e4efeb; --soft: #a9c2bb; --line: #3b5751; --action: #9fd6c8; --on-action: #10201f;
-    --s0: #29433f; --s1: #6b4413; --s2: #a56c1e; --s3: #dd9f3c; --s4: #ffe3a6; --here: #f7cd7e; --red: #f0a58f; --shade: 0 0 0;
+    --s0: #29433f; --s1: #6b4413; --s2: #a56c1e; --s3: #dd9f3c; --s4: #ffe3a6; --here: #f7cd7e; --red: #f0a58f; --seen: #b77fb0; --shade: 0 0 0;
   }
 }
 * { box-sizing: border-box; }
@@ -62,10 +62,10 @@ button:disabled { color: var(--soft); border-color: var(--line); cursor: not-all
 button.link { all: unset; cursor: pointer; color: var(--action); text-decoration: underline; text-underline-offset: .18em; padding-block: .35rem; }
 button.link:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.25rem; margin-bottom: 1.5rem; }
-.filters label { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; gap: .15rem; font-size: 1rem; color: var(--soft); }
+.filters label { display: grid; grid-template-columns: minmax(0, 1fr); max-width: min(17rem, 100%); gap: .15rem; font-size: 1rem; color: var(--soft); }
 .filters select, .filters input[type=search] { font-size: 1.125rem; color: var(--ink); min-width: min(12rem, 100%); }
-.filters select { max-width: min(17rem, 100%); text-overflow: ellipsis; }
-.filters .tick { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--ink); }
+.filters select { width: 100%; text-overflow: ellipsis; }
+.filters .tick { max-width: 100%; display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--ink); }
 .tick input { width: 1.2rem; height: 1.2rem; margin: 0; }
 
 .map-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
@@ -83,7 +83,9 @@ figure { margin: 0; position: relative; }
 #map-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--page); padding: .3rem .65rem; border-radius: 4px; font-size: 1rem; max-width: 16rem; box-shadow: 0 4px 14px rgb(var(--shade) / .25); }
 figcaption { margin-top: 1rem; color: var(--soft); font-size: 1rem; }
 #legend { margin: 0 0 .75rem; }
-#map-help { margin-top: .75rem; }
+#map-help, #whole { margin-top: .75rem; }
+.by-finger { display: none; }
+.caption a:visited, .note a:visited { color: var(--seen); }
 #find-note { flex-basis: 100%; }
 #find-note:empty { display: none; }
 #legend p { color: var(--ink); font-weight: 700; font-size: 1.125rem; }
@@ -204,13 +206,24 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
   #map circle { r: 4px; }
   #map .north { transform: translate(-60px, -26px); }
   .opening, .map-layout, .judge { grid-template-columns: minmax(0, 1fr); }
-  .filters label:not(.tick) { flex: 1 1 100%; }
+  .filters label:not(.tick) { flex: 1 1 100%; max-width: none; }
   #more-filters { display: block; }
   #check-filters:not(.all) .extra { display: none; }
-  .filters select, .filters input[type=search] { width: 100%; max-width: none; }
+  .filters input[type=search] { width: 100%; }
   #language { margin-left: auto; }
   .top { gap: .1rem 1rem; }
   .top nav { order: 3; width: 100%; gap: 0 1.1rem; }
 }
+@media (max-width: 52rem), (pointer: coarse) {
+  .by-mouse { display: none; }
+  .by-finger { display: inline; }
+}
+#map.near text { font-size: 4.4px; stroke-width: 1; }
+#map.near circle { r: .8px; stroke-width: .3; }
+#map.near .north { transform: none; }
+#map.near path { stroke-width: .15; }
+#map.near .halo { stroke-width: .9; }
+#map.near .border { stroke-width: .3; }
+#map.near #cursor { stroke-width: .7; filter: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) { #map path, .key, .bar span { forced-color-adjust: none; } }

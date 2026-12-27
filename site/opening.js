@@ -17,7 +17,7 @@ export async function opening(told, meta) {
       el('p', {}, t('openLead')),
       el('h2', {}, title(species)),
       el('p', { class: 'tags' }, tags(species)),
-      el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta.provinces)}.`),
+      el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta)}.`),
       el('p', {}, t('openKnown', t('squaresOf', num(squares.length)), num(km))),
       el('p', {}, t('openAsk'))),
     el('div', { class: 'evidence' }, place(meta.squares, squares, square, km), season(days, year, day)),
