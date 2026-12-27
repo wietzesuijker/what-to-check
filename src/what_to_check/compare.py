@@ -25,7 +25,8 @@ def compare(pairs: pd.DataFrame, taxa: pd.DataFrame) -> pd.DataFrame:
     """Give every name pair a change: same, synonym, renamed, broader or removed.
 
     ``pairs`` has old, new (missing if the record is gone) and n. ``corrected`` marks single
-    records that got another species, without spelling, genus and batch changes.
+    records that got another species, without spelling, genus and batch changes. ``batch`` marks
+    the last of these, which mix decisions about a name with real mix-ups of two look-alikes.
     """
     accepted = taxa.set_index("name").species
 
@@ -50,7 +51,9 @@ def compare(pairs: pd.DataFrame, taxa: pd.DataFrame) -> pd.DataFrame:
     pairs.loc[broad, "change"] = "broader"
     pairs.loc[gone, "change"] = "removed"
     was, now = (pairs[c].fillna("").str.split().str[-1].str[:5] for c in ("was", "now"))
-    pairs["corrected"] = pairs.change.eq("renamed") & (was != now) & (size < BATCH)
+    other = pairs.change.eq("renamed") & (was != now)
+    pairs["corrected"] = other & (size < BATCH)
+    pairs["batch"] = other & (size >= BATCH)
     return pairs
 
 

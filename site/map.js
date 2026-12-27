@@ -1,32 +1,38 @@
-import { el, load, options, svg } from './dom.js';
+import { el, load, options, remember, svg, undelta } from './dom.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
-import { CITIES, common, groupName, placeName, recordUrl, tags, title } from './names.js';
+import { CITIES, PLACES, common, groupName, placeName, recordUrl, tags, title } from './names.js';
 
-const STEPS = 5;
+const STEPS = 4;
 const $ = (id) => document.getElementById(id);
-let meta, data, picked = null, species = null, values = new Map(), at, frame;
+let meta, data, expert, picked = null, species = null, values = new Map(), at, frame;
 
 const form = () => $('map-filters').elements;
 const matches = (red, alone) => (!form().red.checked || red) && (!form().alone.checked || alone);
 const column = () => 2 + (form().red.checked ? 1 : 0) + (form().alone.checked ? 2 : 0);
 const fits = (row) => matches(data.species[row[0]][2], !(row[4] & 2));
 
+// One species has three states per square: approved by an expert, automatic only, or not reported.
+function computeSpecies() {
+  for (const [square] of data.totals) if (inFrame(meta.squares[square])) values.set(square, { state: 'none', value: 0 });
+  for (const square of expert ?? []) if (values.has(square)) values.set(square, { state: 'expert', value: 0 });
+  for (const [index, square, photo, noPhoto] of data.lone) {
+    if (index === species && values.has(square)) values.set(square, { state: 'auto', value: photo + noPhoto });
+  }
+}
+
 function compute() {
   const { red, group } = form();
   const lone = new Map();
   values = new Map();
-  if (species !== null) {
-    for (const [index, square, photo, noPhoto] of data.lone) {
-      if (index === species) lone.set(square, photo + noPhoto);
-    }
-  } else if (group.value === 'all') {
+  if (species !== null) return computeSpecies();
+  if (group.value === 'all') {
     for (const row of data.by) lone.set(row[0], (lone.get(row[0]) ?? 0) + row[column()]);
   } else {
     for (const row of data.lone) if (fits(row)) lone.set(row[1], (lone.get(row[1]) ?? 0) + 1);
   }
   for (const [square, all, listed] of data.totals) {
-    const total = red.checked && species === null ? listed : all;
+    const total = red.checked ? listed : all;
     if (!total || !inFrame(meta.squares[square])) continue;
     const n = lone.get(square) ?? 0;
     values.set(square, { n, total, value: isShare() ? n / total : n });
@@ -41,36 +47,44 @@ function breaks() {
   return { cuts: [...new Set(cuts)].filter((cut) => cut > sorted[0]), low: sorted[0], high: sorted.at(-1) };
 }
 
+const states = () => (expert ? ['expert', 'auto', 'none'] : ['auto', 'hidden']);
+const FILL = { expert: 'known', auto: 's2', none: 's0', hidden: 's0' };
+const keyItem = (colour, text) => el('li', {}, el('span', { class: `key ${colour}` }), text);
+
 function legend({ cuts, low, high }) {
+  if (species !== null) {
+    return $('legend').replaceChildren(el('p', {}, title(data.species[species])),
+      el('ul', {}, states().map((state) => keyItem(FILL[state], t('states')[state]))));
+  }
   const share = isShare();
   const show = share ? pct : num;
   const edges = [low, ...cuts];
   const items = low === undefined ? [] : edges.map((from, i) => {
     const to = i + 1 < edges.length ? (share ? edges[i + 1] : edges[i + 1] - 1) : high;
-    return el('li', {}, el('span', { class: `key s${step(i, edges.length)}` }), from === to ? show(from) : `${show(from)}–${show(to)}`);
+    return keyItem(`s${step(i, edges.length)}`, from === to ? show(from) : `${show(from)}–${show(to)}`);
   });
   $('legend').replaceChildren(
-    el('p', {}, t(species !== null ? 'legendSpecies' : share ? 'legendShare' : 'legendCount')),
-    el('ul', {}, el('li', {}, el('span', { class: 'key s0' }), t('none')), items),
+    el('p', {}, t(share ? 'legendShare' : 'legendCount')),
+    el('ul', {}, keyItem('s0', t('none')), items),
   );
 }
 // With fewer classes than colours, spread them over the whole ramp.
-const step = (i, n) => (n === 1 ? 3 : 1 + Math.round((i * (STEPS - 1)) / (n - 1)));
+const step = (i, n) => (n === 1 ? 2 : 1 + Math.round((i * (STEPS - 1)) / (n - 1)));
 
 function draw() {
   compute();
   const { X, Y, NS, EW } = frame;
   const scale = breaks();
-  const paths = Array(STEPS + 1).fill('');
-  for (const [square, { value }] of values) {
+  const paths = {};
+  for (const [square, { value, state }] of values) {
     const [x, y] = meta.squares[square];
-    const index = value ? step(scale.cuts.filter((cut) => value >= cut).length, scale.cuts.length + 1) : 0;
-    paths[index] += frame.path([[x, y]]);
+    const fill = FILL[state] ?? `s${value ? step(scale.cuts.filter((cut) => value >= cut).length, scale.cuts.length + 1) : 0}`;
+    paths[fill] = (paths[fill] ?? '') + frame.path([[x, y]]);
   }
   const map = $('map');
-  map.setAttribute('aria-label', `${t('map')}: ${groupName(form().group.value)}`);
+  map.setAttribute('aria-label', `${t('map')}: ${species === null ? groupName(form().group.value) : common(data.species[species])}`);
   map.replaceChildren(
-    ...paths.map((d, i) => svg('path', { d, class: `s${i}` })),
+    ...Object.entries(paths).map(([fill, d]) => svg('path', { d, class: fill })),
     svg('path', { d: borders(), class: 'halo' }), svg('path', { d: borders(), class: 'border' }),
     ...CITIES.flatMap(([name, lon, lat]) => {
       const cx = X(lon * 20), cy = Y(lat * 20 - 1);
@@ -131,9 +145,16 @@ function speciesItem([index, , photo, noPhoto, flags, newest]) {
       newest ? [' ', el('a', { href: recordUrl(newest), rel: 'noopener' }, t('openNewest'))] : null));
 }
 
-// Choosing a group or species also puts it in the address, so a view can be shared.
+// Every choice is in the address, so a view can be shared.
+function address(group, latin) {
+  const { measure, red, alone } = form();
+  return new URLSearchParams({
+    ...(group !== 'all' && { group }), ...(latin && { species: latin }), ...(measure.value === 'share' && { measure: 'share' }),
+    ...(red.checked && { red: 1 }), ...(alone.checked && { alone: 1 }),
+  });
+}
 function choose(group, latin) {
-  const query = new URLSearchParams(group === 'all' ? {} : { group, ...(latin && { species: latin }) });
+  const query = address(group, latin);
   location.hash = `kaart${query.size ? `?${query}` : ''}`;
 }
 
@@ -153,7 +174,7 @@ function overview() {
   if (species !== null) {
     const names = data.species[species];
     const mine = data.lone.filter((row) => row[0] === species);
-    return [el('h2', {}, title(names)), el('p', {}, tags(names)), el('p', {}, t('speciesText', t('squaresOf', num(mine.length)))),
+    return [el('h2', {}, title(names)), el('p', {}, tags(names)), el('p', {}, t('speciesText', t('squaresOf', num(mine.length)), expert && t('squaresOf', num(expert.length)))),
       mine.some((row) => row[5] && row[4] & 1) ? el('p', {}, checkLink(names[0], 'unusual')) : '', el('p', {}, button(t('back'), () => choose(group)))];
   }
   const counts = new Map();
@@ -180,7 +201,8 @@ function fill(box) {
   const found = values.get(picked);
   const parts = [el('h2', {}, placeName(meta.squares[picked], meta.provinces)),
     el('p', {}, button(t('close'), () => { picked = null; mark(); panel(); }))];
-  if (!found?.n) return box.replaceChildren(...parts, el('p', {}, t('squareNone')));
+  if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[expert ? found?.state ?? 'none' : 'hidden']));
+  if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t('squareNone')));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
   parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total))));
   if (form().group.value === 'all') return box.replaceChildren(...parts, el('p', {}, t('chooseGroup')), rowsOfGroups());
@@ -194,7 +216,9 @@ const reveal = () => $('square').firstElementChild.scrollIntoView({ block: 'near
 
 function table() {
   const show = isShare() ? pct : num;
-  const rows = [...values].filter(([, v]) => v.n).sort((a, b) => b[1].value - a[1].value).slice(0, 50);
+  // Up to two thousand rows, so they are only made when someone looks.
+  if (!$('map-table').open) return;
+  const rows = [...values].filter(([, v]) => v.value).sort((a, b) => b[1].value - a[1].value);
   $('map-table').lastElementChild.replaceChildren(el('table', {},
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, t('place')), el('th', { scope: 'col' }, t('value')))),
     el('tbody', {}, rows.map(([square, v]) => el('tr', {},
@@ -203,11 +227,16 @@ function table() {
       el('td', {}, show(v.value)))))));
 }
 
+function describe(square) {
+  const { n, total, state, value } = values.get(square);
+  if (state === 'auto') return t('autoRecords', num(value));
+  return state ? t('states')[expert ? state : 'hidden'] : t('ofSpecies', num(n), num(total));
+}
+
 function pick(square) {
   picked = square;
   mark(); panel();
-  const { n, total } = values.get(square);
-  $('said').textContent = `${placeName(meta.squares[square], meta.provinces)}: ${num(n)} / ${num(total)}`;
+  $('said').textContent = `${placeName(meta.squares[square], meta.provinces)}: ${describe(square)}`;
 }
 
 function under(event) {
@@ -222,8 +251,7 @@ function hover(event) {
   const square = under(event);
   tip.hidden = square === undefined;
   if (tip.hidden) return;
-  const { n, total } = values.get(square);
-  tip.replaceChildren(el('b', {}, `${num(n)} / ${num(total)}`), ` ${placeName(meta.squares[square], meta.provinces)}`);
+  tip.replaceChildren(el('b', {}, describe(square)), ` ${placeName(meta.squares[square], meta.provinces)}`);
   const frame = $('map').parentElement.getBoundingClientRect();
   const x = event.clientX - frame.left;
   tip.style.left = `${Math.min(x + 14, frame.width - tip.offsetWidth)}px`;
@@ -246,14 +274,43 @@ function keys(event) {
 let latest = 0;
 async function refresh(latin) {
   const mine = ++latest;
+  const group = form().group.value;
   $('map').classList.add('waiting');
-  const next = await load(`g/${form().group.value}`);
-  if (mine !== latest) return;
-  data = next;
-  if (latin !== undefined) species = data.species?.findIndex((names) => names[0] === latin) ?? -1;
-  if (species < 0) species = null;
-  $('map').classList.remove('waiting');
+  try {
+    const next = await load(`g/${group}`);
+    const index = next.species?.findIndex((names) => names[0] === latin) ?? -1;
+    const approved = index < 0 ? null : (await load(`e/${group}`))[index];
+    if (mine !== latest) return;
+    data = next;
+    species = index < 0 ? null : index;
+    expert = approved && undelta(approved);
+  } finally { if (mine === latest) $('map').classList.remove('waiting'); }
   draw(); panel();
+}
+
+let findable;
+async function fillNames() {
+  if (findable && $('map-names').lang === lang()) return;
+  findable = await load('species');
+  $('map-names').lang = lang();
+  $('map-names').replaceChildren(...[...PLACES, ...findable].map((entry) => el('option', { value: common(entry) })));
+}
+
+// Goes to a species, or to the square of a town.
+async function find(text) {
+  const wanted = text.trim().toLowerCase();
+  $('find-note').textContent = '';
+  if (!wanted) return;
+  const town = PLACES.find(([name]) => name.toLowerCase() === wanted);
+  const square = town && at.get(`${Math.floor(town[1] * 20)},${Math.floor(town[2] * 20)}`);
+  if (values.has(square)) { pick(square); return reveal(); }
+  await fillNames();
+  const same = (entry) => [entry[0], entry[1]].some((name) => name?.toLowerCase() === wanted);
+  const like = (entry) => [entry[0], entry[1]].some((name) => name?.toLowerCase().includes(wanted));
+  const hit = findable.find(same) ?? findable.find(like);
+  if (!hit) { $('find-note').textContent = t('findNone', text.trim()); return; }
+  picked = null;
+  choose(hit[2], hit[0]);
 }
 
 export function init(loaded, fail) {
@@ -266,8 +323,16 @@ export function init(loaded, fail) {
   $('map').addEventListener('click', (event) => { const square = under(event); if (square !== undefined) { pick(square); reveal(); } });
   $('map').addEventListener('keydown', keys);
   $('map-filters').addEventListener('change', (event) => {
-    if (event.target.name === 'group') { picked = null; choose(event.target.value); } else refresh().catch(fail);
+    const { name, value } = event.target;
+    if (name === 'find') return find(value).catch(fail);
+    if (name === 'group') { picked = null; return choose(value); }
+    const latin = species === null ? undefined : data.species[species][0];
+    remember('kaart', address(form().group.value, latin));
+    refresh(latin).catch(fail);
   });
+  $('map-filters').addEventListener('submit', (event) => event.preventDefault());
+  form().find.addEventListener('focus', () => fillNames().catch(fail));
+  $('map-table').addEventListener('toggle', table);
 }
 
 export async function show(query) {
@@ -278,5 +343,8 @@ export async function show(query) {
   $('map-lead').replaceChildren(t('mapLead', num(sum('lone')), pct(sum('lone') / sum('cells'))), el('a', { href: '#nakijken' }, t('openList')), '.');
   const group = query.get('group');
   form().group.value = meta.groups[group] ? group : 'all';
-  await refresh(query.get('species') ?? '');
+  form().measure.value = query.get('measure') === 'share' ? 'share' : 'count';
+  for (const name of ['red', 'alone']) form()[name].checked = query.has(name);
+  remember('kaart', query);
+  await refresh(query.get('species') ?? undefined);
 }

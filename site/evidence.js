@@ -1,5 +1,5 @@
 // Two small pictures per record: where and when experts approved the species, with this record marked.
-import { el, svg } from './dom.js';
+import { el, svg, undelta } from './dom.js';
 import { date, num, t } from './i18n.js';
 
 // Bits in the flag of a record.
@@ -27,15 +27,14 @@ let land;
 export function place(squares, steps, square, km) {
   const g = grid(squares);
   land ??= g.path(squares.filter((s) => s[2] >= 0 && inFrame(s)));
-  let at = 0;
-  const known = steps.map((step) => squares[at += step]).filter(inFrame);
+  const known = undelta(steps).map((n) => squares[n]).filter(inFrame);
   const [x, y] = squares[square];
   const label = t('placeAlt', num(steps.length), km ? num(km) : null);
   const map = svg('svg', { viewBox: g.viewBox, role: 'img', 'aria-label': label, class: 'mini' });
   map.append(
     svg('path', { d: land, class: 's0' }),
     svg('path', { d: g.path(known), class: 'known' }),
-    svg('circle', { cx: g.X(x + 0.5), cy: g.Y(y - 0.5), r: 17, class: 'here' }),
+    svg('circle', { cx: g.X(x + 0.5), cy: g.Y(y - 0.5), r: 24, class: 'here' }),
   );
   return el('figure', {}, map, el('figcaption', {}, t('where')));
 }

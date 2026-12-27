@@ -57,6 +57,7 @@ def example(data: Path, shielded: str | None = None) -> None:
     ).to_parquet(data / "datasets.parquet")
     (data / "backtest.json").write_text("{}")
     (data / "training.json").write_text("{}")
+    (data / "followup.json").write_text("{}")
 
 
 def test_site_data_from_a_small_archive(tmp_path):
@@ -77,6 +78,9 @@ def test_site_data_from_a_small_archive(tmp_path):
     assert group["lone"] == [
         [0, square[130, 1064], 2, 1, 3, 62], [0, near, 1, 0, 0, 66], [1, near, 0, 1, 1, 0],
     ]  # fmt: skip
+    # The map of a species tells its expert squares from those nobody reported.
+    assert read["e/butterflies.json"] == [[square[102, 1041]], []]
+    assert ["Aglais io", "Dagpauwoog", "butterflies"] in read["species.json"]
     assert meta["checks"] == {"unusual": 2, "gap": 3}
     assert meta["spread"]["years"] == [[2024, 4, 3, 3, 2]]
 
@@ -104,6 +108,8 @@ def test_shielded_species_are_never_pointed_to(tmp_path):
         group = json.loads((out / "g" / "butterflies.json").read_text())
         assert ("Aglais io" in [names[0] for names in group["species"]]) is on_map
         assert not any(row[5] for row in group["lone"])
+        expert = json.loads((out / "e" / "butterflies.json").read_text())
+        assert expert == ([None, []] if on_map else [[]])
 
 
 def test_page_texts_exist_in_both_languages():

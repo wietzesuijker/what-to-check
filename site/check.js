@@ -1,4 +1,4 @@
-import { el, load, options } from './dom.js';
+import { el, load, options, remember } from './dom.js';
 import { date, lang, num, t } from './i18n.js';
 import { route } from './cover.js';
 import { GAP, OFF_SEASON, place, season } from './evidence.js';
@@ -10,12 +10,15 @@ const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
 let meta, data, evidence, shown = PAGE;
 
+// Photos the visitor asked for stay open when a card is drawn again.
+const opened = new Set();
 // An empty plate slot. The photo only loads from its source when the visitor asks for it.
 // `seen` runs once the visitor could judge it: the photo is there, or the record was opened.
 export function plate(photo, licence, name, id, seen = () => {}) {
   const slot = el('div', { class: 'plate', tabindex: '-1' });
   const stage = el('div', { class: 'stage' }, slot);
-  slot.append(el('button', { type: 'button', onclick: () => {
+  const show = () => {
+    opened.add(photo);
     const image = el('img', { alt: t('photoAlt', name) });
     image.addEventListener('load', () => {
       // The slot takes the shape of the photo, so the mounts hold its corners.
@@ -24,12 +27,15 @@ export function plate(photo, licence, name, id, seen = () => {}) {
       slot.replaceChildren(image);
       seen();
     });
-    image.addEventListener('error', () => slot.replaceChildren(el('p', { role: 'alert' }, t('photoFailed'))));
+    image.addEventListener('error', () => slot.replaceChildren(el('div', { class: 'broken' }, el('p', { role: 'alert' }, t('photoFailed')),
+      el('button', { type: 'button', onclick: open }, el('b', {}, t('retry'))))));
     stage.classList.add('open');
     slot.replaceChildren(el('p', { role: 'status' }, t('photoLoading')));
-    slot.focus();
     image.src = `https://observation.org/photos/${photo}.jpg`;
-  } }, el('b', {}, t('showPhoto')), el('span', {}, t('showFrom'))));
+  };
+  const open = () => { show(); slot.focus(); };
+  slot.append(el('button', { type: 'button', onclick: open }, el('b', {}, t('showPhoto')), el('span', {}, t('showFrom'))));
+  if (opened.has(photo)) show();
   const [label, path] = licence === 'zero' ? ['CC0', 'publicdomain/zero/1.0'] : [`CC ${licence.toUpperCase()} 4.0`, `licenses/${licence}/4.0`];
   return el('div', { class: 'mount' }, stage, el('p', { class: 'credit' }, el('a', { href: recordUrl(id), rel: 'noopener', onclick: seen }, t('credit')), ', ',
     el('a', { href: `https://creativecommons.org/${path}/`, rel: 'license noopener' }, label)));
@@ -47,14 +53,15 @@ function card([record, ...others], clears) {
     sources ? [t('elsewhere'), el('a', { href: `https://www.gbif.org/dataset/${data.sources[source][0]}`, rel: 'noopener' }, data.sources[source][1]), t('elsewhereMore', seen, sources - 1)] : t('notElsewhere'),
   ].filter(Boolean);
   return el('li', { class: 'card' },
-    plate(photo, data.licences[licence], common(species), id),
     el('div', { class: 'caption' },
       el('h2', {}, title(species)),
       el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta.provinces)}.`,
         stageName && stageName !== 'unknown' ? ` ${t('stage')}: ${t('stages')[stageName] ?? stageName}.` : ''),
-      el('p', { class: 'tags' }, tags(species)),
-      el('div', { class: 'evidence' }, place(meta.squares, evidence[index][0], square, km), season(evidence[index][1], year, day)),
-      el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),
+      el('p', { class: 'tags' }, tags(species))),
+    el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),
+    el('div', { class: 'evidence' }, place(meta.squares, evidence[index][0], square, km), season(evidence[index][1], year, day)),
+    plate(photo, data.licences[licence], common(species), id),
+    el('div', { class: 'caption' },
       el('a', { href: recordUrl(id), rel: 'noopener' }, t('openRecord')),
       others.length ? el('details', {}, el('summary', {}, t(clears ? 'clears' : 'sameSquare', num(others.length))),
         el('ul', {}, others.map((other) => el('li', {}, el('a', { href: recordUrl(other[0]), rel: 'noopener' }, date(other[3], other[4])))))) : null));
@@ -112,9 +119,16 @@ function allFilters(open) {
   $('more-filters').setAttribute('aria-expanded', String(open));
 }
 
+const START = { list: 'unusual', group: 'all', order: 'far', province: 'all', species: '' };
+function keep() {
+  const params = Object.keys(START).map((name) => [name, form()[name].value]).filter(([name, value]) => value !== START[name]);
+  for (const name of ['red', 'alone']) if (form()[name].checked) params.push([name, '1']);
+  remember('nakijken', params);
+}
+
 export function init(loaded) {
   meta = loaded;
-  $('check-filters').addEventListener('input', () => { shown = PAGE; draw(); });
+  $('check-filters').addEventListener('input', () => { shown = PAGE; draw(); keep(); });
   $('more-filters').addEventListener('click', () => allFilters(!$('check-filters').classList.contains('all')));
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
   $('more').addEventListener('click', () => {
@@ -134,11 +148,12 @@ export async function show(query) {
   options(form().group, ['all', ...groups].map((g) => [g, groupName(g)]));
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
-  if (query.has('species')) {
-    $('check-filters').reset();
-    allFilters(true);
-    form().species.value = query.get('species');
-    form().list.value = query.get('list') ?? 'unusual';
+  for (const [name, value] of Object.entries(START)) {
+    form()[name].value = query.get(name) ?? value;
+    if (form()[name].selectedIndex === -1) form()[name].value = value;
   }
+  for (const name of ['red', 'alone']) form()[name].checked = query.has(name);
+  if (['order', 'province', 'species', 'red', 'alone'].some((name) => query.has(name))) allFilters(true);
   draw();
+  keep();
 }

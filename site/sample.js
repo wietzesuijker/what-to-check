@@ -46,11 +46,14 @@ function draw(focus) {
     if (!sure) { sure = true; clear.textContent = t('clearSure'); return; }
     save({}); position = 0; draw(true);
   } }, t('clear'));
-  const question = el('h2', { tabindex: '-1' }, t('question', common(species)));
+  const question = el('h2', { id: 'question' }, t('question', common(species)));
+  const slot = plate(photo, licence, common(species), id, seen);
+  slot.querySelector('.plate').setAttribute('aria-labelledby', 'question');
+  slot.querySelector('.plate button')?.setAttribute('aria-describedby', 'question');
   $('sample').replaceChildren(
     el('p', { role: 'status' }, el('b', {}, t('progress', num(count), num(records.length))), count === records.length ? ` ${t('done')}` : ''),
     el('div', { class: 'judge' },
-      plate(photo, licence, common(species), id, seen),
+      slot,
       el('div', { class: 'caption' }, question, el('p', {}, title(species)),
         hint, choices,
         el('p', {}, el('a', { href: recordUrl(id), rel: 'noopener', onclick: seen }, t('openRecord'))),
@@ -60,13 +63,16 @@ function draw(focus) {
           el('button', { type: 'button', class: 'quiet', disabled: position === records.length - 1, onclick: () => go(position + 1) }, t('next'))))),
     el('p', { class: 'keep' }, t('kept'), el('a', { href: 'https://github.com/wietzesuijker/what-to-check/issues/new', rel: 'noopener' }, t('shareLink')), '.'),
     el('div', { class: 'steps' }, el('button', { type: 'button', disabled: !count, onclick: download }, t('download')), clear));
-  if (focus) question.focus();
+  if (focus) (slot.querySelector('.plate button') ?? slot.querySelector('.plate')).focus();
 }
 
 async function refresh() {
-  records = await load(`audit/${group()}`);
-  const given = answers();
-  position = Math.max(0, records.findIndex(([id]) => !given[id]));
+  const next = await load(`audit/${group()}`);
+  if (next !== records) {
+    records = next;
+    const given = answers();
+    position = Math.max(0, records.findIndex(([id]) => !given[id]));
+  }
   draw(false);
 }
 

@@ -29,6 +29,7 @@ MIN_CORRECTED, MIN_SPECIES, MIN_LISTED = 50, 20, 5
 FIRST = (1000, 2500, 5000, 20000)
 # A find is isolated without records of the species from 2 up to this many squares away.
 RING = 5
+WITH_BATCHES = "p.corrected OR p.batch"
 RULES = ("listed", "far_2", "far_4", "far_6", "off_season", "alone")
 
 
@@ -82,12 +83,13 @@ def write_past(
     old: str = "snapshot2023",
     new: str = "obs/occurrence",
     changes: str = "changes",
+    corrected: str = "p.corrected",
 ) -> None:
     """Tables with the snapshot's records under their old species, and the evidence they gave."""
     db.execute(f"""
         CREATE OR REPLACE TEMP TABLE past AS
-        SELECT s.id, p.was AS species, p.corrected, p.change, s.photo, r.x, r.y,
-          r.day_start AS day, r.expert, r.year::INT * 1000 + r.day_start AS visit
+        SELECT s.id, p.was AS species, {corrected} AS corrected, p.batch, p.change, s.photo,
+          r.x, r.y, r.day_start AS day, r.expert, r.year::INT * 1000 + r.day_start AS visit
         FROM '{data}/{old}.parquet' s JOIN '{data}/{new}.parquet' o USING (id)
         JOIN '{data}/{changes}.parquet' p ON p.old = s.name AND p.new = o.name
         JOIN records r USING (id) WHERE r.day_start = r.day_end
@@ -217,6 +219,11 @@ def main(data: Path) -> None:
     result["photo"] = summarise(table[table.photo], RULES)
     result["order"] = order_test(db)
     result["company"] = company(db, table)
+    # Changes made 20 times or more also hold real mix-ups. Apart, or the others hide them.
+    write_past(db, data, corrected=WITH_BATCHES)
+    wider = score(db, data)
+    result["with_batches"] = summarise(wider, ("listed",))
+    result["batches"] = summarise(wider[wider.batch | ~wider.corrected], ("listed",))
     # The order was chosen on the renames above, so it is judged on those of the year before.
     write_past(db, data, "snapshot2022", "snapshot2023", "changes2022to2023")
     result["order_before"] = order_test(db)
