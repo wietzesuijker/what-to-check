@@ -2,7 +2,7 @@ import { el, load, options, remember, svg, undelta } from './dom.js';
 import { opening } from './opening.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
-import { CITIES, PLACES, common, groupName, placeName, recordUrl, tags, title } from './names.js';
+import { CITIES, common, groupName, placeName, recordUrl, tags, title } from './names.js';
 
 const STEPS = 4;
 const $ = (id) => document.getElementById(id);
@@ -288,26 +288,37 @@ async function refresh(latin) {
   draw(); panel();
 }
 
-let findable;
+let findable, towns;
+// So that accents, hyphens and apostrophes need not be typed exactly.
+const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019`]/g, '').replace(/[-\s]+/g, ' ').trim().toLowerCase();
 async function fillNames() {
   if (findable && $('map-names').lang === lang()) return;
-  findable = await load('species');
+  [findable, towns] = await Promise.all([load('species'), load('places')]);
   $('map-names').lang = lang();
-  $('map-names').replaceChildren(...[...PLACES, ...findable].map((entry) => el('option', { value: common(entry) })));
+  $('map-names').replaceChildren(...[...towns.map(([name]) => name), ...findable.map(common)].map((value) => el('option', { value })));
+}
+
+function visit([name, x, y]) {
+  const square = at.get(`${x},${y}`);
+  if (!values.has(square)) { $('find-note').textContent = t('placeNone', name); return; }
+  pick(square);
+  reveal();
 }
 
 // Goes to a species, or to the square of a town.
 async function find(text) {
-  const wanted = text.trim().toLowerCase();
+  const wanted = plain(text);
   $('find-note').textContent = '';
   if (!wanted) return;
-  const town = PLACES.find(([name]) => name.toLowerCase() === wanted);
-  const square = town && at.get(`${Math.floor(town[1] * 20)},${Math.floor(town[2] * 20)}`);
-  if (values.has(square)) { pick(square); return reveal(); }
   await fillNames();
-  const same = (entry) => [entry[0], entry[1]].some((name) => name?.toLowerCase() === wanted);
-  const like = (test) => (entry) => [entry[0], entry[1]].some((name) => name && test(name.toLowerCase()));
-  const hit = findable.find(same) ?? findable.find(like((name) => name.startsWith(wanted))) ?? findable.find(like((name) => name.includes(wanted)));
+  const town = (test) => towns.find(([name]) => test(plain(name)));
+  const kind = (test) => findable.find((entry) => [entry[0], entry[1]].some((name) => name && test(plain(name))));
+  const same = (name) => name === wanted;
+  const starts = (name) => name.startsWith(wanted);
+  const exact = kind(same);
+  const place = town(same) ?? (!exact && !kind(starts) && town(starts));
+  if (place && !exact) return visit(place);
+  const hit = exact ?? kind(starts) ?? kind((name) => name.includes(wanted));
   if (!hit) { $('find-note').textContent = t('findNone', text.trim()); return; }
   if (!hit[2]) { $('find-note').textContent = t('withheld', common(hit)); return; }
   picked = null;

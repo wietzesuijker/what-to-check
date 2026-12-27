@@ -14,6 +14,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
+from what_to_check.places import read_places
 from what_to_check.risk import SQUARE_KM
 from what_to_check.spread import new_squares
 from what_to_check.status import connect
@@ -322,6 +323,10 @@ def main(data: Path, out: Path, archive: str) -> None:
         FROM '{data}/obs/occurrence.parquet' LEFT JOIN '{data}/obs/media.parquet' m USING (id)
     """).fetchall()[0]
     provinces = sorted(squares.province.dropna().unique())
+    species = {
+        row[0].lower() for row in db.sql("SELECT DISTINCT dutch FROM records").fetchall() if row[0]
+    }
+    dump(out / "places.json", read_places(data / "lists/cities500.zip", species))
     dump(
         out / "meta.json",
         {
