@@ -1,0 +1,251 @@
+"""Write the data files the website reads.
+
+Run as: python -m what_to_check.build data site/data 2026-12-22
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import duckdb
+import pandas as pd
+
+from what_to_check.status import connect
+
+# Periods of 10 days in a year, the last one a few days longer.
+PERIODS = 36
+
+
+def dump(path: Path, value) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+
+def clean(value):
+    return None if pd.isna(value) else value
+
+
+def species_rows(frame: pd.DataFrame) -> list[list]:
+    """Name, Dutch name, Red List category and invasive flag, in the order of the frame."""
+    rows = frame[["species", "dutch", "red_list", "invasive"]].itertuples(index=False)
+    return [[r.species, clean(r.dutch), clean(r.red_list), int(r.invasive)] for r in rows]
+
+
+def square_table(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Every square with its most common province, numbered from 0."""
+    squares = db.sql("""
+        SELECT x, y, mode(province) AS province, count(*) AS n FROM records
+        GROUP BY x, y ORDER BY y DESC, x
+    """).df()
+    squares["square"] = range(len(squares))
+    return squares
+
+
+def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
+    """Per group: species known per square, and each species resting on automatic approval."""
+    summary, by_square = {}, []
+    totals_all: dict[int, list[int]] = {}
+    for (group,) in db.sql('SELECT DISTINCT "group" FROM cells ORDER BY 1').fetchall():
+        mine = db.execute(
+            """SELECT c.*, s.square, coalesce(f.far, false) AS far,
+              e.species IS NOT NULL AS elsewhere
+            FROM cells c JOIN squares s USING (x, y) LEFT JOIN far f USING (species, x, y)
+            LEFT JOIN near_elsewhere e USING (species, x, y)
+            WHERE "group" = ? ORDER BY species, square""",
+            [group],
+        ).df()
+        lone = mine[mine.expert == 0]
+        species = lone.drop_duplicates("species").reset_index(drop=True)
+        number = {name: i for i, name in enumerate(species.species)}
+        totals = mine.groupby("square").size()
+        listed = mine[mine.red_list.notna()].groupby("square").size()
+        dump(
+            out / "g" / f"{group}.json",
+            {
+                "species": species_rows(species),
+                "totals": [[int(s), int(n), int(listed.get(s, 0))] for s, n in totals.items()],
+                "lone": [
+                    [number[r.species], int(r.square), int(r.auto_photo), int(r.auto_no_photo)]
+                    + [int(r.far) + 2 * int(r.elsewhere)]
+                    for r in lone.itertuples()
+                ],
+            },
+        )
+        for square, n in totals.items():
+            row = totals_all.setdefault(int(square), [0, 0])
+            row[0] += int(n)
+            row[1] += int(listed.get(square, 0))
+        for square, part in lone.groupby("square"):
+            rare, alone = part.red_list.notna(), ~part.elsewhere
+            counts = [len(part), rare.sum(), alone.sum(), (rare & alone).sum()]
+            by_square.append([int(square), group, *map(int, counts)])
+        summary[group] = {"cells": len(mine), "lone": len(lone), "far": int(lone.far.sum())}
+        summary[group]["elsewhere"] = int(lone.elsewhere.sum())
+        summary[group]["red"] = int(lone.red_list.notna().sum())
+    names = list(summary)
+    dump(
+        out / "g" / "all.json",
+        {
+            "totals": [[square, *row] for square, row in sorted(totals_all.items())],
+            "by": [[square, names.index(group), *counts] for square, group, *counts in by_square],
+        },
+    )
+    return summary
+
+
+def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> int:
+    """The flagged records, threatened and invasive species first, then the most remote."""
+    rows = db.sql("""
+        SELECT c.*, s.square, p.photo, p.licence, e.sources, e.dataset, e.last_year AS seen,
+          o.life_stage
+        FROM candidates c JOIN squares s USING (x, y) JOIN photo p USING (id)
+        LEFT JOIN near_elsewhere e USING (species, x, y) JOIN occurrence o USING (id)
+        WHERE far OR off_season
+        ORDER BY e.species IS NOT NULL, red_list IS NULL AND NOT invasive, far DESC, km DESC, id
+    """).df()
+    species = rows.drop_duplicates("species").reset_index(drop=True)
+    number = {name: i for i, name in enumerate(species.species)}
+    sources = sorted(rows.dataset.dropna().unique())
+    stages = sorted(rows.life_stage.dropna().unique())
+    licences = sorted(rows.licence.unique())
+    titles = dict(db.sql("SELECT dataset, title FROM datasets").fetchall())
+    dump(
+        out / "check.json",
+        {
+            "species": species_rows(species),
+            "groups": species.group.tolist(),
+            "known": [int(n) for n in species.known],
+            "sources": [[key, titles[key]] for key in sources],
+            "stages": stages,
+            "licences": licences,
+            "records": [
+                [int(r.id), number[r.species], int(r.square), int(r.year), int(r.day)]
+                + [round(r.km) if r.far else 0, int(r.off_season)]
+                + [int(r.photo), licences.index(r.licence)]
+                + [stages.index(r.life_stage) if pd.notna(r.life_stage) else -1]
+                # Number of other sources nearby, the one seen last there, and in which year.
+                + (
+                    [int(r.sources), sources.index(r.dataset), clean(r.seen) and int(r.seen)]
+                    if pd.notna(r.sources)
+                    else []
+                )
+                for r in rows.itertuples()
+            ],
+        },
+    )
+    write_known(db, species, out)
+    return len(rows)
+
+
+def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path) -> None:
+    """Where and when experts approved each listed species: squares, and records per 10 days."""
+    db.register("listed", species[["species"]])
+    where = db.sql("""
+        SELECT species, square FROM cells JOIN squares USING (x, y) JOIN listed USING (species)
+        WHERE expert > 0 ORDER BY ALL
+    """).df()
+    when = db.sql(f"""
+        SELECT species, least((day_start - 1) // 10, {PERIODS - 1}) AS period, count(*) AS n
+        FROM records JOIN listed USING (species) WHERE expert AND day_start = day_end GROUP BY ALL
+    """).df()
+    places = where.groupby("species").square.agg(list)
+    counts = when.pivot(index="species", columns="period", values="n")
+    counts = counts.reindex(columns=range(PERIODS)).fillna(0).astype(int)
+    rows = []
+    for name in species.species:
+        squares = places.get(name, [])
+        # Steps between square numbers are shorter to send than the numbers themselves.
+        steps = [int(b - a) for a, b in zip([0, *squares], squares, strict=False)]
+        rows.append([steps, counts.loc[name].tolist() if name in counts.index else [0] * PERIODS])
+    dump(out / "known.json", rows)
+
+
+def write_audit(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
+    """A checklist per group. It leaves out which records were drawn as high risk."""
+    sizes = {}
+    rows = db.sql("""SELECT a.*, p.photo, p.licence FROM audit a JOIN photo p USING (id)""").df()
+    # The draw is already in random order, and the join must not change that.
+    order = db.sql("SELECT id FROM audit").df().id
+    rows = rows.set_index("id").loc[[i for i in order if i in set(rows.id)]].reset_index()
+    for group, mine in rows.groupby("group"):
+        dump(
+            out / "audit" / f"{group}.json",
+            [
+                [int(r.id), r.species, clean(r.dutch), int(r.photo), r.licence]
+                for r in mine.itertuples()
+            ],
+        )
+        sizes[group] = len(mine)
+    return sizes
+
+
+def main(data: Path, out: Path, archive: str) -> None:
+    db = connect(data / "obs", data / "taxa.parquet")
+    db.execute(f"CREATE TABLE cells AS SELECT * FROM '{data}/cells.parquet'")
+    db.execute(f"CREATE VIEW candidates AS SELECT * FROM '{data}/candidates.parquet'")
+    # Far means no expert-approved record in the square or its eight neighbours.
+    db.execute("""
+        CREATE TABLE far AS
+        WITH near AS (SELECT DISTINCT species, x + dx AS x, y + dy AS y
+          FROM cells, range(-1, 2) a(dx), range(-1, 2) b(dy) WHERE expert > 0)
+        SELECT species, x, y, true AS far FROM cells ANTI JOIN near USING (species, x, y)
+    """)
+    for name in ("audit", "datasets"):
+        db.execute(f"CREATE TABLE {name} AS SELECT * FROM '{data}/{name}.parquet'")
+    db.execute(f"CREATE VIEW occurrence AS SELECT * FROM '{data}/obs/occurrence.parquet'")
+    db.execute(f"""
+        CREATE TABLE photo AS SELECT id, min(photo) AS photo, arg_min(licence, photo) AS licence
+        FROM '{data}/photos.parquet' GROUP BY id
+    """)
+    # What the other sources have in the square or its neighbours, under the register's names.
+    db.execute(f"""
+        CREATE TABLE near_elsewhere AS
+        WITH taxa AS (SELECT name, any_value(species) AS accepted
+          FROM '{data}/taxa.parquet' GROUP BY name)
+        SELECT coalesce(accepted, e.species) AS species, x + dx AS x, y + dy AS y,
+          count(DISTINCT dataset) AS sources,
+          arg_max(dataset, coalesce(last_year, 0)) AS dataset, max(last_year) AS last_year
+        FROM '{data}/elsewhere.parquet' e LEFT JOIN taxa ON taxa.name = e.species,
+          range(-1, 2) a(dx), range(-1, 2) b(dy)
+        GROUP BY 1, 2, 3
+    """)
+    squares = square_table(db)
+    db.register("squares", squares)
+    shutil.rmtree(out, ignore_errors=True)
+    groups = write_groups(db, out)
+    checks = write_check(db, out)
+    audit = write_audit(db, out)
+    years = db.sql(f"""
+        SELECT year, count(*) AS photos, count(*) FILTER (status = 'Approved | Automated') AS auto
+        FROM '{data}/obs/occurrence.parquet' JOIN '{data}/obs/media.parquet' USING (id)
+        WHERE year >= 2012 GROUP BY 1 ORDER BY 1
+    """).fetchall()
+    totals = db.sql(f"""
+        SELECT count(*), count(*) FILTER (status = 'Approved | Automated'), count(m.id),
+          count(m.id) FILTER (status = 'Approved | Automated')
+        FROM '{data}/obs/occurrence.parquet' LEFT JOIN '{data}/obs/media.parquet' m USING (id)
+    """).fetchall()[0]
+    provinces = sorted(squares.province.dropna().unique())
+    dump(
+        out / "meta.json",
+        {
+            "archive": archive,
+            "totals": dict(zip(("records", "auto", "photos", "auto_photos"), totals, strict=True)),
+            "checks": checks,
+            "years": years,
+            "groups": groups,
+            "audit": audit,
+            "provinces": provinces,
+            "squares": [
+                [int(r.x), int(r.y), provinces.index(r.province) if pd.notna(r.province) else -1]
+                for r in squares.itertuples()
+            ],
+        },
+    )
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])

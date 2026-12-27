@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' https://observation.org; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Waar rust onze kennis van Nederlandse soorten alleen op automatische goedkeuring? Een kaart en een lijst voor kenners.">
+<title>Wat eerst nakijken?</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-t="skip">Naar de inhoud</a>
+<header class="top">
+  <a class="name" href="#kaart" data-t="name">Wat eerst nakijken?</a>
+  <nav aria-label="Hoofdmenu" data-t-label="menu">
+    <a href="#kaart" data-t="map">Kaart</a>
+    <a href="#nakijken" data-t="check">Nakijken</a>
+    <a href="#steekproef" data-t="sample">Steekproef</a>
+    <a href="#methode" data-t="method">Methode</a>
+  </nav>
+  <button type="button" id="language" lang="en">English</button>
+</header>
+<main id="main" tabindex="-1">
+  <p id="status" role="status" data-t="loading">Gegevens laden…</p>
+  <noscript><p>Deze site heeft JavaScript nodig. This site needs JavaScript.</p></noscript>
+
+  <section id="kaart" hidden>
+    <div class="intro">
+      <h1 data-t="mapTitle"></h1>
+      <p id="map-lead"></p>
+    </div>
+    <form class="filters" id="map-filters">
+      <label><span data-t="group"></span><select name="group"></select></label>
+      <label><span data-t="colour"></span><select name="measure"></select></label>
+      <label class="tick"><input type="checkbox" name="red"><span data-t="onlyRed"></span></label>
+      <label class="tick"><input type="checkbox" name="alone"><span data-t="onlyAlone"></span></label>
+    </form>
+    <div class="map-layout">
+      <figure>
+        <svg id="map" role="application" tabindex="0" aria-describedby="map-help"></svg>
+        <div id="map-tip" hidden></div>
+        <figcaption><div id="legend"></div><p id="map-help" data-t="mapHelp"></p></figcaption>
+      </figure>
+      <section id="square" aria-live="polite"></section>
+    </div>
+    <details id="map-table"><summary data-t="asTable"></summary><div class="scroll"></div></details>
+  </section>
+
+  <section id="nakijken" hidden>
+    <div class="intro">
+      <h1 data-t="checkTitle"></h1>
+      <p data-t="checkLead"></p>
+    </div>
+    <form class="filters" id="check-filters">
+      <label><span data-t="group"></span><select name="group"></select></label>
+      <label><span data-t="province"></span><select name="province"></select></label>
+      <label><span data-t="search"></span><input type="search" name="species" list="species-names" autocomplete="off"></label>
+      <datalist id="species-names"></datalist>
+      <label class="tick"><input type="checkbox" name="red"><span data-t="onlyRed"></span></label>
+      <label class="tick"><input type="checkbox" name="alone"><span data-t="onlyAlone"></span></label>
+    </form>
+    <p id="check-count" role="status"></p>
+    <ul class="key-line"><li><span class="key ink"></span><span data-t="approved"></span></li><li><span class="key ring"></span><span data-t="thisRecord"></span></li></ul>
+    <ol id="cards" class="cards"></ol>
+    <button type="button" id="more" data-t="more" hidden></button>
+  </section>
+
+  <section id="steekproef" hidden>
+    <div class="intro">
+      <h1 data-t="sampleTitle"></h1>
+      <p data-t="sampleLead"></p>
+    </div>
+    <form class="filters" id="sample-filters">
+      <label><span data-t="group"></span><select name="group"></select></label>
+    </form>
+    <div id="sample"></div>
+  </section>
+
+  <section id="methode" class="prose" hidden></section>
+</main>
+<footer>
+  <p data-t="footer"></p>
+</footer>
+</body>
+</html>
