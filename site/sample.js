@@ -7,9 +7,10 @@ const ANSWERS = ['correct', 'wrong', 'unsure'];
 const ROUND = 20;
 const $ = (id) => document.getElementById(id);
 const group = () => $('sample-filters').elements.group.value;
-let meta, records, position = 0, memory = {};
+// `drawn` is the group of `records`. The menu can already show the next one.
+let meta, records, drawn, position = 0, memory = {};
 
-const key = () => `sample-${meta.archive}-${group()}`;
+const key = () => `sample-${meta.archive}-${drawn}`;
 function answers() {
   try { return JSON.parse(localStorage.getItem(key())) ?? {}; } catch { return memory[key()] ?? {}; }
 }
@@ -20,9 +21,9 @@ function save(next) {
 
 function download() {
   const given = answers();
-  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, group(), latin, given[id], meta.archive].join(','));
+  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, drawn, latin, given[id], meta.archive].join(','));
   const url = URL.createObjectURL(new Blob([['id,group,species,answer,archive', ...lines].join('\n') + '\n'], { type: 'text/csv' }));
-  el('a', { href: url, download: `steekproef-${group()}.csv` }).click();
+  el('a', { href: url, download: `steekproef-${drawn}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -69,9 +70,12 @@ function draw(focus) {
 }
 
 async function refresh() {
-  const next = await load(`audit/${group()}`);
+  const asked = group();
+  const next = await load(`audit/${asked}`);
+  if (asked !== group()) return;
   if (next !== records) {
     records = next;
+    drawn = asked;
     const given = answers();
     position = Math.max(0, records.findIndex(([id]) => !given[id]));
   }
@@ -80,7 +84,10 @@ async function refresh() {
 
 export function init(loaded, fail) {
   meta = loaded;
-  $('sample-filters').addEventListener('change', () => refresh().catch(fail));
+  $('sample-filters').addEventListener('change', () => {
+    const asked = group();
+    refresh().catch((error) => { if (asked === group() && !$('view-steekproef').hidden) fail(error); });
+  });
 }
 
 export async function show() {
