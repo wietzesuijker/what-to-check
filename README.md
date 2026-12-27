@@ -51,6 +51,9 @@ uv run python -m what_to_check.followup data
 # of w-europe from https://huggingface.co/datasets/yuyan-chen/open-insect to data/raw/open-insect first.
 uv run python -m what_to_check.training data/raw/obs.zip data/raw/open-insect data
 
+# Whether photo finds far from earlier years are less often marked as approved automatically.
+uv run python -m what_to_check.caution data
+
 uv run python -m what_to_check.build data site/data 2026-12-22
 
 # The error rate per group, once experts have sent their answers.

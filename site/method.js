@@ -22,8 +22,8 @@ function facts() {
     archive: isoDate(meta.archive) };
 }
 
-const once = (n) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const ratio = ([, , value, low, high]) => `${once(value)} (${once(low)}–${once(high)})`;
+const once = (n, digits = 1) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const ratio = ([, , ...values], digits) => { const [value, low, high] = values.map((n) => once(n, digits)); return `${value} (${low}–${high})`; };
 // Share of the renamed records and of the others that each rule would have picked.
 const tested = (head, rows) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
@@ -32,6 +32,9 @@ const testedRules = (names) => Object.entries(names).map(([rule, name]) => [name
 const ordered = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, meta.backtest.order_before.first.map(([n, listed, plain, chance]) => el('tr', {}, el('th', { scope: 'row' }, num(n)), el('td', {}, num(listed)), el('td', {}, num(plain)), el('td', {}, once(chance)))))));
+const farFinds = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+  el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
+  el('tbody', {}, Object.entries(meta.caution).map(([year, row]) => el('tr', {}, el('th', { scope: 'row' }, year), el('td', {}, `${num(row.automatic)} ${lang() === 'nl' ? 'van' : 'of'} ${num(row.far)}`), el('td', {}, num(Math.round(row.expected))), el('td', {}, ratio([0, 0, ...row.ratio], 2)))))));
 const first = () => meta.backtest.order.first[0];
 const recent = () => meta.backtest.recent;
 const batches = () => meta.backtest.batches;
@@ -105,6 +108,12 @@ const dutch = (f) => [
   fold('De uitzondering: vogelwikke',
     p('De uitzondering is vogelwikke (', el('i', {}, 'Vicia cracca'), `). Van de ${num(vetch().records)} waarnemingen met foto hebben er ${num(vetch().expert)} nu goedkeuring van een kenner. Bij ${num(vetch().five_days)} daarvan is de laatste wijziging op een van vijf dagen gedaan. Of een kenner elke foto apart bekeek, weet ik niet. Er kregen er ${num(vetch().renamed)} een andere naam, meestal bonte wikke (`, el('i', {}, 'Vicia villosa'), `). Nog eens ${num(vetch().gone)} staan niet meer in het archief, en waarom is niet bekend. Dit gaat over één soort. Het is geen foutpercentage van automatische goedkeuring.`),
     p(`Van de hernoemde vogelwikkes kon ik er ${num(vetch().tested)} toetsen. Daarvan voldeden er ${num(vetch().listed)} aan een regel van de lijst op deze site. De lijst vindt ongewone plekken en data. Verwisselt iemand twee gewone soorten die op elkaar lijken en op dezelfde plek groeien, dan kan ze dat missen.`)),
+  h2('Ver van bekende plekken staat een foto minder vaak op automatisch goedgekeurd'),
+  p('Ik nam goedgekeurde waarnemingen met foto op meer dan drie vakken van elke plek waar de soort in eerdere jaren is gemeld. Ze staan een kwart tot de helft zo vaak op automatisch goedgekeurd als andere vondsten van dezelfde soort in dat jaar. Verwacht is het aantal als ze even vaak automatisch goedgekeurd waren als die andere vondsten.'),
+  farFinds(['Jaar', 'Automatisch', 'Verwacht', 'Verhouding (95%)']),
+  p('Dit is de status van nu. Het archief laat niet zien wat is afgewezen, en ook niet of een kenner een automatische goedkeuring later overnam. Of het systeem zelf anders beslist bij verre vondsten, volgt hier dus niet uit.'),
+  fold('Zo telde ik verre vondsten',
+    p('Het gaat om soorten met minstens 50 eerdere waarnemingen die een kenner goedkeurde. Kwetsbare soorten tellen niet mee. Een deel van de verre vondsten had in hetzelfde jaar al een eerdere melding in de buurt. De marge houdt rekening met soorten en waarnemers die veel vondsten leveren. Verschillen tussen de jaren zijn niet aangetoond, en 2026 is nog niet compleet.')),
   h2('Automatische goedkeuring komt terug in trainingsgegevens voor AI'),
   p(link('https://huggingface.co/datasets/yuyan-chen/open-insect', 'Open-Insect'), `, een openbare verzameling om beeldherkenning van nachtvlinders te trainen en te toetsen, gebruikt foto’s van Observation.org. Ik zocht de Nederlandse trainingsfoto’s voor West-Europa op in het archief. Van de ${num(f.train[1])} foto’s die ik terugvond horen er ${num(f.train[2])} (${pct(f.train[2] / f.train[1])}) bij een waarneming die alleen automatisch is goedgekeurd. Bij waarnemingen uit ${f.trainYear[0]} (tot en met augustus) is dat ${pct(f.trainYear[2] / f.trainYear[1])}.`),
   p('Zo kan een model leren van namen die geen kenner per foto heeft bekeken. Of dat modellen slechter maakt, heb ik niet gemeten. Automatisch goedgekeurd betekent niet onjuist, en de status is die van nu, niet van toen de verzameling werd gemaakt. Wie zulke gegevens gebruikt, kan de status in het archief opzoeken en die foto’s apart houden.'),
@@ -195,6 +204,12 @@ const english = (f) => [
   fold('The exception: tufted vetch',
     p('The exception is tufted vetch (', el('i', {}, 'Vicia cracca'), `). Of the ${num(vetch().records)} records with a photo, ${num(vetch().expert)} are now approved by an expert. For ${num(vetch().five_days)} of those, the latest change was made on one of five days. Whether an expert looked at each photo separately I do not know. ${num(vetch().renamed)} were given another name, mostly fodder vetch (`, el('i', {}, 'Vicia villosa'), `). Another ${num(vetch().gone)} are no longer in the archive, and why is not known. This is about one species. It is not an error rate of automatic approval.`),
     p(`Of the renamed vetches I could test ${num(vetch().tested)}. Of those, ${num(vetch().listed)} met a rule of the list on this site. The list finds unusual places and dates. If someone mixes up two common species that look alike and grow in the same place, it can miss that.`)),
+  h2('Far from known places, a photo is less often marked as approved automatically'),
+  p('I took approved records with a photo more than three squares from every place where the species was reported in earlier years. They are marked as approved automatically a quarter to a half as often as other finds of the same species in that year. Expected is the number if they had been approved automatically as often as those other finds.'),
+  farFinds(['Year', 'Automatic', 'Expected', 'Ratio (95%)']),
+  p('This is the status of today. The archive does not show what was refused, nor whether an expert later took over an automatic approval. So this does not show that the system itself decides differently on far finds.'),
+  fold('How I counted far finds',
+    p('This covers species with at least 50 earlier records that an expert approved. Vulnerable species are left out. Some of the far finds had an earlier report nearby in the same year. The margin allows for species and observers that supply many finds. Differences between the years are not established, and 2026 is not complete yet.')),
   h2('Automatic approval returns in training data for AI'),
   p(link('https://huggingface.co/datasets/yuyan-chen/open-insect', 'Open-Insect'), `, a public collection for training and testing image recognition of moths, uses photos from Observation.org. I looked up the Dutch training photos for Western Europe in the archive. Of the ${num(f.train[1])} photos I found there, ${num(f.train[2])} (${pct(f.train[2] / f.train[1])}) belong to a record that was only approved automatically. For records from ${f.trainYear[0]} (up to August) it is ${pct(f.trainYear[2] / f.trainYear[1])}.`),
   p('In this way a model can learn from names that no expert checked photo by photo. Whether that makes models worse I have not measured. Approved automatically does not mean incorrect, and the status is that of today, not of when the collection was made. Anyone using such data can look up the status in the archive and keep those photos apart.'),
