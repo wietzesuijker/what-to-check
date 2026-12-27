@@ -29,6 +29,9 @@ const tested = (head, rows) => el('div', { class: 'scroll' }, el('table', { clas
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, rows.map(([name, result]) => el('tr', {}, el('th', { scope: 'row' }, name), el('td', {}, pct(result[0])), el('td', {}, pct(result[1])), el('td', {}, ratio(result)))))));
 const testedRules = (names) => Object.entries(names).map(([rule, name]) => [name, meta.backtest.rules[rule]]);
+const ordered = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+  el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
+  el('tbody', {}, meta.backtest.order.first.map(([n, found, chance]) => el('tr', {}, el('th', { scope: 'row' }, num(n)), el('td', {}, num(found)), el('td', {}, once(chance)))))));
 const testedGroups = () => Object.entries(meta.backtest.groups)
   .map(([name, group]) => [`${groupName(name)} (${num(group.corrected)})`, group.rules.listed]).sort((a, b) => b[1][2] - a[1][2]);
 
@@ -91,9 +94,13 @@ const dutch = (f) => [
   p('Dit zijn eenvoudige regels. Soorten die zich uitbreiden vallen ook op. Rode Lijst en invasieve soorten staan bovenaan, daarna telt de afstand.'),
   h2('Vindt de lijst waarnemingen die later een andere naam kregen?'),
   p(`Dat kon ik toetsen voor alle groepen. GBIF bewaart elke maand een kopie van het archief. Ik vergeleek de namen van oktober 2023 met die van nu. ${num(meta.backtest.corrected)} waarnemingen van ${num(meta.backtest.species)} soorten kregen intussen een andere soortnaam. Andere spellingen, nieuwe geslachtsnamen en dezelfde naamswijziging bij 20 of meer waarnemingen telden niet mee.`),
+  p('Elke waarneming is vergeleken met waarnemingen die in oktober 2023 al in het archief stonden, onder de naam van toen. Die kopie bevat geen goedkeuringsstatus. Daarom telde ik als bekend wat nu door een kenner is goedgekeurd of intussen is hernoemd. De waarneming zelf en andere van dezelfde soort, plek en dag telden niet mee.'),
   tested(['Regel', 'Later hernoemd', 'Niet hernoemd', 'Verhouding (95%)'], testedRules({ listed: 'Voldoet aan een regel van de lijst', far_2: 'Plaats', off_season: 'Buiten het seizoen', alone: 'Niet in andere bronnen' })),
   p('Het aandeel bij de andere waarnemingen is gewogen: elke soort telt even zwaar als bij de hernoemde. De regels zijn hier ook toegepast op waarnemingen die niet automatisch zijn goedgekeurd.'),
-  p('Later hernoemde waarnemingen voldeden dus vaker aan de regels. Nog verder weg maakte het verband niet sterker. Ontbreken in andere bronnen is een zwak signaal, daarom telt het niet mee in de volgorde.'),
+  p('Later hernoemde waarnemingen voldeden dus vaker aan de regels. Binnen een soort maakte nog verder weg het verband niet sterker. Ontbreken in andere bronnen is een zwak signaal, daarom telt het niet mee in de volgorde.'),
+  p(`Helpt het om de verste waarnemingen eerst te bekijken? Ik zette de ${num(meta.backtest.order.records)} waarnemingen met foto uit die kopie op volgorde van afstand, van alle soorten samen. Daarvan zijn er ${num(meta.backtest.order.corrected)} later hernoemd.`),
+  ordered(['Verste waarnemingen', 'Later hernoemd', 'Verwacht bij willekeurig kiezen']),
+  p('De verste waarnemingen leveren dus veel meer op dan willekeurig kiezen. Toch zijn ook daar verreweg de meeste niet hernoemd.'),
   el('details', {}, el('summary', {}, 'Toon per groep, voor beide regels samen'), tested(['Groep (hernoemd)', 'Later hernoemd', 'Niet hernoemd', 'Verhouding (95%)'], testedGroups())),
   p(`Kenners bekijken een ongewone plek misschien eerder. Daarom telde ik ook alleen waarnemingen die nu door een kenner zijn goedgekeurd, hernoemd of niet. De verhouding is dan ${ratio(meta.backtest.judged.rules.listed)}. Met alleen waarnemingen met foto is die ${ratio(meta.backtest.photo.rules.listed)}.`),
   p('Dit heeft grenzen. Een kenner kan bij een ongewone plek ook beter kijken, dus een deel van het verschil kan aandacht zijn. Een naam die niet veranderde is geen bewijs dat hij klopt. De meeste hernoemde waarnemingen voldeden aan geen enkele regel. En dit zegt niet hoe vaak automatische goedkeuring fout is.'),
@@ -146,9 +153,13 @@ const english = (f) => [
   p('These are simple rules. Species that are spreading also stand out. Red List and invasive species come first, then distance counts.'),
   h2('Does the list find records that later got another name?'),
   p(`I could test this for all groups. GBIF keeps a monthly copy of the archive. I compared the names of October 2023 with those of today. ${num(meta.backtest.corrected)} records of ${num(meta.backtest.species)} species have since been given another species name. Other spellings, new genus names and the same name change on 20 or more records were left out.`),
+  p('Each record was compared with records that were already in the archive in October 2023, under the name they had then. That copy holds no approval status. So I counted as known what an expert has approved by now or what has been renamed since. The record itself, and others of the same species, place and day, did not count.'),
   tested(['Rule', 'Renamed later', 'Not renamed', 'Ratio (95%)'], testedRules({ listed: 'Meets a rule of the list', far_2: 'Place', off_season: 'Out of season', alone: 'Not in other sources' })),
   p('The share for the other records is weighted: each species counts as much as it does among the renamed ones. The rules were also applied here to records that were not approved automatically.'),
-  p('Records that were renamed later met the rules more often. Being even further away did not make the link stronger. Being absent from other sources is a weak signal, so it does not affect the order.'),
+  p('Records that were renamed later met the rules more often. Within a species, being even further away did not make the link stronger. Being absent from other sources is a weak signal, so it does not affect the order.'),
+  p(`Does it help to look at the most remote records first? I sorted the ${num(meta.backtest.order.records)} records with a photo in that copy by distance, all species together. Of these, ${num(meta.backtest.order.corrected)} were renamed later.`),
+  ordered(['Most remote records', 'Renamed later', 'Expected when picking at random']),
+  p('The most remote records therefore yield far more than picking at random. Even there, by far most were not renamed.'),
   el('details', {}, el('summary', {}, 'Show per group, for both rules together'), tested(['Group (renamed)', 'Renamed later', 'Not renamed', 'Ratio (95%)'], testedGroups())),
   p(`Experts may look sooner at an unusual place. So I also counted only records that an expert has approved by now, renamed or not. The ratio is then ${ratio(meta.backtest.judged.rules.listed)}. With only records that have a photo it is ${ratio(meta.backtest.photo.rules.listed)}.`),
   p('This has limits. An expert may also look harder at an unusual place, so part of the difference can be attention. A name that did not change is no proof that it is right. Most renamed records met no rule at all. Nor does this say how often automatic approval is wrong.'),

@@ -11,7 +11,7 @@ The site is independent. It is not made or endorsed by Naturalis or Observation.
 - **Steekproef**: a sample of records with a photo in twelve groups, partly random and partly unusual. Experts can judge it, and the answers give an error rate with its uncertainty.
 - **Methode**: definitions, sources and limits.
 
-Unusual does not mean incorrect. Records that got another species name after October 2023 met the rules 3.9 times as often as other records of the same species (95% interval 3.4 to 4.5, 4,294 records of 1,698 species). Part of that can be experts looking harder at unusual places. No error rate is shown until experts have judged the sample.
+Unusual does not mean incorrect. Records that got another species name after October 2023 met the rules 2.8 times as often as other records of the same species (95% interval 2.5 to 3.1, 4,330 records of 1,710 species), judged only against records that were in the archive at that time. Part of that can be experts looking harder at unusual places. No error rate is shown until experts have judged the sample.
 
 ## Rebuild it
 

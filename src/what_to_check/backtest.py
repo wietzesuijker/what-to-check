@@ -1,8 +1,9 @@
 """Would the checklist rules have pointed at records that were later renamed?
 
 Each record in the October 2023 snapshot is scored as its old species, against the other records
-of that species that experts approve today. The record itself, and records of the same species,
-square and day, are left out, so a record cannot vouch for itself.
+in that snapshot that experts approve today or that were renamed since. Without the renamed ones,
+two records of one misnamed find would look alone now, though they supported each other then.
+Records of the same species, square and day are left out, so a record cannot vouch for itself.
 Run as: python -m what_to_check.backtest data
 """
 
@@ -24,6 +25,8 @@ from what_to_check.status import connect
 OTHERS = 2000
 # Groups with fewer corrected records, species or listed corrections are only part of the total.
 MIN_CORRECTED, MIN_SPECIES, MIN_LISTED = 50, 20, 5
+# How many of the most remote records to look at in the test of the order.
+FIRST = (1000, 5000, 20000)
 RULES = ("listed", "far_2", "far_4", "far_6", "off_season", "alone")
 
 
@@ -71,35 +74,42 @@ def interval(table: pd.DataFrame, flag: str, draws: int = 2000, seed: int = 1) -
     return np.quantile(per["sum"].to_numpy()[pick].sum(1) / base[pick].sum(1), [0.025, 0.975])
 
 
-def score(db: duckdb.DuckDBPyConnection, data: Path) -> pd.DataFrame:
-    """The corrected records and a sample of the others, with the rules each would have met."""
+def write_past(db: duckdb.DuckDBPyConnection, data: Path) -> None:
+    """Tables with the snapshot's records under their old species, and the evidence they gave."""
     db.execute(f"""
-        CREATE TEMP TABLE old AS
-        SELECT s.id, p.was AS species, p.corrected, s.photo
+        CREATE TEMP TABLE past AS
+        SELECT s.id, p.was AS species, p.corrected, p.change, s.photo, r.x, r.y,
+          r.day_start AS day, r.expert, r.year::INT * 1000 + r.day_start AS visit
         FROM '{data}/snapshot2023.parquet' s JOIN '{data}/obs/occurrence.parquet' o USING (id)
         JOIN '{data}/changes.parquet' p ON p.old = s.name AND p.new = o.name
-        WHERE p.corrected OR (p.change = 'same'
-          AND p.was IN (SELECT was FROM '{data}/changes.parquet' WHERE corrected))
-        QUALIFY p.corrected OR
-          row_number() OVER (PARTITION BY p.was, p.corrected ORDER BY hash(s.id), s.id) <= {OTHERS}
+        JOIN records r USING (id) WHERE r.day_start = r.day_end
     """)
-    visit = "r.year::INT * 1000 + r.day_start"
-    db.execute(f"""
-        CREATE TEMP TABLE known AS SELECT DISTINCT species, x, y, {visit} AS visit
-        FROM records r SEMI JOIN old USING (species) WHERE expert AND day_start = day_end
+    db.execute("""
+        CREATE TEMP TABLE known AS
+        SELECT DISTINCT species, x, y, visit FROM past WHERE expert OR corrected
     """)
+    db.execute("""
+        CREATE TEMP TABLE spots AS SELECT species, x, y, count(*) AS visits, min(visit) AS first
+        FROM known GROUP BY ALL
+    """)
+
+
+def score(db: duckdb.DuckDBPyConnection, data: Path) -> pd.DataFrame:
+    """The corrected records and a sample of the others, with the rules each would have met."""
     rows = db.sql(f"""
-        SELECT o.*, r.x, r.y, r.day_start AS day, r.expert, {visit} AS visit,
-          k.visit IS NOT NULL AS own,
+        WITH old AS (
+          SELECT * EXCLUDE change FROM past WHERE corrected OR (change = 'same'
+            AND species IN (SELECT species FROM past WHERE corrected))
+          QUALIFY corrected OR
+            row_number() OVER (PARTITION BY species, corrected ORDER BY hash(id), id) <= {OTHERS})
+        SELECT o.*, k.visit IS NOT NULL AS own,
           EXISTS (FROM '{data}/elsewhere.parquet' e WHERE e.species = o.species
-            AND e.x BETWEEN r.x - 1 AND r.x + 1 AND e.y BETWEEN r.y - 1 AND r.y + 1) AS supported
-        FROM old o JOIN records r USING (id)
-        LEFT JOIN known k ON k.species = o.species AND k.x = r.x AND k.y = r.y AND k.visit = {visit}
-        WHERE r.day_start = r.day_end
+            AND e.x BETWEEN o.x - 1 AND o.x + 1 AND e.y BETWEEN o.y - 1 AND o.y + 1) AS supported
+        FROM old o LEFT JOIN known k USING (species, x, y, visit)
     """).df()
-    spots = db.sql("""SELECT species, x, y, count(*) AS visits, min(visit) AS first
-        FROM known GROUP BY ALL""").df()
-    days = db.sql("SELECT species, visit % 1000 AS day, count(*) AS n FROM known GROUP BY ALL").df()
+    spots = db.sql("SELECT * FROM spots SEMI JOIN (FROM past WHERE corrected) USING (species)").df()
+    days = db.sql("""SELECT species, visit % 1000 AS day, count(*) AS n
+        FROM known SEMI JOIN (FROM past WHERE corrected) USING (species) GROUP BY ALL""").df()
 
     table = distances(rows[rows.species.isin(spots.species)], spots)
     # Visits within three weeks of the same time of year, without the record's own visit.
@@ -118,6 +128,33 @@ def score(db: duckdb.DuckDBPyConnection, data: Path) -> pd.DataFrame:
     return table
 
 
+def farthest_first(table: pd.DataFrame, everything: int, corrected: int) -> list[list]:
+    """Corrected records among the first ones by distance, and among as many random ones."""
+    # The only record of a species has no distance. The list has no such records either.
+    order = table[np.isfinite(table.km)].sort_values(["km", "id"], ascending=[False, True])
+    found = order.corrected.cumsum().to_numpy()
+    return [
+        [n, int(found[n - 1]), round(n * corrected / everything, 1)]
+        for n in FIRST
+        if n <= len(found)
+    ]
+
+
+def order_test(db: duckdb.DuckDBPyConnection) -> dict:
+    """Would the most remote photo records of the snapshot have been the ones renamed later?"""
+    wanted = "photo AND (corrected OR change = 'same')"
+    # A second visit in the same square means the distance is 0, so those cannot come first.
+    rows = db.sql(f"""
+        SELECT p.* FROM past p LEFT JOIN spots s USING (species, x, y)
+        WHERE {wanted} AND coalesce(s.visits, 0) < 2
+    """).df()
+    counts = f"SELECT count(*), count(*) FILTER (corrected) FROM past WHERE {wanted}"
+    everything, corrected = db.sql(counts).fetchall()[0]
+    table = distances(rows, db.sql("SELECT * FROM spots").df())
+    first = farthest_first(table, everything, corrected)
+    return {"records": everything, "corrected": corrected, "first": first}
+
+
 def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:
     """Per rule: share of the corrected records, of the others, the ratio and its interval."""
     result = {
@@ -134,6 +171,7 @@ def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:
 
 def main(data: Path) -> None:
     db = connect(data / "obs", data / "taxa.parquet")
+    write_past(db, data)
     table = score(db, data)
     groups = db.sql('SELECT species, any_value("group") AS name FROM names GROUP BY 1').df()
     table["group"] = table.species.map(groups.set_index("species").name).fillna("other")
@@ -142,6 +180,7 @@ def main(data: Path) -> None:
     # An expert looked at both sides here, so it does not matter which records draw attention.
     result["judged"] = summarise(table[table.expert], RULES)
     result["photo"] = summarise(table[table.photo], RULES)
+    result["order"] = order_test(db)
     result["groups"] = {}
     for name, part in table.groupby("group"):
         cases = part[part.corrected]
