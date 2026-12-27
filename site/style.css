@@ -45,6 +45,14 @@ footer p { border-top: 1px solid var(--line); padding-top: 1.5rem; }
 .intro { display: grid; gap: .9rem; margin-bottom: 1.75rem; }
 .intro p { max-width: 36rem; }
 
+.opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 3vw, 3rem); align-items: start; margin-bottom: 3.5rem; }
+.opening .caption h2 { margin-top: 1rem; }
+.opening .evidence { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.know { grid-column: 1 / -1; display: grid; gap: .5rem; }
+.know ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.know li { color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
+.know a { display: inline-block; padding-block: .5rem; font-weight: 700; }
+
 button, select, input[type=search] { font: inherit; color: inherit; min-height: 2.75rem; border-radius: 4px; border: 1px solid var(--soft); background: var(--page); padding: .35rem .8rem; }
 button { cursor: pointer; transition: background-color .18s cubic-bezier(.2, .8, .2, 1); }
 button:hover { background: var(--sheet); }
@@ -173,6 +181,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 .prose ul { list-style: disc; padding-left: 1.2rem; display: grid; gap: .45rem; margin-top: .7rem; }
 .prose table { width: 100%; margin-top: 1rem; }
 .prose td.bar { width: 65%; }
+.contents [aria-current] { font-weight: 700; color: var(--ink); }
 .prose .scroll { margin-bottom: 1.25rem; }
 .tested th, .tested td { padding-right: .75rem; }
 .tested td { white-space: nowrap; }
@@ -191,7 +200,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
   #map text { font-size: 23px; stroke-width: 5; }
   #map circle { r: 4px; }
   #map .north { transform: translate(-60px, -26px); }
-  .map-layout, .judge { grid-template-columns: minmax(0, 1fr); }
+  .opening, .map-layout, .judge { grid-template-columns: minmax(0, 1fr); }
   .filters label:not(.tick) { flex: 1 1 100%; }
   #more-filters { display: block; }
   #check-filters:not(.all) .extra { display: none; }

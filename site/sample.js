@@ -4,6 +4,7 @@ import { plate } from './check.js';
 import { common, groupName, recordUrl, title } from './names.js';
 
 const ANSWERS = ['correct', 'wrong', 'unsure'];
+const ROUND = 20;
 const $ = (id) => document.getElementById(id);
 const group = () => $('sample-filters').elements.group.value;
 let meta, records, position = 0, memory = {};
@@ -51,7 +52,7 @@ function draw(focus) {
   slot.querySelector('.plate').setAttribute('aria-labelledby', 'question');
   slot.querySelector('.plate button')?.setAttribute('aria-describedby', 'question');
   $('sample').replaceChildren(
-    el('p', { role: 'status' }, el('b', {}, t('progress', num(count), num(records.length))), count === records.length ? ` ${t('done')}` : ''),
+    el('p', { role: 'status' }, el('b', {}, count === records.length ? t('done') : count && count % ROUND === 0 ? t('roundDone', count / ROUND) : t('progress', count % ROUND, Math.floor(count / ROUND) + 1)), ` ${t('inGroup', num(count), num(records.length))}`),
     el('div', { class: 'judge' },
       slot,
       el('div', { class: 'caption' }, question, el('p', {}, title(species)),

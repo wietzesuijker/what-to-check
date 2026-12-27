@@ -1,4 +1,5 @@
 import { el, load, options, remember, svg, undelta } from './dom.js';
+import { opening } from './opening.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
 import { CITIES, PLACES, common, groupName, placeName, recordUrl, tags, title } from './names.js';
@@ -335,12 +336,16 @@ export function init(loaded, fail) {
   $('map-table').addEventListener('toggle', table);
 }
 
+let told;
 export async function show(query) {
   const names = Object.keys(meta.groups).sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().group, ['all', ...names].map((g) => [g, groupName(g)]));
   options(form().measure, [['count', t('count')], ['share', t('share')]]);
   const sum = (key) => Object.values(meta.groups).reduce((n, g) => n + g[key], 0);
   $('map-lead').replaceChildren(t('mapLead', num(sum('lone')), pct(sum('lone') / sum('cells'))), el('a', { href: '#nakijken' }, t('openList')), '.');
+  // Whoever arrives with a choice wants the map at once. Later choices leave the page in place.
+  if ($('view-kaart').hidden) told = !String(query);
+  await opening(told, meta);
   const group = query.get('group');
   form().group.value = meta.groups[group] ? group : 'all';
   form().measure.value = query.get('measure') === 'share' ? 'share' : 'count';

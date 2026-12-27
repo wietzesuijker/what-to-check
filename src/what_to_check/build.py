@@ -43,7 +43,7 @@ def steps(squares: list[int]) -> list[int]:
 def square_table(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Every square with its most common province, numbered from 0."""
     squares = db.sql("""
-        SELECT x, y, mode(province) AS province, count(*) AS n FROM records
+        SELECT x, y, mode(province ORDER BY province) AS province, count(*) AS n FROM records
         GROUP BY x, y ORDER BY y DESC, x
     """).df()
     squares["square"] = range(len(squares))
@@ -135,6 +135,19 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     stages = sorted(rows.life_stage.dropna().unique())
     licences = sorted(rows.licence.unique())
     titles = dict(db.sql("SELECT dataset, title FROM datasets").fetchall())
+    records = [
+        [int(r.id), number[r.species], int(r.square), int(r.year), int(r.day)]
+        + [round(r.km) if r.far else 0, int(r.off_season) + 2 * int(r.gap)]
+        + [int(r.photo), licences.index(r.licence)]
+        + [stages.index(r.life_stage) if pd.notna(r.life_stage) else -1]
+        # Number of other sources nearby, the one seen last there, and in which year.
+        + (
+            [int(r.sources), sources.index(r.dataset), clean(r.seen) and int(r.seen)]
+            if pd.notna(r.sources)
+            else []
+        )
+        for r in rows.itertuples()
+    ]
     dump(
         out / "check.json",
         {
@@ -144,26 +157,28 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
             "sources": [[key, titles[key]] for key in sources],
             "stages": stages,
             "licences": licences,
-            "records": [
-                [int(r.id), number[r.species], int(r.square), int(r.year), int(r.day)]
-                + [round(r.km) if r.far else 0, int(r.off_season) + 2 * int(r.gap)]
-                + [int(r.photo), licences.index(r.licence)]
-                + [stages.index(r.life_stage) if pd.notna(r.life_stage) else -1]
-                # Number of other sources nearby, the one seen last there, and in which year.
-                + (
-                    [int(r.sources), sources.index(r.dataset), clean(r.seen) and int(r.seen)]
-                    if pd.notna(r.sources)
-                    else []
-                )
-                for r in rows.itertuples()
-            ],
+            "records": records,
         },
     )
-    write_known(db, species, out)
-    return {"unusual": int((rows.far | rows.off_season).sum()), "gap": int(rows.gap.sum())}
+    evidence = write_known(db, species, out)
+    unusual = rows[rows.far | rows.off_season]
+    # The front page tells the story of the first far record, from a file of its own to stay light.
+    first = next((record for record in records if record[5]), None)
+    dump(
+        out / "opening.json",
+        first
+        and {
+            "species": species_rows(species.iloc[[first[1]]])[0],
+            "evidence": evidence[first[1]],
+            "record": first,
+            "licence": licences[first[8]],
+            "groups": unusual.group.value_counts().sort_index().to_dict(),
+        },
+    )
+    return {"unusual": len(unusual), "gap": int(rows.gap.sum())}
 
 
-def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path) -> None:
+def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path) -> list[list]:
     """Where and when experts approved each listed species: squares, and records per 10 days."""
     db.register("listed", species[["species"]])
     where = db.sql("""
@@ -182,6 +197,7 @@ def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path)
         by_period = counts.loc[name].tolist() if name in counts.index else [0] * PERIODS
         rows.append([steps(places.get(name, [])), by_period])
     dump(out / "known.json", rows)
+    return rows
 
 
 def write_sources(db: duckdb.DuckDBPyConnection, data: Path, out: Path) -> None:

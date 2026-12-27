@@ -91,6 +91,10 @@ def test_site_data_from_a_small_archive(tmp_path):
     assert [r[5] > 0 for r in check["records"]] == [True, True, False]
     assert check["records"][0][10:] == [1, 0, 1999] and check["sources"] == [["m", "Museum"]]
     assert read["sources.json"] == [["m", "Museum", "10.1/a", "l"]]
+    opening = read["opening.json"]
+    assert opening["record"] == check["records"][0] and opening["licence"] == "by-nc"
+    assert opening["species"][0] == "Aglais io" and opening["evidence"] == read["known.json"][0]
+    assert opening["groups"] == {"butterflies": 2}
     ((steps, periods),) = read["known.json"]
     assert steps == [square[102, 1041]]
     assert periods[17] == 60 and sum(periods) == 60 and len(periods) == build.PERIODS
@@ -105,6 +109,7 @@ def test_shielded_species_are_never_pointed_to(tmp_path):
         out = tmp_path / f"site-{level}"
         build.main(tmp_path / level, out, "2026-12-22")
         assert json.loads((out / "check.json").read_text())["records"] == []
+        assert json.loads((out / "opening.json").read_text()) is None
         group = json.loads((out / "g" / "butterflies.json").read_text())
         assert ("Aglais io" in [names[0] for names in group["species"]]) is on_map
         assert not any(row[5] for row in group["lone"])
