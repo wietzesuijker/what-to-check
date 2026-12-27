@@ -141,7 +141,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 .where, .reasons { font-size: 1.05rem; }
 .reasons { display: grid; gap: .35rem; }
 .tags:empty { display: none; }
-.mount { display: grid; gap: .4rem; }
+.mount { display: grid; align-content: start; gap: .4rem; }
 /* The slot: a sheet with four corner mounts that hold a plate once it is there. */
 .stage { aspect-ratio: 4 / 3; container-type: size; display: grid; place-items: end center; }
 .judge .stage { place-items: start; }
