@@ -1,5 +1,6 @@
 import { el, load } from './dom.js';
 import { lang, num, pct } from './i18n.js';
+import { common, groupName } from './names.js';
 
 let meta, sources;
 const link = (href, text) => el('a', { href, rel: 'noopener' }, text);
@@ -12,8 +13,12 @@ const ABOUT = 'https://www.gbif.org/dataset/8a863029-f435-446a-821e-275f4f641165
 function facts() {
   const sum = (key) => Object.values(meta.groups).reduce((n, g) => n + g[key], 0);
   const { records, auto, photos, auto_photos: autoPhotos } = meta.totals;
+  const spread = meta.spread.years.map(([year, , , all, lone]) => [year, all, lone]);
+  const at = (year) => { const [, all, lone] = spread.find((row) => row[0] === year); return pct(lone / all); };
+  const whole = (year) => { const [, all, lone] = meta.spread.years.find((row) => row[0] === year); return pct(lone / all); };
+  const train = meta.training.splits.find(([name]) => name === 'train_id');
   const [y, m, d] = meta.archive.split('-').map(Number);
-  return { records, auto, photos, autoPhotos, cells: sum('cells'), lone: sum('lone'), found: sum('elsewhere'),
+  return { spread, at, whole, last: spread.at(-1), train, trainYear: meta.training.years.at(-1), records, auto, photos, autoPhotos, cells: sum('cells'), lone: sum('lone'), found: sum('elsewhere'),
     archive: new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) };
 }
 
@@ -34,10 +39,24 @@ function credits(summary) {
     el('ul', {}, sources.map(([, title, doi, licence]) => el('li', {}, link(`https://doi.org/${doi}`, title), `, ${label(licence)}`))));
 }
 
-function years(head) {
+// Share of new squares without an expert, per group in three years, and the species with most.
+function newcomers(head, speciesHead, summary) {
+  const { groups, species } = meta.spread;
+  const when = [...new Set(groups.map(([, year]) => year))].sort();
+  const share = (name, year) => { const row = groups.find((g) => g[0] === name && g[1] === year); return row ? row[3] / row[2] : 0; };
+  const names = [...new Set(groups.map(([name]) => name))].sort((a, b) => share(b, when.at(-1)) - share(a, when.at(-1)));
+  const table = (top, rows) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+    el('thead', {}, el('tr', {}, top.map((text) => el('th', { scope: 'col' }, text)))),
+    el('tbody', {}, rows.map(([first, ...cells]) => el('tr', {}, el('th', { scope: 'row' }, first), cells.map((cell) => el('td', {}, cell)))))));
+  return el('details', {}, el('summary', {}, summary),
+    table([head, ...when.map(String)], names.map((name) => [groupName(name), ...when.map((year) => pct(share(name, year)))])),
+    table(speciesHead, species.map(([latin, dutchName, , all, lone]) => [common([latin, dutchName]), num(all), num(lone)])));
+}
+
+function years(head, rows) {
   return el('div', { class: 'scroll' }, el('table', {},
     el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
-    el('tbody', {}, meta.years.map(([year, all, auto]) => {
+    el('tbody', {}, rows.map(([year, all, auto]) => {
       const bar = el('span');
       bar.style.width = `${(100 * auto) / all}%`;
       return el('tr', { title: `${num(auto)} / ${num(all)}` }, el('td', {}, String(year)), el('td', { class: 'bar' }, bar), el('td', {}, pct(auto / all)));
@@ -51,14 +70,24 @@ const dutch = (f) => [
   p(`Het archief van ${f.archive} telt ${num(f.records)} Nederlandse waarnemingen. Daarvan zijn er ${num(f.auto)} (${pct(f.auto / f.records)}) automatisch goedgekeurd. Maar ${num(f.autoPhotos)} daarvan (${pct(f.autoPhotos / f.auto)}) hebben een foto. Het archief zegt niet per waarneming welke methode is gebruikt.`),
   p('Volgens ', link(ABOUT, 'Observation.org'), ' stellen kenners regels op waarmee gewone soorten zonder foto automatisch worden goedgekeurd. Een waarneming met foto kan automatisch worden goedgekeurd als de beeldherkenning zeker is en de waarneming bij die regels past.'),
   p('Bij waarnemingen met een foto groeit het aandeel met automatische goedkeuring snel. Dit gaat om het jaar van de waarneming, niet van de goedkeuring. Recente waarnemingen kunnen nog door een kenner worden bekeken.'),
-  years(['Jaar', 'Met foto en automatisch goedgekeurd', 'Aandeel']),
+  years(['Jaar', 'Met foto en automatisch goedgekeurd', 'Aandeel'], meta.years),
   h2('De kaart'),
   p(`Een vak is 0,05 bij 0,05 graad, ongeveer 3,4 bij 5,6 kilometer. Preciezere coördinaten geeft het archief niet voor Nederland. Voor elke soort in elk vak telde ik of minstens één waarneming door een kenner is goedgekeurd. In ${num(f.lone)} van de ${num(f.cells)} combinaties was dat niet zo.`),
   p(`In ${num(f.found)} daarvan (${pct(f.found / f.lone)}) staat de soort wel in een andere bron op GBIF, in hetzelfde vak of een vak ernaast. Denk aan museumcollecties, iNaturalist en meetnetten. Dat is steun, geen bewijs: iemand kan dezelfde vondst op twee plekken invoeren, en oude vondsten zeggen weinig over nu. Niet meegeteld: automatische namen van Pl@ntNet, fossielen, levende collecties, een telling die zelf uit Observation.org komt, en locaties met meer dan 5 kilometer onzekerheid.`),
+  h2('Nieuwe plekken met foto krijgen minder vaak een kennersoordeel'),
+  p(`Als een soort voor het eerst in een vak wordt gemeld, met foto, keurde een kenner dan een waarneming uit dat eerste jaar goed? In 2017 bleef dat bij ${f.at(2017)} van de nieuwe combinaties uit. In ${f.last[0]} was dat ${f.at(f.last[0])}: ${num(f.last[2])} van de ${num(f.last[1])}.`),
+  years(['Eerste jaar', 'Met foto, zonder kenner in dat jaar', 'Aandeel'], f.spread),
+  p('Alleen goedkeuringen van waarnemingen uit het eerste jaar tellen. Anders lijken oude vakken beter, omdat die meer jaren hadden om een kenner te krijgen. Kenners kunnen recente waarnemingen nog bekijken. Dit laat zien wie er keek, niet of de naam klopt. De groepen lopen sterk uiteen.'),
+  p(`Zonder foto is het beeld anders. Alles samen daalde het aandeel van ${f.whole(2012)} in 2012 naar ${f.whole(2020)} in 2020 en steeg het daarna naar ${f.whole(f.last[0])} in ${f.last[0]}.`),
+  newcomers('Groep, met en zonder foto', ['Soort, nieuwe vakken sinds 2021', 'Nieuw', 'Nu nog zonder kenner'], 'Toon per groep, en de tien soorten met de meeste vakken'),
+  h2('Automatische goedkeuring komt terug in trainingsgegevens voor AI'),
+  p(link('https://huggingface.co/datasets/yuyan-chen/open-insect', 'Open-Insect'), `, een openbare verzameling om beeldherkenning van nachtvlinders te trainen en te toetsen, gebruikt foto’s van Observation.org. Ik zocht de Nederlandse trainingsfoto’s voor West-Europa op in het archief. Van de ${num(f.train[1])} foto’s horen er ${num(f.train[2])} (${pct(f.train[2] / f.train[1])}) bij een waarneming die alleen automatisch is goedgekeurd. Bij waarnemingen uit ${f.trainYear[0]} is dat ${pct(f.trainYear[2] / f.trainYear[1])}.`),
+  p('Zo kan het oordeel van de ene computer de les voor de volgende worden. Of dat modellen slechter maakt, heb ik niet gemeten. Automatisch goedgekeurd betekent niet onjuist, en de status is die van nu, niet van toen de verzameling werd gemaakt. Wie zulke gegevens gebruikt, kan de status in het archief opzoeken en apart houden.'),
   h2('De lijst'),
   ul('Alleen automatisch goedgekeurde waarnemingen met een foto.',
     'Plaats: geen door een kenner goedgekeurde waarneming van de soort in het vak of de acht vakken eromheen. Dat kan al bij zo’n 7 kilometer zijn.',
     'Buiten het seizoen: geen door een kenner goedgekeurde waarneming binnen 21 dagen van de datum, bij soorten met minstens 50 gedateerde waarnemingen.'),
+  p(`Kies je bij Toon voor "Rode Lijst zonder kenner", dan zie je ${num(meta.checks.gap)} waarnemingen met foto van soorten op de Rode Lijst, in vakken waar nog geen kenner de soort goedkeurde. Een goedgekeurde foto per vak is genoeg.`),
   p('Dit zijn eenvoudige regels. Soorten die zich uitbreiden vallen ook op. Rode Lijst en invasieve soorten staan bovenaan, daarna telt de afstand.'),
   h2('Vindt de lijst waarnemingen die later een andere naam kregen?'),
   p(`Voor nachtvlinders kon ik dat toetsen. Ik vergeleek een openbare kopie van oktober 2023 met het archief van nu. ${num(meta.backtest.corrected)} waarnemingen van ${num(meta.backtest.species)} soorten kregen intussen een andere soortnaam. Andere spellingen, nieuwe geslachtsnamen en naamswijzigingen van 20 of meer tegelijk telden niet mee. De vergelijking is met ${num(meta.backtest.others)} andere waarnemingen van dezelfde soorten.`),
@@ -93,14 +122,24 @@ const english = (f) => [
   p(`The archive of ${f.archive} holds ${num(f.records)} Dutch records. Of these, ${num(f.auto)} (${pct(f.auto / f.records)}) were approved automatically, but only ${num(f.autoPhotos)} of those (${pct(f.autoPhotos / f.auto)}) have a photo. The archive does not say per record which method was used.`),
   p('According to ', link(ABOUT, 'Observation.org'), ', experts set rules by which common species without a photo are approved automatically. A record with a photo can be approved automatically when image recognition is certain and the record fits those rules.'),
   p('Among records with a photo, the automatic share is growing fast. This is the year of the sighting, not of the approval. Experts may still look at recent records.'),
-  years(['Year', 'With photo and approved automatically', 'Share']),
+  years(['Year', 'With photo and approved automatically', 'Share'], meta.years),
   h2('The map'),
   p(`A square is 0.05 by 0.05 degrees, about 3.4 by 5.6 kilometres. The archive gives no finer coordinates for the Netherlands. For every species in every square I counted whether an expert approved at least one record. In ${num(f.lone)} of the ${num(f.cells)} combinations none had been.`),
   p(`In ${num(f.found)} of those (${pct(f.found / f.lone)}) another source on GBIF does have the species, in the same square or one next to it. Examples are museum collections, iNaturalist and monitoring schemes. This is support, not proof: one find can be entered in two places, and old finds say little about today. Not counted: automatic names from Pl@ntNet, fossils, living collections, a count that itself comes from Observation.org, and locations with more than 5 kilometres of uncertainty.`),
+  h2('New places with a photo get an expert’s judgement less often'),
+  p(`When a species is first reported in a square, with a photo, did an expert approve a record from that first year? In 2017 none did for ${f.at(2017)} of the new combinations. In ${f.last[0]} it was ${f.at(f.last[0])}: ${num(f.last[2])} of ${num(f.last[1])}.`),
+  years(['First year', 'With photo, no expert that year', 'Share'], f.spread),
+  p('Only approvals of records from the first year count. Otherwise old squares look better, because they had more years to get an expert. Experts may still look at recent records. This shows who looked, not whether the name is right. The groups differ widely.'),
+  p(`Without photos the picture differs. Taken together, the share fell from ${f.whole(2012)} in 2012 to ${f.whole(2020)} in 2020 and then rose to ${f.whole(f.last[0])} in ${f.last[0]}.`),
+  newcomers('Group, with and without photo', ['Species, new squares since 2021', 'New', 'Still no expert'], 'Show per group, and the ten species with most squares'),
+  h2('Automatic approval returns in training data for AI'),
+  p(link('https://huggingface.co/datasets/yuyan-chen/open-insect', 'Open-Insect'), `, a public collection for training and testing image recognition of moths, uses photos from Observation.org. I looked up the Dutch training photos for Western Europe in the archive. Of the ${num(f.train[1])} photos, ${num(f.train[2])} (${pct(f.train[2] / f.train[1])}) belong to a record that was only approved automatically. For records from ${f.trainYear[0]} it is ${pct(f.trainYear[2] / f.trainYear[1])}.`),
+  p('In this way one computer’s judgement can become the next one’s lesson. Whether that makes models worse I have not measured. Approved automatically does not mean incorrect, and the status is that of today, not of when the collection was made. Anyone using such data can look up the status in the archive and keep those labels apart.'),
   h2('The list'),
   ul('Only records with a photo that were approved automatically.',
     'Place: no expert-approved record of the species in the square or the eight around it. That can be as near as about 7 kilometres.',
     'Out of season: no expert-approved record within 21 days of the date, for species with at least 50 dated records.'),
+  p(`If you choose "Red List without expert" under Show, you see ${num(meta.checks.gap)} records with a photo of Red List species, in squares where no expert has approved the species yet. One approved photo per square is enough.`),
   p('These are simple rules. Species that are spreading also stand out. Red List and invasive species come first, then distance counts.'),
   h2('Does the list find records that later got another name?'),
   p(`For moths I could test this. I compared a public copy from October 2023 with the archive of today. ${num(meta.backtest.corrected)} records of ${num(meta.backtest.species)} species have since been given another species name. Other spellings, new genus names and changes of 20 or more at once were left out. The comparison is with ${num(meta.backtest.others)} other records of the same species.`),

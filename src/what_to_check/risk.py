@@ -70,7 +70,9 @@ def write_candidates(db: duckdb.DuckDBPyConnection, cells: Path, out: Path) -> N
             coalesce(k.n, 0)::INT AS known, coalesce(d.n, 0)::INT AS near_day,
             coalesce(l.squares, 0) >= 2 AS far,
             coalesce(k.n, 0) >= {MIN_SEASON} AND r.day_start = r.day_end
-              AND coalesce(d.n, 0) = 0 AS off_season
+              AND coalesce(d.n, 0) = 0 AS off_season,
+            -- A threatened species that no expert approved in this square yet.
+            r.red_list IS NOT NULL AND coalesce(l.squares, 0) >= 1 AS gap
           FROM records r LEFT JOIN lone l USING (species, x, y)
           LEFT JOIN known k USING (species)
           LEFT JOIN near_day d ON d.species = r.species AND d.day = r.day_start

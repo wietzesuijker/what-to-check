@@ -7,7 +7,7 @@ The site is independent. It is not made or endorsed by Naturalis or Observation.
 ## What it shows
 
 - **Kaart**: for each species and map square, whether an expert approved at least one record.
-- **Nakijken**: automatically approved records with a photo, where no expert approved the species in the same map square or the eight around it, or at that time of year. Each card shows where and when experts did approve the species, and whether another source has it nearby.
+- **Nakijken**: automatically approved records with a photo, where no expert approved the species in the same map square or the eight around it, or at that time of year. A second list holds Red List species that have a photo but no expert approval in their square. Each card shows where and when experts did approve the species, and whether another source has it nearby.
 - **Steekproef**: a sample of records with a photo in twelve groups, partly random and partly unusual. Experts can judge it, and the answers give an error rate with its uncertainty.
 - **Methode**: definitions, sources and limits.
 
@@ -34,6 +34,10 @@ uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet d
 uv run python -m what_to_check.revisions data/raw/ami.zip data/moths2023.parquet
 uv run python -m what_to_check.compare data/moths2023.parquet data/obs data/taxa.parquet data/moth_changes.parquet
 uv run python -m what_to_check.backtest data
+
+# Approval status of the labels in a public training set. Download train_id.csv, val_id.csv and test_id.csv
+# of w-europe from https://huggingface.co/datasets/yuyan-chen/open-insect to data/raw/open-insect first.
+uv run python -m what_to_check.training data/raw/obs.zip data/raw/open-insect data
 
 uv run python -m what_to_check.build data site/data 2026-12-22
 

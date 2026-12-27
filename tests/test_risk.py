@@ -29,7 +29,7 @@ def test_candidates_flag_far_and_off_season(tmp_path):
         expert + auto, columns=["species", "x", "y", "day_start", "expert", "automatic", "photos"]
     )
     records = records.assign(
-        id=range(len(records)), dutch="A", group="moths", red_list=None, invasive=False
+        id=range(len(records)), dutch="A", group="moths", red_list="VU", invasive=False
     ).assign(province="Utrecht", year=2024, month=1, day_end=records.day_start)
     cells = pd.DataFrame(
         [("a", 100, 1040, 60), ("a", 104, 1040, 0)], columns=["species", "x", "y", "expert"]
@@ -40,4 +40,5 @@ def test_candidates_flag_far_and_off_season(tmp_path):
     risk.write_candidates(db, tmp_path / "cells.parquet", tmp_path / "out.parquet")
     got = pd.read_parquet(tmp_path / "out.parquet").set_index("id")
     assert got.index.tolist() == [60, 61]
+    assert got.gap.tolist() == [False, True]
     assert got.off_season.tolist() == [False, True] and got.far.tolist() == [False, True]
