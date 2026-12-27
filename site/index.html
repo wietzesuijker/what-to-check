@@ -34,18 +34,22 @@
       <p id="map-lead"></p>
     </div>
     <form class="filters" id="map-filters">
+      <label><span data-t="find"></span><input type="search" name="find" list="map-names" autocomplete="off" aria-describedby="find-note"></label>
+      <datalist id="map-names"></datalist>
       <label><span data-t="group"></span><select name="group"></select></label>
       <label><span data-t="colour"></span><select name="measure"></select></label>
       <label class="tick"><input type="checkbox" name="red"><span data-t="onlyRed"></span></label>
       <label class="tick"><input type="checkbox" name="alone"><span data-t="onlyAlone"></span></label>
+      <p id="find-note" role="status"></p>
     </form>
     <div class="map-layout">
       <figure>
+        <figcaption id="legend"></figcaption>
         <div class="plate">
           <svg id="map" role="application" tabindex="0" aria-describedby="map-help"></svg>
           <div id="map-tip" hidden></div>
         </div>
-        <figcaption><div id="legend"></div><p id="map-help" data-t="mapHelp"></p></figcaption>
+        <p id="map-help" class="note" data-t="mapHelp"></p>
       </figure>
       <section id="square"></section>
       <p id="said" role="status"></p>

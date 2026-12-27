@@ -35,6 +35,11 @@ def species_rows(frame: pd.DataFrame) -> list[list]:
     return [[r.species, clean(r.dutch), clean(r.red_list), int(r.invasive)] for r in rows]
 
 
+def steps(squares: list[int]) -> list[int]:
+    """Sorted square numbers as the step from each to the next, which is shorter to send."""
+    return [int(b - a) for a, b in zip([0, *squares], squares, strict=False)]
+
+
 def square_table(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Every square with its most common province, numbered from 0."""
     squares = db.sql("""
@@ -47,7 +52,8 @@ def square_table(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
 
 def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     """Per group: species known per square, and each species resting on automatic approval."""
-    summary, by_square = {}, []
+    summary, by_square, found = {}, [], []
+    shielded = set(db.sql("SELECT species FROM records WHERE shielded IS NOT NULL").df().species)
     totals_all: dict[int, list[int]] = {}
     for (group,) in db.sql('SELECT DISTINCT "group" FROM cells ORDER BY 1').fetchall():
         mine = db.execute(
@@ -76,6 +82,14 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
                 ],
             },
         )
+        # Where experts approved these species, for the map of one species. The list of vulnerable
+        # species asks for care, so theirs are left out and the map says so.
+        approved = mine[mine.expert > 0].groupby("species").square.agg(list)
+        dump(
+            out / "e" / f"{group}.json",
+            [None if s in shielded else steps(approved.get(s, [])) for s in number],
+        )
+        found += [[*row[:2], group] for row in species_rows(species)]
         for square, n in totals.items():
             row = totals_all.setdefault(int(square), [0, 0])
             row[0] += int(n)
@@ -87,6 +101,7 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
         summary[group] = {"cells": len(mine), "lone": len(lone), "far": int(lone.far.sum())}
         summary[group]["elsewhere"] = int(lone.elsewhere.sum())
         summary[group]["red"] = int(lone.red_list.notna().sum())
+    dump(out / "species.json", found)
     names = list(summary)
     dump(
         out / "g" / "all.json",
@@ -164,10 +179,8 @@ def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path)
     counts = counts.reindex(columns=range(PERIODS)).fillna(0).astype(int)
     rows = []
     for name in species.species:
-        squares = places.get(name, [])
-        # Steps between square numbers are shorter to send than the numbers themselves.
-        steps = [int(b - a) for a, b in zip([0, *squares], squares, strict=False)]
-        rows.append([steps, counts.loc[name].tolist() if name in counts.index else [0] * PERIODS])
+        by_period = counts.loc[name].tolist() if name in counts.index else [0] * PERIODS
+        rows.append([steps(places.get(name, [])), by_period])
     dump(out / "known.json", rows)
 
 
@@ -274,6 +287,7 @@ def main(data: Path, out: Path, archive: str) -> None:
             "groups": groups,
             "audit": audit,
             "backtest": json.loads((data / "backtest.json").read_text()),
+            "followup": json.loads((data / "followup.json").read_text()),
             "training": json.loads((data / "training.json").read_text()),
             "spread": new_squares(db, int(archive[:4]) - 1),
             "provinces": provinces,

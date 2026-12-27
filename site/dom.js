@@ -24,6 +24,17 @@ export function load(path) {
   }
   return cache.get(path);
 }
+// Steps between square numbers, back to the numbers.
+export const undelta = (steps) => { let at = 0; return steps.map((step) => (at += step)); };
+// Keeps the choices of a view in the address and in its menu link, without a new history step.
+export function remember(view, params) {
+  // A slow view may finish after the visitor has left it.
+  if ((location.hash.slice(1).split('?')[0] || 'kaart') !== view) return;
+  const query = String(new URLSearchParams(params));
+  const hash = `#${view}${query ? `?${query}` : ''}`;
+  history.replaceState(null, '', hash);
+  document.querySelector(`.top nav a[href^="#${view}"]`).setAttribute('href', hash);
+}
 export function options(select, entries) {
   const chosen = select.value;
   select.replaceChildren(...entries.map(([value, text]) => el('option', { value }, text)));

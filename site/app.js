@@ -1,4 +1,4 @@
-import { load } from './dom.js';
+import { el, load } from './dom.js';
 import { isoDate, lang, setLang, t } from './i18n.js';
 import * as map from './map.js';
 import * as check from './check.js';
@@ -9,10 +9,12 @@ const views = { kaart: map, nakijken: check, steekproef: sample, methode: method
 const titles = { kaart: 'map', nakijken: 'check', steekproef: 'sample', methode: 'method' };
 const $ = (id) => document.getElementById(id);
 
+let again = () => route(false);
 function fail(error) {
   console.error(error);
+  for (const id of Object.keys(views)) $(`view-${id}`).hidden = true;
   $('status').hidden = false;
-  $('status').textContent = t('failed');
+  $('status').replaceChildren(t('failed'), ' ', el('button', { type: 'button', onclick: () => again() }, t('retry')));
 }
 
 let meta;
@@ -25,11 +27,13 @@ function translate() {
   $('language').lang = lang() === 'nl' ? 'en' : 'nl';
 }
 
+let latest = 0;
 async function route(moved) {
+  const mine = ++latest;
   const [name, query] = location.hash.slice(1).split('?');
   const view = views[name] ? name : 'kaart';
-  for (const link of document.querySelectorAll('nav a')) {
-    if (link.hash === `#${view}`) link.setAttribute('aria-current', 'page');
+  for (const link of document.querySelectorAll('.top nav a')) {
+    if (link.hash.split('?')[0] === `#${view}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   document.title = `${t(titles[view])} | ${t('title')}`;
@@ -37,21 +41,28 @@ async function route(moved) {
   $('status').textContent = t('loading');
   try {
     await views[view].show(new URLSearchParams(query));
-    $('status').hidden = true;
-  } catch (error) { fail(error); return; }
+  } catch (error) { if (mine === latest) fail(error); return; }
+  // A slow view must not replace the one the visitor chose after it.
+  if (mine !== latest) return;
+  $('status').hidden = true;
   for (const id of Object.keys(views)) $(`view-${id}`).hidden = id !== view;
   const before = $('main').dataset.view;
   $('main').dataset.view = view;
   if (moved && before !== view) { scrollTo(0, 0); $('main').focus({ preventScroll: true }); }
 }
 
-translate();
-$('skip').addEventListener('click', (event) => { event.preventDefault(); $('main').focus(); });
-try {
-  meta = await load('meta');
+async function start() {
+  try {
+    meta = await load('meta');
+  } catch (error) { again = start; return fail(error); }
+  again = () => route(false);
   translate();
   for (const view of Object.values(views)) view.init(meta, fail);
   addEventListener('hashchange', () => route(true));
   $('language').addEventListener('click', () => { setLang(lang() === 'nl' ? 'en' : 'nl'); translate(); route(false); });
   await route(false);
-} catch (error) { fail(error); }
+}
+
+translate();
+$('skip').addEventListener('click', (event) => { event.preventDefault(); $('main').focus(); });
+await start();

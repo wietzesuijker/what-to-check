@@ -20,3 +20,4 @@ def test_corrections_are_separated_from_taxonomy():
     got = compare(want[["old", "new", "n"]], taxa)
     assert got.change.tolist() == want.change.tolist()
     assert got.corrected.tolist() == want.corrected.tolist()
+    assert got.new[got.batch].tolist() == ["Aa zzzzz"]

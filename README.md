@@ -13,7 +13,7 @@ The site is independent. It is not made or endorsed by Naturalis or Observation.
 
 Species on the NDFF [Lijst Kwetsbare Soorten](https://lks.ndff.nl/versions/1.2.0/), whose locations are shielded in Dutch open data, are never linked to a single record. Those that list shows only at 10 km, or not at all, are left off the map.
 
-Unusual does not mean incorrect. Records that got another species name after October 2023 met the rules 2.8 times as often as other records of the same species (95% interval 2.5 to 3.1, 4,330 records of 1,710 species), judged only against records that were in the archive at that time. Part of that can be experts looking harder at unusual places. No error rate is shown until experts have judged the sample.
+Unusual does not mean incorrect. Records that got another species name after October 2023 met the rules 2.8 times as often as other records of the same species (95% interval 2.5 to 3.1, 4,330 records of 1,710 species), judged only against records that were in the archive at that time. That leaves out name changes made 20 times or more. Among those 2,929 records alone, 2.2% met a rule, against 1.7% of the others, which is no clear difference. The list may not find mix-ups between common species that look alike and grow in the same place. Part of the difference can be experts looking harder at unusual places. No error rate is shown until experts have judged the sample.
 
 ## Rebuild it
 
@@ -32,10 +32,16 @@ uv run python -m what_to_check.elsewhere 2026-12-01 data/elsewhere.parquet
 uv run python -m what_to_check.audit data/candidates.parquet data/audit.parquet
 uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet data/audit.parquet data/photos.parquet
 
-# Which records got another name since October 2023, and whether the rules pointed at them.
-uv run python -m what_to_check.snapshot 2023-10-01 data/snapshot2023.parquet
+# Which records got another name after each snapshot, and whether the rules pointed at them.
+for year in 2022 2023 2025; do uv run python -m what_to_check.snapshot $year-10-01 data/snapshot$year.parquet; done
 uv run python -m what_to_check.compare data/snapshot2023.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes.parquet
+uv run python -m what_to_check.compare data/snapshot2022.parquet data/snapshot2023.parquet data/taxa.parquet data/changes2022to2023.parquet
+uv run python -m what_to_check.compare data/snapshot2025.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes2025.parquet
 uv run python -m what_to_check.backtest data
+
+# What became of records that were automatic in files researchers requested from GBIF.
+uv run python -m what_to_check.followup collect data/followup
+uv run python -m what_to_check.followup data
 
 # Approval status of the labels in a public training set. Download train_id.csv, val_id.csv and test_id.csv
 # of w-europe from https://huggingface.co/datasets/yuyan-chen/open-insect to data/raw/open-insect first.
