@@ -2,17 +2,26 @@
 
 The checklist mixes a random draw from all records with extra draws from the riskiest ones.
 Within each stratum every record has the same chance, so the strata can be weighted back.
+
+Run as: python -m what_to_check.audit data/candidates.parquet data/audit.parquet
 """
 
 from __future__ import annotations
 
+import sys
 from math import sqrt
+from pathlib import Path
 
+import duckdb
 import numpy as np
 import pandas as pd
 
 ANSWERS = {"correct", "wrong", "unsure"}
 Z = 1.959964
+SEED = 20261222
+SIZE = 100
+# A group needs this many flagged records before its risky part can be measured apart.
+MIN_FLAGGED = 15
 
 
 def draw(records: pd.DataFrame, n_random: int, n_high: int, high_share: float, seed: int):
@@ -76,3 +85,25 @@ def estimate(answers: pd.DataFrame, sizes: dict[str, int]) -> dict:
         "judged": len(judged),
         "unsure": len(answers) - len(judged),
     }
+
+
+def write_audit(candidates: Path, out: Path) -> None:
+    """Draw one checklist per group, with the stratum sizes needed to weight the answers."""
+    groups = duckdb.sql(f"""
+        SELECT "group", count(*) FILTER (far OR off_season) AS flagged FROM '{candidates}'
+        GROUP BY 1 HAVING flagged >= {MIN_FLAGGED} ORDER BY 1
+    """).fetchall()
+    parts = []
+    for group, flagged in groups:
+        frame = duckdb.execute(
+            f"""SELECT id, "group", species, dutch, (far OR off_season)::INT AS risk
+            FROM '{candidates}' WHERE "group" = ?""",
+            [group],
+        ).df()
+        picked, sizes = draw(frame, SIZE, min(SIZE, flagged), flagged / len(frame), SEED)
+        parts.append(picked.assign(size_high=sizes["high"], size_rest=sizes["rest"]))
+    pd.concat(parts, ignore_index=True).to_parquet(out, index=False)
+
+
+if __name__ == "__main__":
+    write_audit(Path(sys.argv[1]), Path(sys.argv[2]))

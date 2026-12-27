@@ -1,0 +1,75 @@
+import { el, load, options } from './dom.js';
+import { lang, num, t } from './i18n.js';
+import { plate } from './check.js';
+import { common, groupName, recordUrl, title } from './names.js';
+
+const ANSWERS = ['correct', 'wrong', 'unsure'];
+const $ = (id) => document.getElementById(id);
+const group = () => $('sample-filters').elements.group.value;
+let meta, records, position = 0, memory = {};
+
+const key = () => `sample-${meta.archive}-${group()}`;
+function answers() {
+  try { return JSON.parse(localStorage.getItem(key())) ?? {}; } catch { return memory[key()] ?? {}; }
+}
+function save(next) {
+  memory[key()] = next;
+  try { localStorage.setItem(key(), JSON.stringify(next)); } catch { /* kept in memory instead */ }
+}
+
+function download() {
+  const given = answers();
+  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, group(), latin, given[id], meta.archive].join(','));
+  const url = URL.createObjectURL(new Blob([['id,group,species,answer,archive', ...lines].join('\n') + '\n'], { type: 'text/csv' }));
+  el('a', { href: url, download: `steekproef-${group()}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function draw(focus) {
+  const given = answers();
+  const count = records.filter(([id]) => given[id]).length;
+  const [id, latin, dutch, photo, licence] = records[position];
+  const species = [latin, dutch];
+  const go = (to) => { position = Math.min(records.length - 1, Math.max(0, to)); draw(true); };
+  let sure = false;
+  const clear = el('button', { type: 'button', class: 'quiet', disabled: !count, onclick: () => {
+    if (!sure) { sure = true; clear.textContent = t('clearSure'); return; }
+    save({}); position = 0; draw(true);
+  } }, t('clear'));
+  const question = el('h2', { tabindex: '-1' }, t('question', common(species)));
+  $('sample').replaceChildren(
+    el('p', { role: 'status' }, el('b', {}, t('progress', num(count), num(records.length))), count === records.length ? ` ${t('done')}` : ''),
+    el('div', { class: 'judge' },
+      plate(photo, licence, common(species), id),
+      el('div', { class: 'caption' }, question, el('p', {}, title(species)),
+        el('div', { class: 'answers', role: 'group' }, ANSWERS.map((answer) => el('button', {
+          type: 'button', 'aria-pressed': String(given[id] === answer),
+          onclick: () => { save({ ...answers(), [id]: answer }); go(position + 1); },
+        }, t(answer)))),
+        el('p', {}, el('a', { href: recordUrl(id), rel: 'noopener' }, t('openRecord'))),
+        el('div', { class: 'steps' },
+          el('button', { type: 'button', class: 'quiet', disabled: position === 0, onclick: () => go(position - 1) }, t('previous')),
+          el('span', {}, `${position + 1} / ${records.length}`),
+          el('button', { type: 'button', class: 'quiet', disabled: position === records.length - 1, onclick: () => go(position + 1) }, t('next'))))),
+    el('p', { class: 'keep' }, t('kept')),
+    el('div', { class: 'steps' }, el('button', { type: 'button', disabled: !count, onclick: download }, t('download')), clear));
+  if (focus) question.focus();
+}
+
+async function refresh() {
+  records = await load(`audit/${group()}`);
+  const given = answers();
+  position = Math.max(0, records.findIndex(([id]) => !given[id]));
+  draw(false);
+}
+
+export function init(loaded, fail) {
+  meta = loaded;
+  $('sample-filters').addEventListener('change', () => refresh().catch(fail));
+}
+
+export async function show() {
+  const groups = Object.keys(meta.audit).sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
+  options($('sample-filters').elements.group, groups.map((g) => [g, `${groupName(g)} (${meta.audit[g]})`]));
+  await refresh();
+}

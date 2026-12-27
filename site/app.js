@@ -1,0 +1,54 @@
+import { load } from './dom.js';
+import { lang, setLang, t } from './i18n.js';
+import * as map from './map.js';
+import * as check from './check.js';
+import * as sample from './sample.js';
+import * as method from './method.js';
+
+const views = { kaart: map, nakijken: check, steekproef: sample, methode: method };
+const titles = { kaart: 'map', nakijken: 'check', steekproef: 'sample', methode: 'method' };
+const $ = (id) => document.getElementById(id);
+
+function fail(error) {
+  console.error(error);
+  $('status').hidden = false;
+  $('status').textContent = t('failed');
+}
+
+function translate() {
+  document.documentElement.lang = lang();
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  for (const node of document.querySelectorAll('[data-t-label]')) node.setAttribute('aria-label', t(node.dataset.tLabel));
+  $('language').textContent = t('other');
+  $('language').lang = lang() === 'nl' ? 'en' : 'nl';
+}
+
+async function route(moved) {
+  const [name, query] = location.hash.slice(1).split('?');
+  if (name === 'main') return;
+  const view = views[name] ? name : 'kaart';
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === `#${view}`) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  document.title = `${t(titles[view])} | ${t('title')}`;
+  $('status').hidden = false;
+  $('status').textContent = t('loading');
+  try {
+    await views[view].show(new URLSearchParams(query));
+    $('status').hidden = true;
+  } catch (error) { fail(error); return; }
+  for (const id of Object.keys(views)) $(id).hidden = id !== view;
+  const before = $('main').dataset.view;
+  $('main').dataset.view = view;
+  if (moved && before !== view) { scrollTo(0, 0); $('main').focus({ preventScroll: true }); }
+}
+
+translate();
+try {
+  const meta = await load('meta');
+  for (const view of Object.values(views)) view.init(meta, fail);
+  addEventListener('hashchange', () => route(true));
+  $('language').addEventListener('click', () => { setLang(lang() === 'nl' ? 'en' : 'nl'); translate(); route(false); });
+  await route(false);
+} catch (error) { fail(error); }

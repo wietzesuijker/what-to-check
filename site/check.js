@@ -1,0 +1,107 @@
+import { el, load, options } from './dom.js';
+import { date, lang, num, t } from './i18n.js';
+import { place, season } from './evidence.js';
+import { common, groupName, placeName, recordUrl, tags, title } from './names.js';
+
+const PAGE = 24;
+const $ = (id) => document.getElementById(id);
+const form = () => $('check-filters').elements;
+let meta, data, evidence, shown = PAGE;
+
+// An empty plate slot. The photo only loads from its source when the visitor asks for it.
+export function plate(photo, licence, name, id) {
+  const slot = el('div', { class: 'plate' });
+  const button = el('button', { type: 'button', onclick: () => {
+    const image = el('img', { alt: t('photoAlt', name), decoding: 'async', src: `https://observation.org/photos/${photo}.jpg` });
+    slot.replaceChildren(image);
+    slot.classList.add('filled', 'waiting');
+    image.addEventListener('load', () => slot.classList.remove('waiting'));
+    image.addEventListener('error', () => {
+      slot.classList.remove('filled', 'waiting');
+      slot.replaceChildren(el('p', { role: 'alert' }, t('photoFailed')));
+    });
+  } }, el('b', {}, t('showPhoto')), el('span', {}, t('showFrom')));
+  slot.append(button);
+  const label = licence === 'zero' ? 'CC0' : `CC ${licence.toUpperCase()}`;
+  return el('div', { class: 'mount' }, slot, el('a', { class: 'credit', href: recordUrl(id), rel: 'noopener' }, t('credit', label)));
+}
+
+function card([record, ...others]) {
+  const [id, index, square, year, day, km, off, photo, licence, stage, sources, source, seen] = record;
+  const species = data.species[index];
+  const known = data.known[index];
+  const stageName = data.stages[stage];
+  const reasons = [
+    km ? t('far', num(km)) : null,
+    off ? t('season', num(known)) : null,
+    sources ? t('elsewhere', data.sources[source][1], seen, sources - 1) : t('notElsewhere'),
+  ].filter(Boolean);
+  return el('li', { class: 'card' },
+    plate(photo, data.licences[licence], common(species), id),
+    el('div', { class: 'caption' },
+      el('h2', {}, title(species)),
+      el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta.provinces)}.`,
+        stageName && stageName !== 'unknown' ? ` ${t('stage')}: ${t('stages')[stageName] ?? stageName}.` : ''),
+      el('p', { class: 'tags' }, tags(species)),
+      el('div', { class: 'evidence' }, place(meta.squares, evidence[index][0], square, km), season(evidence[index][1], year, day)),
+      el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),
+      el('a', { href: recordUrl(id), rel: 'noopener' }, t('openRecord')),
+      others.length ? el('details', {}, el('summary', {}, t('sameSquare', num(others.length))),
+        el('ul', {}, others.map((other) => el('li', {}, el('a', { href: recordUrl(other[0]), rel: 'noopener' }, date(other[3], other[4])))))) : null));
+}
+
+function filtered() {
+  const { group, province, species, red, alone } = form();
+  const wanted = species.value.trim().toLowerCase();
+  return data.records.filter(([, index, square, , , , , , , , sources]) => {
+    const names = data.species[index];
+    return (group.value === 'all' || data.groups[index] === group.value)
+      && (province.value === 'all' || meta.squares[square][2] === Number(province.value))
+      && (!red.checked || names[2]) && (!alone.checked || !sources)
+      && (!wanted || names[0].toLowerCase().includes(wanted) || names[1]?.toLowerCase().includes(wanted));
+  });
+}
+
+// One card per species and square, so a much visited spot does not fill the list.
+function bySpot(records) {
+  const spots = new Map();
+  for (const record of records) {
+    const key = `${record[1]},${record[2]}`;
+    if (spots.has(key)) spots.get(key).push(record); else spots.set(key, [record]);
+  }
+  return [...spots.values()];
+}
+
+function draw() {
+  const records = filtered();
+  const rows = bySpot(records);
+  $('check-count').replaceChildren(el('b', {}, t('found', num(records.length), num(rows.length))), rows.length ? ` ${t('sorted')}` : ` ${t('empty')}`);
+  $('cards').replaceChildren(...rows.slice(0, shown).map(card));
+  $('more').hidden = rows.length <= shown;
+}
+
+export function init(loaded) {
+  meta = loaded;
+  $('check-filters').addEventListener('input', () => { shown = PAGE; draw(); });
+  $('check-filters').addEventListener('submit', (event) => event.preventDefault());
+  $('more').addEventListener('click', () => {
+    const first = shown;
+    shown += PAGE;
+    draw();
+    // Keyboard users continue at the first new record.
+    $('cards').children[first]?.querySelector('button')?.focus();
+  });
+}
+
+export async function show(query) {
+  [data, evidence] = await Promise.all([load('check'), load('known')]);
+  const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
+  options(form().group, ['all', ...groups].map((g) => [g, groupName(g)]));
+  options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
+  $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
+  if (query.has('species')) {
+    $('check-filters').reset();
+    form().species.value = query.get('species');
+  }
+  draw();
+}

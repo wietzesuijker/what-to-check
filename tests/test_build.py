@@ -1,0 +1,93 @@
+import json
+import re
+from pathlib import Path
+
+import pandas as pd
+
+from what_to_check import build, risk, status
+
+EXPERT, AUTOMATIC = "Approved | Expert", "Approved | Automated"
+
+
+def example(data: Path) -> None:
+    """Two species: one known near Utrecht only, with automatic records there and far away."""
+    rows = [(i, "Aglais io", 5.10, 52.05, 180, EXPERT) for i in range(1, 61)]
+    rows += [
+        (61, "Aglais io", 5.10, 52.05, 180, AUTOMATIC),
+        (62, "Aglais io", 6.50, 53.20, 180, AUTOMATIC),  # far
+        (63, "Aglais io", 6.50, 53.20, 20, AUTOMATIC),  # far and out of season
+        (64, "Aglais io", 6.50, 53.20, 180, AUTOMATIC),  # far, but without a photo
+        (65, "Vanessa atalanta", 5.15, 52.05, 180, AUTOMATIC),  # never approved by an expert
+    ]
+    obs = data / "obs"
+    obs.mkdir(parents=True)
+    frame = pd.DataFrame(rows, columns=["id", "name", "lon", "lat", "day_start", "status"])
+    frame = frame.assign(
+        day_end=frame.day_start, year=2024, month=6, family="Nymphalidae", vernacular=None
+    ).assign(province=["Utrecht"] * 61 + ["Groningen"] * 3 + [None], life_stage=None)
+    frame["observer"] = "Private Person"
+    frame.to_parquet(obs / "occurrence.parquet")
+    with_photo = [61, 62, 63]
+    pd.DataFrame({"id": with_photo, "photos": 1, "open_photo": False}).to_parquet(
+        obs / "media.parquet"
+    )
+    taxa = pd.DataFrame({"name": ["Aglais io", "Inachis io", "Vanessa atalanta"]})
+    taxa["species"] = ["Aglais io", "Aglais io", "Vanessa atalanta"]
+    taxa = taxa.assign(group="butterflies", exotic=False, invasive=False)
+    taxa["red_list"] = ["VU", "VU", None]
+    taxa["dutch"] = ["Dagpauwoog", "Dagpauwoog", None]
+    taxa.to_parquet(data / "taxa.parquet")
+    db = status.connect(obs, data / "taxa.parquet")
+    status.write_cells(db, data / "cells.parquet", 2022)
+    risk.write_candidates(db, data / "cells.parquet", data / "candidates.parquet")
+    pd.DataFrame({"id": with_photo, "photo": [7, 8, 9], "licence": "by-nc"}).to_parquet(
+        data / "photos.parquet"
+    )
+    pd.DataFrame({"id": [62, 61], "group": "butterflies", "species": "Aglais io"}).assign(
+        dutch="Dagpauwoog"
+    ).to_parquet(data / "audit.parquet")
+    # An older name for the first species, one square east of the far records.
+    pd.DataFrame(
+        {"species": ["Inachis io"], "dataset": ["m"], "x": [131], "y": [1064], "last_year": [1999]}
+    ).to_parquet(data / "elsewhere.parquet")
+    pd.DataFrame({"dataset": ["m"], "title": ["Museum"]}).to_parquet(data / "datasets.parquet")
+
+
+def test_site_data_from_a_small_archive(tmp_path):
+    example(tmp_path / "data")
+    out = tmp_path / "site"
+    build.main(tmp_path / "data", out, "2026-12-22")
+    read = {str(p.relative_to(out)): json.loads(p.read_text()) for p in out.rglob("*.json")}
+
+    meta = read["meta.json"]
+    assert meta["totals"] == {"records": 65, "auto": 5, "photos": 3, "auto_photos": 3}
+    # Species never approved anywhere count as resting on automatic approval, and as far.
+    assert meta["groups"]["butterflies"] == {
+        "cells": 3, "lone": 2, "far": 2, "elsewhere": 1, "red": 1,
+    }  # fmt: skip
+    group = read["g/butterflies.json"]
+    square = {tuple(s[:2]): i for i, s in enumerate(meta["squares"])}
+    assert group["lone"] == [[0, square[130, 1064], 2, 1, 3], [1, square[103, 1041], 0, 1, 1]]
+    assert meta["squares"][square[103, 1041]][2] == -1
+
+    check = read["check.json"]
+    assert [r[0] for r in check["records"]] == [62, 63]
+    assert [r[6] for r in check["records"]] == [0, 1]
+    assert check["records"][0][10:] == [1, 0, 1999] and check["sources"] == [["m", "Museum"]]
+    ((steps, periods),) = read["known.json"]
+    assert steps == [square[102, 1041]]
+    assert periods[17] == 60 and sum(periods) == 60 and len(periods) == build.PERIODS
+
+    assert [row[0] for row in read["audit/butterflies.json"]] == [62, 61]
+    assert "Private Person" not in "".join(p.read_text() for p in out.rglob("*.json"))
+
+
+def test_page_texts_exist_in_both_languages():
+    site = Path(__file__).parents[1] / "site"
+    texts = (site / "i18n.js").read_text()
+    dutch, english = texts.split("const en = {")
+    keys = [set(re.findall(r"(?:^  |, )(\w+): ", part, re.M)) for part in (dutch, english)]
+    used = set(re.findall(r"data-t(?:-label)?=\"(\w+)\"", (site / "index.html").read_text()))
+    for script in site.glob("*.js"):
+        used |= set(re.findall(r"\bt\('(\w+)'", script.read_text()))
+    assert not used - keys[0] and not used - keys[1]
