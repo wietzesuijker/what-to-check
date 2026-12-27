@@ -27,6 +27,8 @@ OTHERS = 2000
 MIN_CORRECTED, MIN_SPECIES, MIN_LISTED = 50, 20, 5
 # How many of the most remote records to look at in the test of the order.
 FIRST = (1000, 5000, 20000)
+# A find is isolated without records of the species from 2 up to this many squares away.
+RING = 5
 RULES = ("listed", "far_2", "far_4", "far_6", "off_season", "alone")
 
 
@@ -156,16 +158,22 @@ def order_test(db: duckdb.DuckDBPyConnection) -> dict:
 
 
 def company(db: duckdb.DuckDBPyConnection, table: pd.DataFrame) -> dict:
-    """Among records far from expert approval: was the species also seen nearby on another visit?"""
-    remote = table[table.far_2 & np.isfinite(table.km)]
-    db.register("remote", remote[["id", "species", "x", "y", "visit"]])
-    beside = db.sql("""
-        SELECT DISTINCT r.id FROM remote r JOIN past p ON p.species = r.species
-          AND p.x BETWEEN r.x - 1 AND r.x + 1 AND p.y BETWEEN r.y - 1 AND r.y + 1
-          AND p.visit <> r.visit
+    """Among isolated finds: was the species also seen in or beside the square on another visit?
+
+    Isolated means no record in the squares 2 to ``RING`` away, whatever became of it. Distance to
+    records approved or renamed since would drop finds whose neighbours were renamed with them.
+    """
+    db.register("scored", table[["id", "species", "x", "y"]])
+    near = db.sql(f"""
+        WITH seen AS (SELECT species, x, y, count(DISTINCT visit) AS visits FROM past GROUP BY ALL),
+        around AS (
+          SELECT r.id, s.visits, greatest(abs(s.x - r.x), abs(s.y - r.y)) AS away
+          FROM scored r JOIN seen s ON s.species = r.species
+            AND s.x BETWEEN r.x - {RING} AND r.x + {RING}
+            AND s.y BETWEEN r.y - {RING} AND r.y + {RING})
+        SELECT id, sum(visits) > 1 AS beside FROM around GROUP BY id HAVING max(away) <= 1
     """).df()
-    remote = remote.assign(beside=remote.id.isin(beside.id))
-    return summarise(remote, ("beside",))
+    return summarise(table.merge(near, on="id"), ("beside",))
 
 
 def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:

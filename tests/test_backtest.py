@@ -31,18 +31,21 @@ def test_the_order_starts_far_away_and_leaves_out_only_records(monkeypatch):
     assert backtest.farthest_first(table, 100, 10) == [[1, 1, 0.1], [2, 1, 0.2]]
 
 
-def test_company_needs_another_visit_in_or_beside_the_square():
+def test_company_counts_other_visits_beside_isolated_finds_whatever_became_of_them():
     rows = [
         (1, "a", 0, 0, 1, True),  # Its only neighbour is from the same visit.
-        (2, "a", 1, 0, 1, False),
-        (3, "a", 5, 5, 2, False),  # Seen beside it on another visit.
-        (4, "a", 6, 6, 3, False),
-        (5, "a", 8, 8, 4, True),  # Two squares away is not beside it.
-        (6, "b", 8, 8, 5, False),
+        (2, "a", 0, 0, 1, False),
+        (3, "a", 20, 20, 2, True),  # Renamed together with its neighbour, still company.
+        (4, "a", 21, 21, 3, True),
+        (5, "a", 40, 40, 4, False),
+        (6, "a", 40, 41, 5, False),
+        (7, "a", 60, 60, 6, True),  # Not isolated: a record three squares away.
+        (8, "a", 63, 60, 7, False),
+        (9, "b", 0, 1, 8, False),
     ]
     past = pd.DataFrame(rows, columns=["id", "species", "x", "y", "visit", "corrected"])
     db = duckdb.connect()
     db.register("past", past)
-    table = past.assign(far_2=True, km=9.0)
-    case, other = backtest.company(db, table)["rules"]["beside"][:2]
-    assert (case, other) == (0, round(2 / 3, 4))
+    result = backtest.company(db, past)
+    assert result["corrected"] == 3
+    assert result["rules"]["beside"][:2] == [round(2 / 3, 4)] * 2
