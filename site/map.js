@@ -95,7 +95,8 @@ function draw() {
   mark();
 }
 
-const inView = ([x, y], columns = 9) => !near || (Math.abs(x - near[0]) <= columns && Math.abs(y - near[1]) <= 5);
+// The squares that show whole. The view is 19.1 columns by 11.7 rows.
+const inView = ([x, y], columns = 9) => !near || (Math.abs(x - near[0]) <= columns && Math.abs(y - near[1]) <= 5.3);
 
 // Close up, the largest places in view that leave room for each other and for the chosen square.
 function labels() {
@@ -108,7 +109,7 @@ function labels() {
       const [from, to] = span(one), [start, end] = span(other), rows = Math.abs(one[2] - other[2]);
       return rows === 0 ? from < end && start < to : rows === 1 && Boolean(one[0] && other[0]) && Math.abs(one[1] - other[1]) < 3;
     };
-    if (values.has(picked)) {
+    if (values.has(picked) && inView(meta.squares[picked])) {
       const [x, y] = meta.squares[picked];
       shown.push(meta.places.find((place) => place[1] === x && place[2] === y) ?? ['', x, y]);
     }
@@ -335,9 +336,6 @@ async function refresh(latin) {
     species = index < 0 ? null : index;
     asked = index < 0 ? undefined : latin;
     expert = approved && undelta(approved);
-  } catch (error) {
-    if (mine !== latest) return;
-    throw error;
   } finally { if (mine === latest) $('map').classList.remove('waiting'); }
   draw(); panel();
 }
@@ -411,7 +409,8 @@ export function init(loaded, report) {
     if (name === 'find') return value === sought ? undefined : seek(value);
     if (name === 'group') { picked = null; return choose(value); }
     remember('kaart', address(form().group.value, asked));
-    refresh(asked).catch(fail);
+    const done = refresh(asked), mine = latest;
+    done.catch((error) => { if (mine === latest) fail(error); });
   });
   $('map-filters').addEventListener('submit', (event) => event.preventDefault());
   // While its suggestions are open, Safari sends no change event on Enter, only a late one when the field is left.
