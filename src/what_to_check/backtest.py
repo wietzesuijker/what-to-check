@@ -220,6 +220,9 @@ def main(data: Path) -> None:
     # The order was chosen on the renames above, so it is judged on those of the year before.
     write_past(db, data, "snapshot2022", "snapshot2023", "changes2022to2023")
     result["order_before"] = order_test(db)
+    # The latest renames, closest to approval today. They overlap with the first set.
+    write_past(db, data, "snapshot2025", changes="changes2025")
+    result["recent"] = summarise(score(db, data), ("listed",)) | {"order": order_test(db)}
     result["groups"] = {}
     for name, part in table.groupby("group"):
         cases = part[part.corrected]

@@ -190,13 +190,15 @@ function fill(box) {
   box.replaceChildren(...parts, ...firstOf(60, rows, speciesItem, { class: 'list' }));
 }
 
+const reveal = () => $('square').firstElementChild.scrollIntoView({ block: 'nearest' });
+
 function table() {
   const show = isShare() ? pct : num;
   const rows = [...values].filter(([, v]) => v.n).sort((a, b) => b[1].value - a[1].value).slice(0, 50);
   $('map-table').lastElementChild.replaceChildren(el('table', {},
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, t('place')), el('th', { scope: 'col' }, t('value')))),
     el('tbody', {}, rows.map(([square, v]) => el('tr', {},
-      el('td', {}, el('button', { type: 'button', class: 'link', onclick: () => { pick(square); $('square').scrollIntoView({ block: 'nearest' }); } },
+      el('td', {}, el('button', { type: 'button', class: 'link', onclick: () => { pick(square); reveal(); } },
         `${placeName(meta.squares[square], meta.provinces)} (${(meta.squares[square][1] / 20).toFixed(2)}, ${(meta.squares[square][0] / 20).toFixed(2)})`)),
       el('td', {}, show(v.value)))))));
 }
@@ -261,7 +263,7 @@ export function init(loaded, fail) {
   $('map').setAttribute('viewBox', frame.viewBox);
   $('map').addEventListener('pointermove', hover);
   $('map').addEventListener('pointerleave', () => { $('map-tip').hidden = true; });
-  $('map').addEventListener('click', (event) => { const square = under(event); if (square !== undefined) pick(square); });
+  $('map').addEventListener('click', (event) => { const square = under(event); if (square !== undefined) { pick(square); reveal(); } });
   $('map').addEventListener('keydown', keys);
   $('map-filters').addEventListener('change', (event) => {
     if (event.target.name === 'group') { picked = null; choose(event.target.value); } else refresh().catch(fail);
@@ -273,7 +275,7 @@ export async function show(query) {
   options(form().group, ['all', ...names].map((g) => [g, groupName(g)]));
   options(form().measure, [['count', t('count')], ['share', t('share')]]);
   const sum = (key) => Object.values(meta.groups).reduce((n, g) => n + g[key], 0);
-  $('map-lead').textContent = t('mapLead', num(sum('lone')), num(sum('cells')), pct(sum('lone') / sum('cells')));
+  $('map-lead').replaceChildren(t('mapLead', num(sum('lone')), pct(sum('lone') / sum('cells'))), el('a', { href: '#nakijken' }, t('openList')), '.');
   const group = query.get('group');
   form().group.value = meta.groups[group] ? group : 'all';
   await refresh(query.get('species') ?? '');

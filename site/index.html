@@ -60,13 +60,14 @@
     </div>
     <form class="filters" id="check-filters">
       <label><span data-t="list"></span><select name="list"></select></label>
-      <label><span data-t="order"></span><select name="order"></select></label>
       <label><span data-t="group"></span><select name="group"></select></label>
-      <label><span data-t="province"></span><select name="province"></select></label>
-      <label><span data-t="search"></span><input type="search" name="species" list="species-names" autocomplete="off"></label>
+      <button type="button" class="link" id="more-filters" aria-expanded="false" data-t="moreFilters"></button>
+      <label class="extra"><span data-t="order"></span><select name="order"></select></label>
+      <label class="extra"><span data-t="province"></span><select name="province"></select></label>
+      <label class="extra"><span data-t="search"></span><input type="search" name="species" list="species-names" autocomplete="off"></label>
       <datalist id="species-names"></datalist>
-      <label class="tick"><input type="checkbox" name="red"><span data-t="onlyRed"></span></label>
-      <label class="tick"><input type="checkbox" name="alone"><span data-t="onlyAlone"></span></label>
+      <label class="tick extra"><input type="checkbox" name="red"><span data-t="onlyRed"></span></label>
+      <label class="tick extra"><input type="checkbox" name="alone"><span data-t="onlyAlone"></span></label>
     </form>
     <p id="check-count" role="status"></p>
     <ul class="key-line"><li><span class="key ink"></span><span data-t="approved"></span></li><li><span class="key ring"></span><span data-t="thisRecord"></span></li></ul>
@@ -88,7 +89,7 @@
   <section id="view-methode" class="prose" hidden></section>
 </main>
 <footer>
-  <p><span data-t="footer"></span> <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>. <a href="https://github.com/wietzesuijker/what-to-check/issues" rel="noopener" data-t="contact"></a>.</p>
+  <p><span id="archive"></span> <span data-t="footer"></span> <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener">CC BY-NC 4.0</a>. <a href="https://github.com/wietzesuijker/what-to-check/issues" rel="noopener" data-t="contact"></a>.</p>
 </footer>
 </body>
 </html>

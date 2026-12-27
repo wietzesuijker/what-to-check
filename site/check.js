@@ -19,7 +19,7 @@ export function plate(photo, licence, name, id, seen = () => {}) {
     const image = el('img', { alt: t('photoAlt', name) });
     image.addEventListener('load', () => {
       // The slot takes the shape of the photo, so the mounts hold its corners.
-      slot.style.setProperty('--r', image.naturalWidth / image.naturalHeight);
+      stage.style.setProperty('--r', image.naturalWidth / image.naturalHeight);
       slot.classList.add('filled');
       slot.replaceChildren(image);
       seen();
@@ -41,7 +41,7 @@ function card([record, ...others], clears) {
   const known = data.known[index];
   const stageName = data.stages[stage];
   const reasons = [
-    flags & GAP ? t('gap') : null,
+    flags & GAP && !km ? t('gap') : null,
     km ? t('far', num(km)) : null,
     flags & OFF_SEASON ? t('season', num(known)) : null,
     sources ? [t('elsewhere'), el('a', { href: `https://www.gbif.org/dataset/${data.sources[source][0]}`, rel: 'noopener' }, data.sources[source][1]), t('elsewhereMore', seen, sources - 1)] : t('notElsewhere'),
@@ -106,9 +106,16 @@ function draw() {
   $('more').hidden = rows.length <= shown;
 }
 
+// On a phone most filters fold away, so the first record is in sight.
+function allFilters(open) {
+  $('check-filters').classList.toggle('all', open);
+  $('more-filters').setAttribute('aria-expanded', String(open));
+}
+
 export function init(loaded) {
   meta = loaded;
   $('check-filters').addEventListener('input', () => { shown = PAGE; draw(); });
+  $('more-filters').addEventListener('click', () => allFilters(!$('check-filters').classList.contains('all')));
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
   $('more').addEventListener('click', () => {
     const first = shown;
@@ -129,6 +136,7 @@ export async function show(query) {
   $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
   if (query.has('species')) {
     $('check-filters').reset();
+    allFilters(true);
     form().species.value = query.get('species');
     form().list.value = query.get('list') ?? 'unusual';
   }

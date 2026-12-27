@@ -1,5 +1,5 @@
 import { load } from './dom.js';
-import { lang, setLang, t } from './i18n.js';
+import { isoDate, lang, setLang, t } from './i18n.js';
 import * as map from './map.js';
 import * as check from './check.js';
 import * as sample from './sample.js';
@@ -15,10 +15,12 @@ function fail(error) {
   $('status').textContent = t('failed');
 }
 
+let meta;
 function translate() {
   document.documentElement.lang = lang();
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll('[data-t-label]')) node.setAttribute('aria-label', t(node.dataset.tLabel));
+  if (meta) $('archive').textContent = t('archive', isoDate(meta.archive));
   $('language').textContent = t('other');
   $('language').lang = lang() === 'nl' ? 'en' : 'nl';
 }
@@ -46,7 +48,8 @@ async function route(moved) {
 translate();
 $('skip').addEventListener('click', (event) => { event.preventDefault(); $('main').focus(); });
 try {
-  const meta = await load('meta');
+  meta = await load('meta');
+  translate();
   for (const view of Object.values(views)) view.init(meta, fail);
   addEventListener('hashchange', () => route(true));
   $('language').addEventListener('click', () => { setLang(lang() === 'nl' ? 'en' : 'nl'); translate(); route(false); });
