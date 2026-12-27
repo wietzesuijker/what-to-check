@@ -48,6 +48,9 @@ footer p { border-top: 1px solid var(--line); padding-top: 1.5rem; }
 .opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 3vw, 3rem); align-items: start; margin-bottom: 3.5rem; }
 .opening .caption h2 { margin-top: 1rem; }
 .opening .evidence { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.to-know { display: none; }
+.know h2 { scroll-margin-top: 1rem; }
+.know h2:focus { outline: none; }
 .know { grid-column: 1 / -1; display: grid; gap: .5rem; }
 .know ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .know li { color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
@@ -65,7 +68,7 @@ button.link:focus-visible { outline: 3px solid var(--action); outline-offset: 2p
 .filters label { display: grid; grid-template-columns: minmax(0, 1fr); max-width: min(17rem, 100%); gap: .15rem; font-size: 1rem; color: var(--soft); }
 .filters select, .filters input[type=search] { font-size: 1.125rem; color: var(--ink); min-width: min(12rem, 100%); }
 /* Safari ignores the height of its own dropdowns, so the arrow is drawn here. */
-.filters select { width: 100%; text-overflow: ellipsis; appearance: none; padding-right: 2.2rem; background: linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 1.2rem center / .4rem .4rem no-repeat, linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right .8rem center / .4rem .4rem no-repeat, var(--page); }
+.filters select { width: 100%; text-overflow: ellipsis; appearance: none; padding-right: 2.2rem; background: conic-gradient(from -45deg at 50% 100%, var(--ink) 90deg, transparent 0) right .8rem center / .8rem .4rem no-repeat, var(--page); }
 .filters .tick { max-width: 100%; display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--ink); }
 .tick input { width: 1.2rem; height: 1.2rem; margin: 0; }
 
@@ -209,7 +212,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
   #map .north { transform: translate(-60px, -26px); }
   .opening, .map-layout, .judge { grid-template-columns: minmax(0, 1fr); }
   .filters label:not(.tick) { flex: 1 1 100%; max-width: none; }
-  #more-filters { display: block; }
+  #more-filters, .to-know { display: block; }
   #check-filters:not(.all) .extra { display: none; }
   .filters input[type=search] { width: 100%; }
   #language { margin-left: auto; }
@@ -229,4 +232,17 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 #map.near #cursor { stroke-width: .7; }
 #map.near #cursor-edge { stroke-width: 1.9; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-@media (forced-colors: active) { #map path, .key, .bar span { forced-color-adjust: none; } }
+@media (forced-colors: active) {
+  #map path, .key, .bar span { forced-color-adjust: none; }
+  .top nav a:not([aria-current]) { border-color: Canvas; }
+  .plate { border: 1px solid; }
+  .plate::after { display: none; }
+  .filters select { appearance: auto; background: Field; }
+}
+@media print {
+  .top nav, #language, .contents { display: none; }
+  .prose { display: block; }
+  .bar span, .key, #map path { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  h1, h2, h3 { break-after: avoid; }
+  tr, .card { break-inside: avoid; }
+}
