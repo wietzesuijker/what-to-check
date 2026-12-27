@@ -26,7 +26,7 @@ OTHERS = 2000
 # Groups with fewer corrected records, species or listed corrections are only part of the total.
 MIN_CORRECTED, MIN_SPECIES, MIN_LISTED = 50, 20, 5
 # How many of the most remote records to look at in the test of the order.
-FIRST = (1000, 5000, 20000)
+FIRST = (1000, 2500, 5000, 20000)
 # A find is isolated without records of the species from 2 up to this many squares away.
 RING = 5
 RULES = ("listed", "far_2", "far_4", "far_6", "off_season", "alone")
@@ -76,23 +76,29 @@ def interval(table: pd.DataFrame, flag: str, draws: int = 2000, seed: int = 1) -
     return np.quantile(per["sum"].to_numpy()[pick].sum(1) / base[pick].sum(1), [0.025, 0.975])
 
 
-def write_past(db: duckdb.DuckDBPyConnection, data: Path) -> None:
+def write_past(
+    db: duckdb.DuckDBPyConnection,
+    data: Path,
+    old: str = "snapshot2023",
+    new: str = "obs/occurrence",
+    changes: str = "changes",
+) -> None:
     """Tables with the snapshot's records under their old species, and the evidence they gave."""
     db.execute(f"""
-        CREATE TEMP TABLE past AS
+        CREATE OR REPLACE TEMP TABLE past AS
         SELECT s.id, p.was AS species, p.corrected, p.change, s.photo, r.x, r.y,
           r.day_start AS day, r.expert, r.year::INT * 1000 + r.day_start AS visit
-        FROM '{data}/snapshot2023.parquet' s JOIN '{data}/obs/occurrence.parquet' o USING (id)
-        JOIN '{data}/changes.parquet' p ON p.old = s.name AND p.new = o.name
+        FROM '{data}/{old}.parquet' s JOIN '{data}/{new}.parquet' o USING (id)
+        JOIN '{data}/{changes}.parquet' p ON p.old = s.name AND p.new = o.name
         JOIN records r USING (id) WHERE r.day_start = r.day_end
     """)
     db.execute("""
-        CREATE TEMP TABLE known AS
+        CREATE OR REPLACE TEMP TABLE known AS
         SELECT DISTINCT species, x, y, visit FROM past WHERE expert OR corrected
     """)
     db.execute("""
-        CREATE TEMP TABLE spots AS SELECT species, x, y, count(*) AS visits, min(visit) AS first
-        FROM known GROUP BY ALL
+        CREATE OR REPLACE TEMP TABLE spots AS
+        SELECT species, x, y, count(*) AS visits, min(visit) AS first FROM known GROUP BY ALL
     """)
 
 
@@ -130,20 +136,26 @@ def score(db: duckdb.DuckDBPyConnection, data: Path) -> pd.DataFrame:
     return table
 
 
-def farthest_first(table: pd.DataFrame, everything: int, corrected: int) -> list[list]:
-    """Corrected records among the first ones by distance, and among as many random ones."""
+def found_first(table: pd.DataFrame, everything: int, corrected: int) -> list[list]:
+    """Corrected records among the first ones, in the order of the list, by distance and at random.
+
+    The list weighs the distance by the number of known records of the species, as in ``build``.
+    """
     # The only record of a species has no distance. The list has no such records either.
-    order = table[np.isfinite(table.km)].sort_values(["km", "id"], ascending=[False, True])
-    found = order.corrected.cumsum().to_numpy()
+    table = table[np.isfinite(table.km)].assign(weighed=lambda t: t.km * np.log1p(t.known))
+    listed, plain = (
+        table.sort_values([by, "id"], ascending=[False, True]).corrected.cumsum().to_numpy()
+        for by in ("weighed", "km")
+    )
     return [
-        [n, int(found[n - 1]), round(n * corrected / everything, 1)]
+        [n, int(listed[n - 1]), int(plain[n - 1]), round(n * corrected / everything, 1)]
         for n in FIRST
-        if n <= len(found)
+        if n <= len(table)
     ]
 
 
 def order_test(db: duckdb.DuckDBPyConnection) -> dict:
-    """Would the most remote photo records of the snapshot have been the ones renamed later?"""
+    """Would the first photo records of the snapshot have been the ones renamed later?"""
     wanted = "photo AND (corrected OR change = 'same')"
     # A second visit in the same square means the distance is 0, so those cannot come first.
     rows = db.sql(f"""
@@ -152,8 +164,10 @@ def order_test(db: duckdb.DuckDBPyConnection) -> dict:
     """).df()
     counts = f"SELECT count(*), count(*) FILTER (corrected) FROM past WHERE {wanted}"
     everything, corrected = db.sql(counts).fetchall()[0]
-    table = distances(rows, db.sql("SELECT * FROM spots").df())
-    first = farthest_first(table, everything, corrected)
+    spots = db.sql("SELECT * FROM spots").df()
+    table = distances(rows, spots)
+    table["known"] = table.species.map(spots.groupby("species").visits.sum())
+    first = found_first(table, everything, corrected)
     return {"records": everything, "corrected": corrected, "first": first}
 
 
@@ -203,6 +217,9 @@ def main(data: Path) -> None:
     result["photo"] = summarise(table[table.photo], RULES)
     result["order"] = order_test(db)
     result["company"] = company(db, table)
+    # The order was chosen on the renames above, so it is judged on those of the year before.
+    write_past(db, data, "snapshot2022", "snapshot2023", "changes2022to2023")
+    result["order_before"] = order_test(db)
     result["groups"] = {}
     for name, part in table.groupby("group"):
         cases = part[part.corrected]
