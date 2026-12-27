@@ -130,10 +130,11 @@ export function init(loaded) {
   $('check-filters').addEventListener('input', (event) => {
     clearTimeout(typing);
     shown = PAGE;
-    // A redraw fetches photos, so typing a name waits for a pause.
-    typing = setTimeout(draw, event.target.name === 'species' ? 300 : 0);
-    keep();
+    // A redraw fetches photos and Safari limits address changes, so typing a name waits for a pause.
+    typing = setTimeout(() => { draw(); keep(); }, event.target.name === 'species' ? 300 : 0);
   });
+  // Leaving the field at once still keeps the name.
+  $('check-filters').addEventListener('change', keep);
   $('more-filters').addEventListener('click', () => allFilters(!$('check-filters').classList.contains('all')));
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
   $('more').addEventListener('click', () => {
