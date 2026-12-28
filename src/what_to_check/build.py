@@ -61,7 +61,7 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     totals_all: dict[int, list[int]] = {}
     for (group,) in db.sql('SELECT DISTINCT "group" FROM cells ORDER BY 1').fetchall():
         mine = db.execute(
-            """SELECT c.*, s.square, coalesce(f.far, false) AS far,
+            """SELECT c.* REPLACE (s.province AS province), s.square, coalesce(f.far, false) AS far,
               e.species IS NOT NULL AS elsewhere, coalesce(n.id, 0) AS newest
             FROM cells c JOIN squares s USING (x, y) LEFT JOIN far f USING (species, x, y)
             LEFT JOIN newest n USING (species, x, y)
@@ -352,7 +352,6 @@ def main(data: Path, out: Path, archive: str) -> None:
             "training": json.loads((data / "training.json").read_text()),
             "caution": json.loads((data / "caution.json").read_text()),
             "revisit": json.loads((data / "revisit.json").read_text()),
-            "difficulty": json.loads((data / "difficulty.json").read_text()),
             "photo_test": json.loads((data / "photo_test.json").read_text()),
             "spread": new_squares(db, int(archive[:4]) - 1),
             "provinces": provinces,
