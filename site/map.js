@@ -253,9 +253,9 @@ function overview() {
 
 // What a first photo did in the last full year, for whoever looks for places without one.
 function photoNote() {
-  const [year, { photo, plain, listed, groups }] = Object.entries(meta.revisit).at(-1);
+  const [year, { photo, plain, listed, groups }] = Object.entries(meta.revisit).at(-1), [, all, auto] = meta.years.find((row) => row[0] === Number(year));
   $('photo-note').hidden = !ticked('nophoto') || species !== null;
-  $('photo-note').replaceChildren(t('photoNote', year, pct(photo[1]), pct(plain[1])), ' ',
+  $('photo-note').replaceChildren(t('photoNote', year, pct(photo[1]), pct(plain[1]), pct((all - auto) / all)), ' ',
     group === 'all' ? t('photoListed', pct(listed[1])) : groups[group] ? t('photoGroup', groupName(group), pct(groups[group][1])) : t('photoFew', groupName(group)),
     ' ', el('a', { href: '#methode?foto' }, t('photoHow')), '. ', t('photoCare'));
 }
