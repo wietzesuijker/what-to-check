@@ -254,7 +254,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
   #map .north { transform: translate(-60px, -26px); }
   .map-layout, .judge { grid-template-columns: minmax(0, 1fr); }
   .filters label:not(.tick) { flex: 1 1 100%; max-width: none; }
-  #check-filters > label:not(.extra) { flex: 1 1 9rem; }
+  #check-filters > label:has([name=province]) { flex: 1 1 7.5rem; }
   .filters input[type=search] { width: 100%; }
   .groups, .tiles { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -1rem; padding: .3rem 1rem .6rem; scroll-padding-inline: 1rem; }
   .board { grid-template-columns: minmax(0, 1fr); gap: 1rem; }

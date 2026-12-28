@@ -32,14 +32,15 @@ const nl = {
   needsVisit: (year) => `Alleen zonder foto, de laatste uit ${year}. Een nieuw bezoek met foto kan helpen.`, isFar: 'Ook in de acht vakken eromheen keurde geen kenner de soort goed.',
   openCheck: 'Bekijk in de lijst', hasElsewhere: 'Ook in een andere bron in of naast dit vak.',
   andMore: (n) => `Toon nog ${n} soorten`, openNewest: 'Open de nieuwste met foto',
-  looking: (n, size, all) => `${n} van ${size} bekeken. De hele lijst telt ${all} vondsten.`, looked: 'Bekeken', opened: 'Geopend', nextBatch: (n) => `Volgende ${n}`, previousBatch: 'Vorige 12',
+  looking: (n, size, all, whole) => (all === whole ? 'De hele lijst is bekeken. Kies een andere groep, provincie of lijst om verder te gaan.' : `${size > 1 && size < whole ? `${n} van deze ${size} bekeken, ${num(all)} van alle ${num(whole)}` : `${num(all)} van ${num(whole)} bekeken`}.`), looked: 'Bekeken', opened: 'Geopend', nextBatch: (n) => `Volgende ${n}`, previousBatch: 'Vorige 12',
   farShort: (km) => `${km}\u00a0km van de dichtstbijzijnde goedkeuring door een kenner`, seasonShort: 'Ongewone tijd van het jaar', gapShort: 'Hier nog niet door een kenner goedgekeurd',
   checkTitle: 'Welke waarnemingen verdienen een tweede blik?',
   checkLead: 'Deze waarnemingen met foto zijn automatisch goedgekeurd. Kenners keurden de soort op die plek of in die tijd van het jaar nog niet goed. Klopt de naam? Het kan juist een mooie vondst zijn.',
   takeList: 'Download deze lijst (CSV)', listFile: 'nakijken',
   listColumns: ['waarneming', 'soort', 'Nederlandse naam', 'groep', 'datum', 'plaats', 'reden', 'km tot goedkeuring door kenner', 'Rode Lijst', 'andere bronnen in de buurt'],
   heldBack: (n) => `Voor een proef zijn door loting ${n} vondsten uit de hele lijst weggelaten. Rode Lijst en invasieve soorten deden niet mee aan de loting.`, heldBackWhy: 'Lees waarom bij Methode',
-  list: 'Toon', listUnusual: 'Opvallende waarnemingen', listGap: 'Rode Lijst, nog niet door een kenner goedgekeurd',
+  list: 'Toon', listUnusual: 'Opvallende waarnemingen', listGap: 'Rode Lijst, nog geen kenner',
+  works: (n) => `Waarnemingen die later een andere naam kregen, voldeden ${n} keer zo vaak aan deze regels als andere van dezelfde soort. Toch mist de lijst de meeste bekende verwisselingen.`, worksHow: 'Zo is dat gemeten',
   checkHow: 'Validators kunnen op Waarneming.nl de waarneming goedkeuren of de soort aanpassen. Ken je een groep goed, maar ben je geen validator? Help dan met de ', checkSample: 'steekproef',
   gapLead: 'Bij deze soorten van de Rode Lijst keurde nog geen kenner een waarneming in dit kaartvak goed. Er is wel een foto. Eén foto die een kenner goedkeurt is genoeg om de combinatie van deze lijst te halen. De plaats is niet preciezer dan in het openbare archief.',
   gap: 'In dit vak keurde nog geen kenner deze soort van de Rode Lijst goed.', sortedGap: 'Elke twaalf foto’s tonen zo mogelijk twaalf verschillende soorten, de meest bedreigde eerst.', notWrong: 'Dat een waarneming hier staat, betekent niet dat ze fout is.',
@@ -120,14 +121,15 @@ const en = {
   needsVisit: (year) => `Without a photo, the latest from ${year}. A new visit with a photo can help.`, isFar: 'No expert approved the species in the eight squares around it either.',
   openCheck: 'See in the list', hasElsewhere: 'Also in another source in or next to this square.',
   andMore: (n) => `Show ${n} more species`, openNewest: 'Open the newest with photo',
-  looking: (n, size, all) => `${n} of ${size} viewed. The whole list has ${all} finds.`, looked: 'Viewed', opened: 'Opened', nextBatch: (n) => `Next ${n}`, previousBatch: 'Previous 12',
+  looking: (n, size, all, whole) => (all === whole ? 'The whole list has been viewed. Choose another group, province or list to go on.' : `${size > 1 && size < whole ? `${n} of these ${size} viewed, ${num(all)} of all ${num(whole)}` : `${num(all)} of ${num(whole)} viewed`}.`), looked: 'Viewed', opened: 'Opened', nextBatch: (n) => `Next ${n}`, previousBatch: 'Previous 12',
   farShort: (km) => `${km}\u00a0km from the nearest expert approval`, seasonShort: 'Unusual time of year', gapShort: 'Not yet approved here by an expert',
   checkTitle: 'Which records deserve a second look?',
   checkLead: 'These records with a photo were approved automatically. Experts have not yet approved the species in that place or at that time of year. Is the name right? It may well be a good find.',
   takeList: 'Download this list (CSV)', listFile: 'to-check',
   listColumns: ['record', 'species', 'Dutch name', 'group', 'date', 'place', 'reason', 'km to nearest expert approval', 'Red List', 'other sources nearby'],
   heldBack: (n) => `For a trial, a random draw left ${n} finds out of the whole list. Red List and invasive species took no part in the draw.`, heldBackWhy: 'Read why under Method',
-  list: 'Show', listUnusual: 'Unusual records', listGap: 'Red List, not yet approved by an expert',
+  list: 'Show', listUnusual: 'Unusual records', listGap: 'Red List, no expert yet',
+  works: (n) => `Records that were later given another name had met these rules ${n} times as often as others of the same species. Still, the list misses most known mix-ups.`, worksHow: 'How this was measured',
   checkHow: 'On Waarneming.nl, validators can approve the record or change the species. Know a group well, but not a validator? Help with the ', checkSample: 'sample',
   gapLead: 'For these Red List species no expert has approved a record in this map square yet. There is a photo. One photo approved by an expert is enough to take the combination off this list. The location is no more precise than in the public archive.',
   gap: 'No expert has approved this Red List species in this square yet.', sortedGap: 'Every twelve photos show twelve different species where possible, the most threatened first.', notWrong: 'Being listed here does not mean that a record is wrong.',
@@ -177,11 +179,14 @@ const en = {
 let language = 'nl';
 // A link with ?lang=en opens in English.
 try { language = (new URLSearchParams(location.search).get('lang') ?? localStorage.getItem('language')) === 'en' ? 'en' : 'nl'; } catch { /* storage can be blocked */ }
+// A copied link opens in the language on screen. Back can bring an address from before a change of language.
+export function address() {
+  if ((new URLSearchParams(location.search).get('lang') === 'en') !== (language === 'en')) history.replaceState(null, '', (language === 'en' ? '?lang=en' : location.pathname) + location.hash);
+}
 export const lang = () => language;
 export const t = (key, ...args) => { const v = (language === 'nl' ? nl : en)[key]; return typeof v === 'function' ? v(...args) : v; };
 export function setLang(next) {
   language = next;
-  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
   try { localStorage.setItem('language', next); } catch { /* storage can be blocked */ }
 }
 export const num = (n) => n.toLocaleString(language === 'nl' ? 'nl-NL' : 'en-GB');

@@ -49,6 +49,7 @@ export function tile([[, index, , year, day, km, flags, photo]], data, pick) {
   return el('li', { class: 'tile' },
     frame(photoUrl(photo), '', t('photoFailed')),
     el('button', { type: 'button', onclick: pick }, name),
+    el('p', { class: 'tags' }, tags(data.species[index])),
     el('p', {}, flags & OFF_SEASON ? `${date(year, day)}. ${t('seasonShort')}` : km ? t('farShort', num(km)) : t('gapShort')),
     el('p', { class: 'state' }));
 }

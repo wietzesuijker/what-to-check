@@ -1,5 +1,5 @@
-import { el, load } from './dom.js';
-import { isoDate, lang, setLang, t } from './i18n.js';
+import { el, load, menu } from './dom.js';
+import { address, isoDate, lang, setLang, t } from './i18n.js';
 import * as map from './map.js';
 import * as check from './check.js';
 import * as sample from './sample.js';
@@ -50,6 +50,7 @@ let linked = false;
 let latest = 0;
 async function route(moved) {
   const mine = ++latest;
+  address();
   const [name, query] = location.hash.slice(1).split('?');
   const view = views[name] ? name : 'nakijken';
   for (const link of document.querySelectorAll('.top nav a')) {
@@ -87,21 +88,25 @@ async function begin() {
   } catch (error) { again = begin; return fail(error); }
   again = () => route(false);
   translate();
+  // A view writes its own choices in the address, which are no link to land on.
+  const linkedTo = location.hash.includes('?');
   for (const view of Object.values(views)) view.init(meta, fail);
   history.scrollRestoration = 'manual';
   addEventListener('pagehide', () => { places.set($('main').dataset.view, scrollY); try { sessionStorage.setItem('places', JSON.stringify([...places])); } catch { /* storage is off */ } });
   addEventListener('click', (event) => {
     const link = event.target.closest?.('a[href^="#"]');
     const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
-    linked = link && !newTab && link.hash !== location.hash ? (link.closest('.top') ? 'menu' : 'page') : false;
+    if (link && !newTab && link.hash === location.hash) { event.preventDefault(); return; }
+    // A link without a choice does what the menu does, so choices made earlier stay.
+    if (link && !newTab && !link.closest('.top nav') && views[link.hash.slice(1)]) { event.preventDefault(); menu(link.hash.slice(1)).click(); return; }
+    linked = link && !newTab && !event.defaultPrevented ? (link.closest('.top') ? 'menu' : 'page') : false;
   });
-  addEventListener('hashchange', () => { places.set($('main').dataset.view, scrollY); route(true); });
+  // Back over a change of language sends no hashchange, as the address then differs before the # too.
+  addEventListener('popstate', () => { places.set($('main').dataset.view, scrollY); route(true); });
   $('language').addEventListener('click', () => { setLang(lang() === 'nl' ? 'en' : 'nl'); translate(); route(false); });
   if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate') {
     try { places = new Map(JSON.parse(sessionStorage.getItem('places'))); } catch { /* storage is off */ }
   }
-  // The view writes its own choices in the address, which are no link to land on.
-  const linkedTo = location.hash.includes('?');
   await route(false);
   const place = places.get($('main').dataset.view);
   if (place !== undefined || !linkedTo || !land()) scrollTo(0, place ?? 0);

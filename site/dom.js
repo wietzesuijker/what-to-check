@@ -26,6 +26,7 @@ export function load(path) {
 }
 // Steps between square numbers, back to the numbers.
 export const undelta = (steps) => { let at = 0; return steps.map((step) => (at += step)); };
+export const menu = (view) => document.querySelector(`.top nav a[href^="#${view}"]`);
 // Keeps the choices of a view in the address and in its menu link, without a new history step.
 export function remember(view, params) {
   // A slow view may finish after the visitor has left it.
@@ -33,7 +34,7 @@ export function remember(view, params) {
   const query = String(new URLSearchParams(params));
   const hash = `#${view}${query ? `?${query}` : ''}`;
   history.replaceState(null, '', hash);
-  document.querySelector(`.top nav a[href^="#${view}"]`).setAttribute('href', hash);
+  menu(view).setAttribute('href', hash);
   return true;
 }
 // A spreadsheet runs a cell that starts like a formula, so such text gets an apostrophe in front.
@@ -45,6 +46,9 @@ export function save(name, text) {
   el('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+// The visitor's own choices, kept in this browser.
+export const own = (name) => { try { return localStorage.getItem(name); } catch { return null; } };
+export const setOwn = (name, value) => { try { localStorage.setItem(name, value); } catch { /* storage is off */ } };
 export function options(select, entries) {
   const chosen = select.value;
   select.replaceChildren(...entries.map(([value, text]) => el('option', { value }, text)));

@@ -1,8 +1,9 @@
-import { csv, load, el, options, remember, save } from './dom.js';
+import { csv, load, el, menu, options, own, remember, save, setOwn } from './dom.js';
 import { lang, num, t } from './i18n.js';
 import { detail, state, tile } from './card.js';
 import { route, spread } from './cover.js';
 import { GAP, OFF_SEASON } from './evidence.js';
+import { once } from './tables.js';
 import { common, groupName, placeName, recordUrl, title } from './names.js';
 
 const SIZE = 12;
@@ -114,6 +115,8 @@ function draw(kept) {
   // The draw left every Red List species in.
   $('held-back').hidden = gap || form().red.checked;
   $('held-back').replaceChildren(`${t('heldBack', num(meta.checks.held[0]))} `, el('a', { href: '#methode?loting' }, t('heldBackWhy')), '.');
+  $('works').hidden = gap;
+  $('works').replaceChildren(`${t('works', once(meta.backtest.rules.listed[2]))} `, el('a', { href: '#methode?werkt' }, t('worksHow')), '.');
   batch();
 }
 
@@ -188,7 +191,7 @@ function clearFilters() {
 function progress() {
   const shown = rows.slice(first, last());
   for (const [i, node] of [...$('tiles').children].entries()) state(node, seen[shown[i][0][0]], first + i === chosen);
-  if (rows.length) $('progress').textContent = t('looking', shown.filter(([[id]]) => seen[id]).length, shown.length, num(rows.length));
+  if (rows.length) $('progress').textContent = t('looking', ...[shown, rows].flatMap((list) => [list.filter(([[id]]) => seen[id]).length, list.length]));
   else $('progress').replaceChildren(...empty());
   $('current').textContent = [$('progress').textContent, rows.length ? common(data.species[rows[chosen][0][1]]) : ''].join(' ');
 }
@@ -222,6 +225,17 @@ function allFilters(open) {
   $('more-filters').setAttribute('aria-expanded', String(open));
 }
 
+// A visitor who comes back gets these again.
+const OWN = ['group', 'province'];
+// The map and the sample open on the group chosen here.
+function carry(group) {
+  const kept = new URLSearchParams(menu('kaart').hash.split('?')[1]);
+  for (const name of ['group', 'species', 'square']) kept.delete(name);
+  if (group !== 'all') kept.set('group', group);
+  menu('kaart').setAttribute('href', `#kaart${String(kept) && `?${kept}`}`);
+  menu('steekproef').setAttribute('href', `#steekproef${meta.audit[group] ? `?group=${group}` : ''}`);
+}
+
 const START = { list: 'unusual', group: 'all', order: 'far', province: 'all', species: '' };
 function keep() {
   const params = Object.keys(START).map((name) => [name, form()[name].value]).filter(([name, value]) => value !== START[name]);
@@ -239,10 +253,17 @@ function note() {
 
 export function init(loaded) {
   meta = loaded;
+  const mine = new URLSearchParams(OWN.map((name) => [name, own(name) ?? 'all']).filter(([, value]) => value !== 'all'));
+  if (String(mine)) menu('nakijken').setAttribute('href', `#nakijken?${mine}`);
+  // A reload keeps what was on screen, also when that was the whole list.
+  if (/^(#nakijken)?$/.test(location.hash) && performance.getEntriesByType('navigation')[0]?.type === 'navigate') history.replaceState(null, '', menu('nakijken').hash || '#nakijken');
+  const [view, query] = location.hash.split('?');
+  carry((view === '#nakijken' ? new URLSearchParams(query) : mine).get('group') ?? 'all');
   $('check-filters').addEventListener('input', (event) => {
     clearTimeout(typing);
     // A redraw fetches photos and Safari limits address changes, so typing a name waits for a pause.
-    if (event.target.name === 'group') try { localStorage.setItem('group', event.target.value); } catch { /* storage is off */ }
+    if (OWN.includes(event.target.name)) for (const name of OWN) setOwn(name, form()[name].value);
+    if (event.target.name === 'group') carry(event.target.value);
     typing = setTimeout(() => { draw(); keep(); }, event.target.name === 'species' ? 300 : 0);
   });
   // Leaving the field at once still keeps the name. Its clear button sends no change event.
@@ -269,9 +290,7 @@ export async function show(query) {
   const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().list, [['unusual', t('listUnusual')], ['gap', t('listGap')]]);
   options(form().order, [['far', t('orderFar')], ['most', t('orderMost')]]);
-  let wanted = query.get('group');
-  // Whoever comes back without a choice gets their own group again.
-  try { if (!String(query)) wanted = localStorage.getItem('group'); } catch { /* storage is off */ }
+  const wanted = query.get('group');
   $('groups').replaceChildren(...['all', ...groups].map((name) => el('label', {},
     el('input', { type: 'radio', name: 'group', value: name, checked: name === (groups.includes(wanted) ? wanted : 'all') }), el('span', {}, groupName(name)))));
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
@@ -282,7 +301,7 @@ export async function show(query) {
     if (form()[name].selectedIndex === -1) form()[name].value = value;
   }
   for (const name of TICKS) form()[name].checked = query.has(name);
-  if (['order', 'province', 'species', ...TICKS].some((name) => query.has(name))) allFilters(true);
+  if (['order', 'species', ...TICKS].some((name) => query.has(name))) allFilters(true);
   const asked = Number(query.get('record'));
   // The visitor can have moved on since the address was last written.
   if (asked && asked !== written) missing = asked;
