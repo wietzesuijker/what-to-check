@@ -1,6 +1,6 @@
 import { el, load, options } from './dom.js';
 import { lang, num, t } from './i18n.js';
-import { plate } from './check.js';
+import { plate } from './card.js';
 import { common, groupName, recordUrl, title } from './names.js';
 
 const ANSWERS = ['correct', 'wrong', 'unsure'];

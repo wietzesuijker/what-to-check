@@ -1,89 +1,39 @@
-import { el, load, options, remember } from './dom.js';
-import { date, lang, num, t } from './i18n.js';
+import { load, el, options, remember } from './dom.js';
+import { lang, num, t } from './i18n.js';
+import { detail, state, tile } from './card.js';
 import { route } from './cover.js';
-import { GAP, OFF_SEASON, place, season } from './evidence.js';
-import { common, groupName, placeName, recordUrl, tags, title } from './names.js';
+import { GAP, OFF_SEASON } from './evidence.js';
+import { common, groupName, recordUrl, title } from './names.js';
 
-const PAGE = 24;
+const SIZE = 12;
 const TICKS = ['red', 'alone', 'museum'];
 const SEVERITY = ['CR', 'EN', 'VU', 'NT', 'RE', 'REW'];
+const NARROW = matchMedia('(max-width: 52rem)');
 const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
-let meta, data, evidence, typing, shown = PAGE;
+let meta, data, evidence, typing;
+// The filtered list, one row of records per species and square, and the place of the visitor in it.
+let rows = [], first = 0, chosen = 0;
 
-// A plate slot. The browser fetches the photo from its source once the slot comes near the screen.
-// `seen` runs once the visitor could judge it: the photo is there, or the record was opened.
-function frame(source, alt, failed, seen = () => {}) {
-  const slot = el('div', { class: 'plate', tabindex: '-1' });
-  const stage = el('div', { class: 'stage' }, slot);
-  const show = (retried) => {
-    const image = el('img', { alt, loading: 'lazy' });
-    image.addEventListener('load', () => {
-      // The slot takes the shape of the photo, so the mounts hold its corners.
-      stage.style.setProperty('--r', image.naturalWidth / image.naturalHeight);
-      slot.classList.add('filled');
-      slot.replaceChildren(image);
-      seen();
-    });
-    // Without a connection every photo fails at once, so only a failed retry is announced.
-    image.addEventListener('error', () => slot.replaceChildren(el('div', { class: 'broken' }, el('p', { role: retried && 'alert' }, failed),
-      el('button', { type: 'button', onclick: () => { show(true); slot.focus(); } }, el('b', {}, t('retry'))))));
-    slot.replaceChildren(el('p', { 'aria-hidden': 'true' }, t('photoLoading')), image);
-    image.src = source;
-  };
-  show();
-  return stage;
-}
+const KEY = 'seen';
+// Record number to 'looked' or 'opened', kept in this browser.
+let seen = {};
+try { seen = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* storage is off */ }
+const mark = ([[id]], state) => {
+  if (seen[id] !== 'opened') seen[id] = state;
+  try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* kept in memory instead */ }
+};
 
-export function plate(photo, licence, name, id, seen) {
-  const [label, path] = licence === 'zero' ? ['CC0', 'publicdomain/zero/1.0'] : [`CC ${licence.toUpperCase()} 4.0`, `licenses/${licence}/4.0`];
-  return el('div', { class: 'mount' }, frame(`https://observation.org/photos/${photo}.jpg`, t('photoAlt', name), t('photoFailed'), seen), el('p', { class: 'credit' }, el('a', { href: recordUrl(id), rel: 'noopener', onclick: seen }, t('credit')), ', ',
-    el('a', { href: `https://creativecommons.org/${path}/`, rel: 'license noopener' }, label)));
-}
-
-// An old find of the species around this square, as a smaller plate with its label beside it.
-function sheet([unit, year], name) {
-  return el('div', { class: 'sheet' }, frame(`https://medialib.naturalis.nl/file/id/${encodeURIComponent(unit)}/format/large`, t('sheetAlt', name), t('sheetFailed')),
-    el('div', {}, el('p', {}, t('sheet', year)),
-      el('p', { class: 'credit' }, el('a', { href: `https://data.biodiversitydata.nl/naturalis/specimen/${encodeURIComponent(unit)}`, rel: 'noopener' }, t('sheetLink')), ', ',
-        el('a', { href: 'https://creativecommons.org/publicdomain/zero/1.0/', rel: 'license noopener' }, 'CC0'))));
-}
-
-function card([record, ...others], clears) {
-  const [id, index, square, year, day, km, flags, photo, licence, stage, sources, source, seen] = record;
-  const species = data.species[index];
-  const known = data.known[index];
-  const specimen = data.specimens[`${index},${square}`];
-  const stageName = data.stages[stage];
-  const reasons = [
-    flags & GAP && !km ? t('gap') : null,
-    km ? t('far', num(km)) : null,
-    flags & OFF_SEASON ? t('season', num(known)) : null,
-    sources ? [t('elsewhere'), el('a', { href: `https://www.gbif.org/dataset/${data.sources[source][0]}`, rel: 'noopener' }, data.sources[source][1]), t('elsewhereMore', seen, sources - 1)] : t('notElsewhere'),
-  ].filter(Boolean);
-  return el('li', { class: 'card' },
-    el('div', { class: 'caption' },
-      el('h2', {}, title(species)),
-      el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta)}.`,
-        stageName && stageName !== 'unknown' ? ` ${t('stage')}: ${t('stages')[stageName] ?? stageName}.` : ''),
-      el('p', { class: 'tags' }, tags(species))),
-    el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),
-    el('div', { class: 'evidence' }, place(meta.squares, evidence[index][0], square, km), season(evidence[index][1], year, day)),
-    plate(photo, data.licences[licence], common(species), id),
-    specimen && sheet(specimen, common(species)),
-    el('div', { class: 'caption' },
-      el('a', { href: recordUrl(id), rel: 'noopener' }, t('openRecord')),
-      others.length ? el('details', {}, el('summary', {}, t(clears ? 'clears' : 'sameSquare', num(others.length))),
-        el('ul', {}, others.map((other) => el('li', {}, el('a', { href: recordUrl(other[0]), rel: 'noopener' }, date(other[3], other[4])))))) : null));
-}
+const inList = ([, , , , , km, flags]) => (form().list.value === 'gap' ? flags & GAP : km || flags & OFF_SEASON);
 
 function filtered() {
   const { list, group, province, species, red, alone, museum } = form();
   const gap = list.value === 'gap';
   const wanted = species.value.trim().toLowerCase();
-  const rows = data.records.filter(([, index, square, , , km, flags, , , , sources]) => {
+  const rows = data.records.filter((record) => {
+    const [, index, square, , , , , , , , sources] = record;
     const names = data.species[index];
-    return (gap ? flags & GAP : km || flags & OFF_SEASON)
+    return inList(record)
       && (group.value === 'all' || data.groups[index] === group.value)
       && (province.value === 'all' || meta.squares[square][2] === Number(province.value))
       && (!red.checked || names[2]) && (!alone.checked || !sources)
@@ -109,26 +59,84 @@ function sortedMost(rows) {
   return t('sortedMost', num(first.length), num(first.flat().length));
 }
 
-function draw() {
+// A new list starts at the first record the visitor has not looked at, a list shown again at the same record.
+function draw(kept) {
   clearTimeout(typing);
   const records = filtered();
   const gap = form().list.value === 'gap';
   const most = !gap && form().order.value === 'most';
-  const rows = most ? route(records, meta.squares) : bySpot(records);
+  rows = most ? route(records, meta.squares) : bySpot(records);
+  const find = (test) => rows.findIndex(([[id]]) => test(id));
+  chosen = find((id) => id === kept);
+  if (chosen < 0) chosen = Math.max(0, find((id) => !seen[id]));
   // Every record in this list is on the Red List already.
   form().red.parentElement.hidden = gap;
   form().order.parentElement.hidden = gap;
+  // A group without records in this list is no choice, unless it is the one chosen.
+  const there = new Set(data.records.filter(inList).map((record) => data.groups[record[1]]));
+  for (const { value, checked, parentElement } of form().group) parentElement.hidden = value !== 'all' && !checked && !there.has(value);
   $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
   $('check-count').replaceChildren(el('b', {}, most ? t('foundMost', num(records.length)) : t('found', num(records.length), num(rows.length))),
-    rows.length ? ` ${most ? sortedMost(rows) : t(gap ? 'sortedGap' : 'sorted')}` : ` ${t('empty')}`);
+    rows.length ? ` ${most ? sortedMost(rows) : t(gap ? 'sortedGap' : 'sorted')}` : '');
   // The draw left every Red List species in.
   $('held-back').hidden = gap || form().red.checked;
   $('held-back').replaceChildren(`${t('heldBack', num(meta.checks.held[0]))} `, el('a', { href: '#methode?loting' }, t('heldBackWhy')), '.');
-  $('cards').replaceChildren(...rows.slice(0, shown).map((row) => card(row, most)));
-  $('more').hidden = rows.length <= shown;
+  batch();
 }
 
-// On a phone most filters fold away, so the first record is in sight.
+const last = () => Math.min(first + SIZE, rows.length);
+
+// Twelve photos at a time. Only a new batch builds its tiles again, so photos stay when the visitor picks one.
+function batch() {
+  first = chosen - chosen % SIZE;
+  $('tiles').replaceChildren(...rows.slice(first, last()).map((row, i) => tile(row, data, () => pick(first + i))));
+  $('board').hidden = !rows.length;
+  $('back').hidden = !first;
+  $('back').textContent = t('previousBatch');
+  $('more').hidden = last() >= rows.length;
+  $('more').textContent = t('nextBatch', num(Math.min(SIZE, rows.length - last())));
+  record();
+}
+
+function record() {
+  if (rows.length) {
+    const row = rows[chosen];
+    $('record-name').replaceChildren(...title(data.species[row[0][1]]));
+    $('open').href = recordUrl(row[0][0]);
+    $('record-body').replaceChildren(...detail(row, { data, evidence, meta, clears: form().list.value !== 'gap' && form().order.value === 'most' }));
+    $('next').hidden = chosen === rows.length - 1;
+  }
+  progress();
+}
+
+function progress() {
+  const shown = rows.slice(first, last());
+  for (const [i, node] of [...$('tiles').children].entries()) state(node, seen[shown[i][0][0]], first + i === chosen);
+  $('progress').textContent = rows.length ? t('looking', shown.filter(([[id]]) => seen[id]).length, shown.length, num(rows.length)) : t('empty');
+}
+
+function pick(index) {
+  mark(rows[index], 'looked');
+  chosen = index;
+  if (index < first || index >= last()) batch(); else record();
+  $('tiles').children[chosen - first].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function step(by) {
+  if (!rows[chosen + by]) return;
+  mark(rows[chosen], 'looked');
+  pick(chosen + by);
+}
+
+// The next or previous twelve.
+function turn(by) {
+  chosen = first + by * SIZE;
+  batch();
+  // The button that was used can be gone in the last batch or the first.
+  if ($(by > 0 ? 'more' : 'back').hidden) $(by > 0 ? 'back' : 'more').focus();
+}
+
+// Most filters fold away, so the first photos are in sight.
 function allFilters(open) {
   $('check-filters').classList.toggle('all', open);
   $('more-filters').setAttribute('aria-expanded', String(open));
@@ -145,22 +153,24 @@ export function init(loaded) {
   meta = loaded;
   $('check-filters').addEventListener('input', (event) => {
     clearTimeout(typing);
-    shown = PAGE;
     // A redraw fetches photos and Safari limits address changes, so typing a name waits for a pause.
+    if (event.target.name === 'group') try { localStorage.setItem('group', event.target.value); } catch { /* storage is off */ }
     typing = setTimeout(() => { draw(); keep(); }, event.target.name === 'species' ? 300 : 0);
   });
   // Leaving the field at once still keeps the name. Its clear button sends no change event.
   $('check-filters').addEventListener('focusout', keep);
   $('more-filters').addEventListener('click', () => allFilters(!$('check-filters').classList.contains('all')));
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
-  $('more').addEventListener('click', () => {
-    const first = shown;
-    shown += PAGE;
-    draw();
-    // Keyboard users continue at the first new record. A name typed just before can leave none.
-    const next = $('cards').children[first] ?? $('check-count');
-    next.tabIndex = -1;
-    next.focus({ preventScroll: true });
+  $('more').addEventListener('click', () => turn(1));
+  $('back').addEventListener('click', () => turn(-1));
+  $('next').addEventListener('click', () => step(1));
+  $('open').addEventListener('click', () => { mark(rows[chosen], 'opened'); progress(); });
+  document.addEventListener('keydown', (event) => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!by || $('view-nakijken').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('input, select, summary')) return;
+    event.preventDefault();
+    step(by);
+    if (event.target.closest('.tiles')) $('tiles').children[chosen - first].querySelector('button').focus();
   });
 }
 
@@ -169,15 +179,20 @@ export async function show(query) {
   const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().list, [['unusual', t('listUnusual')], ['gap', t('listGap')]]);
   options(form().order, [['far', t('orderFar')], ['most', t('orderMost')]]);
-  options(form().group, ['all', ...groups].map((g) => [g, groupName(g)]));
+  let wanted = query.get('group');
+  // Whoever comes back without a choice gets their own group again.
+  try { if (!String(query)) wanted = localStorage.getItem('group'); } catch { /* storage is off */ }
+  $('groups').replaceChildren(...['all', ...groups].map((name) => el('label', {},
+    el('input', { type: 'radio', name: 'group', value: name, checked: name === (groups.includes(wanted) ? wanted : 'all') }), el('span', {}, groupName(name)))));
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
   for (const [name, value] of Object.entries(START)) {
+    if (name === 'group') continue;
     form()[name].value = query.get(name) ?? value;
     if (form()[name].selectedIndex === -1) form()[name].value = value;
   }
   for (const name of TICKS) form()[name].checked = query.has(name);
   if (['order', 'province', 'species', ...TICKS].some((name) => query.has(name))) allFilters(true);
-  draw();
+  draw(rows[chosen]?.[0][0]);
   keep();
 }
