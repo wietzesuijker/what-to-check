@@ -1,0 +1,47 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from what_to_check import photo_test
+
+
+def test_the_rules_look_at_the_suggested_species():
+    places = pd.DataFrame({"species": ["a", "b"], "x": [10, 50], "y": [10, 50]})
+    days = pd.DataFrame({"species": ["a", "b"], "day": [360, 360], "n": [60, 49]})
+    d = pd.DataFrame(
+        [("a", 11, 1), ("a", 12, 1), ("a", 10, 100), ("b", 50, 100), ("c", 10, 1)],
+        columns=["s1", "x", "day"],
+    )
+    d["y"] = [10, 10, 10, 50, 10]
+    # Near, two squares away, out of season, season unknown, never approved by an expert.
+    assert photo_test.flags(d, places, days).tolist() == [False, True, True, False, True]
+
+
+def suggestions(rows: list[tuple]) -> pd.DataFrame:
+    """Rows of species, confidence, flagged, number wrong and number of photos."""
+    return pd.DataFrame(
+        [(s, p, flag, i < wrong) for s, p, flag, wrong, n in rows for i in range(n)],
+        columns=["s1", "p1", "flag", "wrong"],
+    )
+
+
+def test_equal_confidence_removes_a_difference_that_confidence_explains():
+    rows = [("a", 0.1, True, 45, 90), ("a", 0.1, False, 5, 10)]
+    rows += [("a", 0.9, True, 1, 10), ("a", 0.9, False, 9, 90)]
+    d = suggestions(rows)
+    stratum = (d.p1 > 0.5).to_numpy().astype(int)
+    assert photo_test.equal(d, stratum)[0] == pytest.approx(1)
+    assert photo_test.equal(d, np.zeros(len(d), int))[0] == pytest.approx(0.46 / 0.14)
+
+
+def test_the_least_confident_get_as_many_checks_as_the_rule():
+    found = photo_test.checks(
+        suggestions(
+            [("a", 0.99, True, 3, 10), ("a", 0.91, False, 1, 10), ("a", 0.95, False, 0, 80)]
+        )
+    )
+    assert (found["flagged"], found["wrong"], found["both"]) == (10, 4, 0)
+    assert found["if_flagged"][0] == pytest.approx(0.3)
+    assert found["otherwise"][0] == pytest.approx(1 / 90)
+    assert found["rule_finds"][0] == pytest.approx(0.75)
+    assert found["doubt_finds"][0] == pytest.approx(0.25)
