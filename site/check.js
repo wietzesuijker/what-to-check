@@ -29,16 +29,16 @@ const mark = ([[id]], state) => {
   try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* kept in memory instead */ }
 };
 
-const inList = ([, , , , , km, flags]) => (form().list.value === 'gap' ? flags & GAP : km || flags & OFF_SEASON);
+const inList = ([, , , , , km, flags], list = form().list.value) => (list === 'gap' ? flags & GAP : km || flags & OFF_SEASON);
 
-function filtered() {
-  const { list, group, province, species, red, alone, museum } = form();
-  const gap = list.value === 'gap';
+function filtered(list = form().list.value) {
+  const { group, province, species, red, alone, museum } = form();
+  const gap = list === 'gap';
   const wanted = species.value.trim().toLowerCase();
   const rows = data.records.filter((record) => {
     const [, index, square, , , , , , , , sources] = record;
     const names = data.species[index];
-    return inList(record)
+    return inList(record, list)
       && (group.value === 'all' || data.groups[index] === group.value)
       && (province.value === 'all' || meta.squares[square][2] === Number(province.value))
       && (!red.checked || names[2]) && (!alone.checked || !sources)
@@ -95,7 +95,7 @@ function draw(kept) {
   const records = filtered();
   const gap = form().list.value === 'gap';
   const most = !gap && form().order.value === 'most';
-  rows = most ? route(records, meta.squares) : gap ? bySpot(records) : varied(bySpot(records));
+  rows = most ? route(records, meta.squares) : varied(bySpot(records));
   const wanted = missing || kept;
   chosen = rows.findIndex((row) => row.some(([id]) => id === wanted));
   moved = chosen >= 0 && (moved || wanted === missing);
@@ -105,7 +105,7 @@ function draw(kept) {
   form().red.parentElement.hidden = gap;
   form().order.parentElement.hidden = gap;
   // A group without records in this list is no choice, unless it is the one chosen.
-  const there = new Set(data.records.filter(inList).map((record) => data.groups[record[1]]));
+  const there = new Set(data.records.filter((record) => inList(record)).map((record) => data.groups[record[1]]));
   for (const { value, checked, parentElement } of form().group) parentElement.hidden = value !== 'all' && !checked && !there.has(value);
   $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
   $('check-count').replaceChildren(el('b', {}, most ? t('foundMost', num(records.length)) : t('found', num(records.length), num(rows.length))),
@@ -162,10 +162,34 @@ function record() {
   progress();
 }
 
+// An empty list names the filters behind it, and says when the other list does have records.
+function empty() {
+  const { group, province, species, list } = form();
+  const ticks = TICKS.filter((name) => form()[name].checked && !form()[name].parentElement.hidden);
+  const active = [group.value !== 'all' && groupName(group.value), province.value !== 'all' && meta.provinces[province.value],
+    species.value.trim() && `“${species.value.trim()}”`, ...ticks.map((name) => form()[name].parentElement.textContent)].filter(Boolean);
+  const other = [...list.options].find((option) => !option.selected);
+  const there = bySpot(filtered(other.value)).length;
+  const params = Object.keys(START).filter((name) => name !== 'order').map((name) => [name, name === 'list' ? other.value : form()[name].value]);
+  return [`${t('empty', active.join(', '))} `,
+    ...(there ? [el('a', { href: `#nakijken?${new URLSearchParams([...params, ...ticks.map((name) => [name, '1'])])}`, onclick: () => $('check-filters').focus() }, t('emptyOther', num(there), other.text)), '. '] : []),
+    el('button', { type: 'button', class: 'link', onclick: clearFilters }, t('clearFilters'))];
+}
+
+function clearFilters() {
+  for (const name of ['order', 'province', 'species']) form()[name].value = START[name];
+  for (const name of TICKS) form()[name].checked = false;
+  const all = $('groups').querySelector('input');
+  all.checked = true;
+  all.focus();
+  all.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 function progress() {
   const shown = rows.slice(first, last());
   for (const [i, node] of [...$('tiles').children].entries()) state(node, seen[shown[i][0][0]], first + i === chosen);
-  $('progress').textContent = rows.length ? t('looking', shown.filter(([[id]]) => seen[id]).length, shown.length, num(rows.length)) : t('empty');
+  if (rows.length) $('progress').textContent = t('looking', shown.filter(([[id]]) => seen[id]).length, shown.length, num(rows.length));
+  else $('progress').replaceChildren(...empty());
   $('current').textContent = [$('progress').textContent, rows.length ? common(data.species[rows[chosen][0][1]]) : ''].join(' ');
 }
 
