@@ -61,9 +61,10 @@ export function state(node, seen, current) {
 
 // The file behind the map and season is large, so the tiles do not wait for it.
 function evidence(draw) {
-  const box = el('div', { class: 'evidence' });
+  const box = el('div', { class: 'evidence', tabindex: '-1' });
   const fill = () => load('known').then((known) => box.replaceChildren(...draw(known)),
-    () => box.replaceChildren(el('p', {}, t('failed'), ' ', el('button', { type: 'button', onclick: fill }, t('retry')))));
+    () => box.replaceChildren(el('p', { role: 'alert' }, t('failed'), ' ', el('button', { type: 'button', onclick: again }, t('retry')))));
+  const again = () => { box.replaceChildren(); box.focus({ preventScroll: true }); fill(); };
   fill();
   return box;
 }
