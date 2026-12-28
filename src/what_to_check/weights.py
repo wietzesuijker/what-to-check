@@ -3,7 +3,8 @@
 The weights in photo_test.py come from the first sample and were frozen before the second was named.
 Those in second_look.py come from the first two samples. WEIGHTS was frozen before the third was
 combined with place, WITHOUT_DISTANCE was added afterwards. This prints the fit beside the frozen
-values, which differ by less than 0.0001, and changes nothing.
+values and changes nothing. The two differ, because the fit now counts names that GBIF files under
+another species as mistakes and the frozen weights do not.
 Run as: python -m what_to_check.weights data, after all steps of photo_test and second_look.
 """
 

@@ -141,6 +141,19 @@ def usable(data: Path, root: Path) -> pd.DataFrame:
     return d
 
 
+def read_sample(root: Path) -> pd.DataFrame:
+    """The drawn photos, with the record's own name as the truth where the archive has it.
+
+    The draw used GBIF's species, which files Eristalis similis under Eristalis pertinax.
+    """
+    d = pd.read_parquet(root / "sample.parquet")
+    taxa = pd.read_parquet(root.parent / "taxa.parquet").drop_duplicates("name")
+    name = d.name.map(binomial)
+    own = name.map(taxa.set_index("name").species).fillna(name)
+    known = own.isin(pd.read_parquet(root / "names.parquet").species)
+    return d.assign(truth=own.where(known, d.truth))
+
+
 def again(earlier: list[Path], new: Path) -> None:
     """The records that were in no earlier sample, to draw a new one from."""
     root = earlier[0]
@@ -373,7 +386,7 @@ def away(species, x, y, places: pd.DataFrame, most: int) -> list[int]:
 
 
 def load(root: Path) -> pd.DataFrame:
-    d = pd.read_parquet(root / "sample.parquet").merge(pd.read_parquet(root / "guess.parquet"))
+    d = read_sample(root).merge(pd.read_parquet(root / "guess.parquet"))
     places = pd.read_parquet(root / "places.parquet")
     d["x"], d["y"] = (np.floor(d[c] * 20 + 1e-6).astype(int) for c in ("lon", "lat"))
     d["day"] = pd.to_datetime(d.date.str[:10]).dt.day_of_year
