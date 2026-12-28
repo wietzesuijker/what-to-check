@@ -183,6 +183,11 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .sheet { display: grid; grid-template-columns: min(6.5rem, 40%) minmax(0, 1fr); gap: 1.25rem; align-items: end; }
 .sheet .stage { aspect-ratio: 2 / 3; }
 .sheet:has(.broken) { grid-template-columns: minmax(0, 1fr); }
+.compare { display: grid; gap: .5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.compare:empty { display: none; }
+.compare-head { font-size: 1rem; color: var(--soft); }
+.compare-head b { color: var(--ink); }
+.compare .mount .stage:has(.filled) { max-height: 36vh; }
 .plate { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--sheet); padding: .75rem; }
 .map-layout .plate { height: auto; padding: clamp(.75rem, 2vw, 1.5rem); }
 .plate.filled { padding: 0; width: min(100cqw, 100cqh * var(--r)); height: auto; aspect-ratio: var(--r); background: none; animation: arrive .2s ease-out; }

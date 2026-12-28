@@ -8,7 +8,7 @@ It is an independent project, not made or endorsed by Naturalis or Observation.o
 
 ## What you can do there
 
-- **Nakijken** (check): the site opens here. Pick a group you know, go through the photos twelve at a time, compare each find with where and when experts confirmed the species, and open the record. The species is far from where experts have confirmed it, or it is an unusual time of year. A second list has Red List species that no expert has confirmed in that place. Some have an old herbarium sheet from the same area beside them.
+- **Nakijken** (check): the site opens here. Pick a group you know or a place near you, go through the photos twelve at a time, compare each find with an expert-approved reference photo of the same species (matched by life stage and season) alongside where and when experts confirmed it, and open the record. The species is far from where experts have confirmed it, or it is an unusual time of year. A second list has Red List species that no expert has confirmed in that place. Some also have an old herbarium sheet from the same area beside them.
 - **Kaart** (map): see where a species is known only from automatic approvals.
 - **Steekproef** (sample): judge a set of photos and help measure how often automatic approval is right. No published figure was found.
 - **Methode** (method): read how it works, with all numbers, sources and limits.
@@ -83,6 +83,7 @@ uv run python -m what_to_check.audit data/candidates.parquet data/audit.parquet
 # Once only. The site needs data/trial.parquet, and the draw must not change.
 uv run python -m what_to_check.trial start data
 uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet data/audit.parquet data/photos.parquet
+uv run python -m what_to_check.references data/raw/obs.zip data
 
 # Which records got another name after each snapshot, and whether the rules pointed at them.
 # Which names that only GBIF uses belong to which species in the archive.
