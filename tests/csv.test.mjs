@@ -9,5 +9,6 @@ test('cells with a separator, quote or line break stay one cell', () => {
 
 test('text that starts like a formula stays text', () => {
   assert.equal(csv([['=1+1', ' @x', '-2', '+3', '\t=4', 'a=b', 5]]), "'=1+1,' @x,'-2,'+3,'\t=4,a=b,5\n");
+  assert.equal(csv([['x;"=1+1;']]), '"x;\'""=1+1;"\n');
   assert.equal(csv([['x;=1+1;y']]), '"x;\'=1+1;y"\n');
 });

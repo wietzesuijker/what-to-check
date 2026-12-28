@@ -21,7 +21,6 @@ function save(next) {
   try { localStorage.setItem(key(), JSON.stringify(next)); } catch { /* kept in memory instead */ }
 }
 
-// Signs that start a formula were left out of the typed name when it was saved.
 const other = (given, id) => (given[id] === 'wrong' ? given.names?.[id] : '');
 
 function download() {

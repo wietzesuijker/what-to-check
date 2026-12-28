@@ -38,7 +38,7 @@ export function remember(view, params) {
 }
 // A spreadsheet runs a cell that starts like a formula, so such text gets an apostrophe in front.
 // Dutch Excel also starts a cell after a semicolon.
-const quoted = (value) => { const text = String(value ?? '').replace(/(^|;)(?=\s*[=+@-])/g, "$1'"); return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text; };
+const quoted = (value) => { const text = String(value ?? '').replace(/(^|;)(?=[\s"]*[=+@-])/g, "$1'"); return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text; };
 export const csv = (rows, separator = ',') => `${rows.map((row) => row.map(quoted).join(separator)).join('\n')}\n`;
 export function save(name, text) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
