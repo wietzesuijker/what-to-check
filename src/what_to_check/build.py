@@ -12,6 +12,7 @@ from math import hypot
 from pathlib import Path
 
 import duckdb
+import numpy as np
 import pandas as pd
 
 from what_to_check.places import read_places
@@ -21,6 +22,8 @@ from what_to_check.status import connect
 
 # Periods of 10 days in a year, the last one a few days longer.
 PERIODS = 36
+# Squares of one threatened or invasive species that may lead the list.
+LEAD = 3
 
 
 def dump(path: Path, value) -> None:
@@ -136,11 +139,25 @@ def within(squares: set[tuple[int, int]], spot: tuple[int, int], km: float) -> b
     )
 
 
+def leads(rows: pd.DataFrame) -> np.ndarray:
+    """The first ``LEAD`` unusual squares of each threatened or invasive species.
+
+    ``rows`` is in order. Without the limit one species can fill the first cards of its group.
+    """
+    listed = rows[(rows.red_list.notna() | rows.invasive) & (rows.far | rows.off_season)]
+    spots = listed.drop_duplicates(["species", "x", "y"])
+    first = spots[spots.groupby("species").cumcount() < LEAD]
+    keys = pd.MultiIndex.from_frame(first[["species", "x", "y"]])
+    unusual = rows.index.isin(listed.index)
+    return unusual & pd.MultiIndex.from_frame(rows[["species", "x", "y"]]).isin(keys)
+
+
 def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     """The unusual records, and those that could confirm a Red List species in its square.
 
-    Threatened and invasive species come first, then the most remote, weighed by how
-    well experts know the species: a far find says more if there are many records to be far from.
+    A few squares of each threatened or invasive species come first, then the most remote,
+    weighed by how well experts know the species: a far find says more if there are many
+    records to be far from.
     Finds held back for the trial are left out, here and in the links on the map.
     The order ignores other sources: in the test on renamed records their absence said little.
     """
@@ -151,9 +168,10 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
         JOIN squares s USING (x, y) JOIN photo p USING (id)
         LEFT JOIN near_elsewhere e USING (species, x, y) JOIN occurrence o USING (id)
         WHERE far OR off_season OR gap
-        ORDER BY red_list IS NULL AND NOT invasive, far DESC,
-          km * ln(1 + known) DESC, id
+        ORDER BY far DESC, km * ln(1 + known) DESC, id
     """).df()
+    lead = leads(rows)
+    rows = pd.concat([rows[lead], rows[~lead]], ignore_index=True)
     species = rows.drop_duplicates("species").reset_index(drop=True)
     number = {name: i for i, name in enumerate(species.species)}
     sources = sorted(rows.dataset.dropna().unique())

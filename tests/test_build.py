@@ -147,6 +147,15 @@ def test_shielded_species_are_never_pointed_to(tmp_path):
         assert {p.name for p in files} <= {"species.json", "butterflies.json", "meta.json"}
 
 
+def test_only_a_few_squares_of_a_listed_species_lead_the_list():
+    rows = pd.DataFrame({"x": [1, 1, 2, 3, 4, 5, 6]}).assign(
+        species=["a"] * 5 + ["b", "c"], y=0, red_list=["VU"] * 5 + [None] * 2
+    )
+    rows = rows.assign(invasive=rows.species == "c", far=rows.x != 2, off_season=False)
+    # Two records in one square count once, and the ordinary record at 2 does not count.
+    assert build.leads(rows).tolist() == [True, True, False, True, True, False, True]
+
+
 def test_a_find_held_back_for_the_trial_is_linked_nowhere(tmp_path):
     data, out = tmp_path / "data", tmp_path / "site"
     example(data)
