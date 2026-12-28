@@ -71,6 +71,7 @@ def example(data: Path, shielded: str | None = None) -> None:
     (data / "backtest.json").write_text("{}")
     (data / "training.json").write_text("{}")
     (data / "caution.json").write_text("{}")
+    (data / "revisit.json").write_text("{}")
     (data / "followup.json").write_text("{}")
 
 
@@ -84,13 +85,17 @@ def test_site_data_from_a_small_archive(tmp_path):
     assert meta["totals"] == {"records": 66, "auto": 6, "photos": 4, "auto_photos": 4}
     # Species never approved anywhere count as resting on automatic approval, and as far.
     assert meta["groups"]["butterflies"] == {
-        "cells": 4, "lone": 3, "far": 2, "elsewhere": 1, "red": 2,
+        "cells": 4, "lone": 3, "far": 2, "elsewhere": 1, "red": 2, "no_photo": 1,
     }  # fmt: skip
     group = read["g/butterflies.json"]
     square = {tuple(s[:2]): i for i, s in enumerate(meta["squares"])}
     near = square[103, 1041]
     assert group["lone"] == [
-        [0, square[130, 1064], 2, 1, 3, 62], [0, near, 1, 0, 0, 66], [1, near, 0, 1, 1, 0],
+        [0, square[130, 1064], 2, 1, 3, 62], [0, near, 1, 0, 0, 66], [1, near, 0, 1, 1, 0, 2024],
+    ]  # fmt: skip
+    # All, Red List, nowhere else, both, and the same four for species without a photo.
+    assert read["g/all.json"]["by"] == [
+        [square[130, 1064], 0, 1, 1, 0, 0, 0, 0, 0, 0], [near, 0, 2, 1, 2, 1, 1, 0, 1, 0],
     ]  # fmt: skip
     # The map of a species tells its expert squares from those nobody reported.
     assert read["e/butterflies.json"] == [[square[102, 1041]], []]

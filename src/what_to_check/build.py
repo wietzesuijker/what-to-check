@@ -80,6 +80,7 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
                 "lone": [
                     [number[r.species], int(r.square), int(r.auto_photo), int(r.auto_no_photo)]
                     + [int(r.far) + 2 * int(r.elsewhere), int(r.newest)]
+                    + ([] if r.auto_photo else [int(r.last_year)])
                     for r in lone.itertuples()
                 ],
             },
@@ -95,13 +96,18 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
             row = totals_all.setdefault(int(square), [0, 0])
             row[0] += int(n)
             row[1] += int(listed.get(square, 0))
-        for square, part in lone.groupby("square"):
-            rare, alone = part.red_list.notna(), ~part.elsewhere
-            counts = [len(part), rare.sum(), alone.sum(), (rare & alone).sum()]
-            by_square.append([int(square), group, *map(int, counts)])
+        # One count per combination of the three filters on the map, numbered by their bits.
+        no_photo = lone.auto_photo == 0
+        bits = lone.red_list.notna() + 2 * ~lone.elsewhere.astype(bool) + 4 * no_photo
+        counts = pd.DataFrame(
+            {n: lone.square[(bits & n) == n].value_counts() for n in range(8)}, dtype=float
+        )
+        for square, row in counts.fillna(0).astype(int).sort_index().iterrows():
+            by_square.append([int(square), group, *map(int, row)])
         summary[group] = {"cells": len(mine), "lone": len(lone), "far": int(lone.far.sum())}
         summary[group]["elsewhere"] = int(lone.elsewhere.sum())
         summary[group]["red"] = int(lone.red_list.notna().sum())
+        summary[group]["no_photo"] = int(no_photo.sum())
     # Whoever looks for a vulnerable species learns why it is not on the map. Names only.
     vulnerable = db.sql("""SELECT species, any_value(dutch), NULL FROM records
         WHERE shielded IS NOT NULL GROUP BY 1 ORDER BY 1""").fetchall()
@@ -340,6 +346,7 @@ def main(data: Path, out: Path, archive: str) -> None:
             "followup": json.loads((data / "followup.json").read_text()),
             "training": json.loads((data / "training.json").read_text()),
             "caution": json.loads((data / "caution.json").read_text()),
+            "revisit": json.loads((data / "revisit.json").read_text()),
             "spread": new_squares(db, int(archive[:4]) - 1),
             "provinces": provinces,
             "squares": [

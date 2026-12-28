@@ -54,6 +54,9 @@ uv run python -m what_to_check.training data/raw/obs.zip data/raw/open-insect da
 # Whether photo finds far from earlier years are less often marked as approved automatically.
 uv run python -m what_to_check.caution data
 
+# Where a species rested on automatic approvals without a photo, how often a first photo brought an expert.
+uv run python -m what_to_check.revisit data
+
 uv run python -m what_to_check.build data site/data 2026-12-22
 
 # The error rate per group, once experts have sent their answers.
