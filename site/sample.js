@@ -4,6 +4,8 @@ import { plate } from './check.js';
 import { common, groupName, recordUrl, title } from './names.js';
 
 const ANSWERS = ['correct', 'wrong', 'unsure'];
+// Only the answers of the first two count towards the error rate, see score.py.
+const LEVELS = ['validator', 'good', 'some'];
 const ROUND = 20;
 const $ = (id) => document.getElementById(id);
 const group = () => $('sample-filters').elements.group.value;
@@ -21,8 +23,8 @@ function save(next) {
 
 function download() {
   const given = answers();
-  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, drawn, latin, given[id], meta.archive].join(','));
-  const url = URL.createObjectURL(new Blob([['id,group,species,answer,archive', ...lines].join('\n') + '\n'], { type: 'text/csv' }));
+  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, drawn, latin, given[id], meta.archive, given.level].join(','));
+  const url = URL.createObjectURL(new Blob([['id,group,species,answer,archive,level', ...lines].join('\n') + '\n'], { type: 'text/csv' }));
   el('a', { href: url, download: `steekproef-${drawn}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -48,6 +50,10 @@ function draw(focus) {
     if (!sure) { sure = true; clear.textContent = t('clearSure'); return; }
     save({}); position = 0; draw(true);
   } }, t('clear'));
+  const fetchFile = el('button', { type: 'button', disabled: !count || !given.level, onclick: download }, t('download'));
+  const level = el('select', { name: 'level', onchange: () => { save({ ...answers(), level: level.value }); fetchFile.disabled = !count || !level.value; } });
+  options(level, [...(given.level ? [] : [['', t('levelPick')]]), ...LEVELS.map((name) => [name, t('levels')[name]])]);
+  if (given.level) level.value = given.level;
   const question = el('h2', { id: 'question' }, t('question', common(species)));
   const slot = plate(photo, licence, common(species), id, seen);
   const sheet = slot.querySelector('.plate');
@@ -65,7 +71,8 @@ function draw(focus) {
           el('span', {}, `${position + 1} / ${records.length}`),
           el('button', { type: 'button', class: 'quiet', disabled: position === records.length - 1, onclick: () => go(position + 1) }, t('next'))))),
     el('p', { class: 'keep' }, t('kept'), el('a', { href: 'https://github.com/wietzesuijker/what-to-check/issues/new', rel: 'noopener' }, t('shareLink')), '.'),
-    el('div', { class: 'steps' }, el('button', { type: 'button', disabled: !count, onclick: download }, t('download')), clear));
+    el('div', { class: 'filters' }, el('label', {}, el('span', {}, t('level')), level)),
+    el('div', { class: 'steps' }, fetchFile, clear));
   if (focus) sheet.focus();
 }
 

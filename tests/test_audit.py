@@ -67,7 +67,15 @@ def test_score_joins_the_downloaded_answers_to_the_sample():
     audit = pd.DataFrame({"id": [1, 2, 3], "group": "bees", "stratum": ["high", "rest", "rest"]})
     audit = audit.assign(size_high=10, size_rest=90)
     mine = pd.DataFrame({"id": [1, 2], "answer": ["wrong", "correct"], "archive": "2026-12-22"})
-    (row,) = score(audit, [mine]).to_dict("records")
+    mine = mine.assign(level="good")
+    novice = mine.assign(answer="correct", level="some")
+    (row,) = score(audit, [mine, novice]).to_dict("records")
     assert (row["drawn"], row["judged"], row["rate"]) == (3, 2, pytest.approx(0.1))
     with pytest.raises(ValueError):
         score(audit, [mine.assign(id=[1, 9])])
+    with pytest.raises(ValueError):
+        score(audit, [mine.assign(level="expert")])
+    with pytest.raises(ValueError, match="level"):
+        score(audit, [mine.drop(columns="level")])
+    with pytest.raises(ValueError, match="knows the group"):
+        score(audit, [novice])
