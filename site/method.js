@@ -24,7 +24,6 @@ function facts() {
     archive: isoDate(meta.archive) };
 }
 
-const span = ([, low, high], to) => `${num(low)} ${to} ${num(high)}`;
 const once = (n, digits = 1) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const ratio = ([, , ...values], digits) => { const [value, low, high] = values.map((n) => once(n, digits)); return `${value} (${low}–${high})`; };
 // Safari does not let the keyboard scroll a wide table, so a table that does not fit can take the focus.
@@ -261,7 +260,6 @@ const dutch = (f) => [
   ul(el('span', {}, link(ARCHIVE, 'Observation.org, Nature data from around the World'), `, archief van ${f.archive}, CC BY-NC 4.0`),
     el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF, maandelijkse kopie op Amazon'), ', 1 december 2026, en 1 oktober 2022, 2023 en 2025'),
     el('span', {}, link('https://github.com/wietzesuijker/what-to-check/blob/main/src/what_to_check/downloads.txt', `${later().files} bestanden die onderzoekers bij GBIF opvroegen`), ', september 2024 tot en met januari 2026'),
-    el('span', {}, link('https://github.com/BiologicalRecordsCentre/record-cleaner-rules', 'Record Cleaner'), ', cijfers van de National Moth Recording Scheme, 20 januari 2026'),
     el('span', {}, link('https://www.nederlandsesoorten.nl/', 'Nederlands Soortenregister'), ', Naturalis, CC BY 4.0'),
     el('span', {}, link(INAT, 'iNaturalist, Research-grade Observations'), ', foto’s en namen van maart tot half december 2026, via GBIF'),
     el('span', {}, link('https://lks.ndff.nl/versions/1.2.0/', 'NDFF, Lijst Kwetsbare Soorten'), ', versie 1.2.0'),
@@ -429,7 +427,6 @@ const english = (f) => [
   ul(el('span', {}, link(ARCHIVE, 'Observation.org, Nature data from around the World'), `, archive of ${f.archive}, CC BY-NC 4.0`),
     el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF monthly copy on Amazon'), ', 1 December 2026, and 1 October 2022, 2023 and 2025'),
     el('span', {}, link('https://github.com/wietzesuijker/what-to-check/blob/main/src/what_to_check/downloads.txt', `${later().files} files that researchers requested from GBIF`), ', September 2024 up to January 2026'),
-    el('span', {}, link('https://github.com/BiologicalRecordsCentre/record-cleaner-rules', 'Record Cleaner'), ', grades of the National Moth Recording Scheme, 20 January 2026'),
     el('span', {}, link('https://www.nederlandsesoorten.nl/', 'Dutch Species Register'), ', Naturalis, CC BY 4.0'),
     el('span', {}, link(INAT, 'iNaturalist, Research-grade Observations'), ', photos and names from March to mid-December 2026, through GBIF'),
     el('span', {}, link('https://lks.ndff.nl/versions/1.2.0/', 'NDFF, Lijst Kwetsbare Soorten'), ', version 1.2.0'),
