@@ -58,7 +58,7 @@
         <p id="map-help" class="note"><span class="by-mouse" data-t="mapHelp"></span><span class="by-finger" data-t="mapTouch"></span> <span data-t="mapSea"></span></p>
       </figure>
       <section id="square"></section>
-      <p id="said" role="status"></p>
+      <p id="said" class="unseen" role="status"></p>
     </div>
     <details id="map-table"><summary data-t="asTable"></summary><div class="scroll"></div></details>
   </section>
@@ -81,7 +81,8 @@
       <label class="tick extra"><input type="checkbox" name="museum"><span data-t="onlyMuseum"></span></label>
     </form>
     <div class="steps">
-      <p id="progress" role="status"></p>
+      <p id="progress"></p>
+      <p id="current" class="unseen" role="status"></p>
       <button type="button" class="quiet" id="back"></button>
       <button type="button" id="more"></button>
     </div>

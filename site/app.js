@@ -65,6 +65,7 @@ async function route(moved) {
   if (mine !== latest) return;
   $('status').hidden = true;
   for (const id of Object.keys(views)) $(`view-${id}`).hidden = id !== view;
+  views[view].shown?.();
   const before = $('main').dataset.view;
   $('main').dataset.view = view;
   if (moved && before !== view && !(linked === 'page' && land())) {
@@ -97,9 +98,11 @@ async function begin() {
   if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate') {
     try { places = new Map(JSON.parse(sessionStorage.getItem('places'))); } catch { /* storage is off */ }
   }
+  // The view writes its own choices in the address, which are no link to land on.
+  const linkedTo = location.hash.includes('?');
   await route(false);
   const place = places.get($('main').dataset.view);
-  if (place !== undefined || !land()) scrollTo(0, place ?? 0);
+  if (place !== undefined || !linkedTo || !land()) scrollTo(0, place ?? 0);
 }
 
 translate();

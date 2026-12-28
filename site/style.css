@@ -21,7 +21,7 @@ body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.125rem
 svg text { -webkit-user-select: none; user-select: none; }
 :focus-visible { outline: 3px solid var(--action); outline-offset: 3px; border-radius: 3px; }
 main:focus, #check-filters:focus, #square h2:focus, #map:focus:not(:focus-visible) { outline: none; }
-#said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [hidden] { display: none !important; }
 a { color: var(--action); text-underline-offset: .18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -46,13 +46,6 @@ footer { padding-block: 0 2.5rem; color: var(--soft); font-size: 1rem; }
 footer p { border-top: 1px solid var(--line); padding-top: 1.5rem; }
 .intro { display: grid; gap: .9rem; margin-bottom: 1.75rem; }
 .intro p { max-width: 44rem; }
-
-.know h2 { scroll-margin-top: 1rem; }
-.know h2:focus { outline: none; }
-.know { grid-column: 1 / -1; display: grid; gap: .5rem; }
-.know ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.know li { color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
-.know a { display: inline-block; padding-block: .5rem; font-weight: 700; }
 
 section > *, .reasons > *, .list > *, #square > * { min-width: 0; }
 button, select, input[type=search] { max-width: 100%; font: inherit; color: inherit; min-height: 2.75rem; border-radius: 4px; border: 1px solid var(--soft); background: var(--page); padding: .35rem .8rem; }
@@ -272,6 +265,8 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
   .plate { border: 1px solid; }
   .plate::after { display: none; }
   .filters select { appearance: auto; background: Field; }
+  .button { border: 1px solid; }
+  .groups input:checked + span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
 }
 @media print {
   .top nav, #language, .contents { display: none; }
@@ -279,4 +274,6 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
   .bar span, .key, #map path { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   h1, h2, h3 { break-after: avoid; }
   tr, .tile { break-inside: avoid; }
+  .groups, .tiles { flex-wrap: wrap; overflow: visible; }
+  .record { position: static; max-height: none; overflow: visible; }
 }
