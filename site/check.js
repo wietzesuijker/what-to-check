@@ -13,6 +13,8 @@ const TICKS = ['red', 'alone', 'museum'];
 const SEVERITY = ['CR', 'EN', 'VU', 'NT', 'RE', 'REW'];
 const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
+const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 52rem)').matches;
+const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 let meta, data, typing;
 // The filtered list, one row of records per species and square, and the place of the visitor in it.
 let rows = [], first = 0, chosen = 0;
@@ -179,6 +181,7 @@ function draw(kept) {
   $('held-back').replaceChildren(`${t('heldBack', num(meta.checks.held[0]))} `, el('a', { href: '#methode?loting' }, t('heldBackWhy')), '.');
   $('works').hidden = gap;
   $('works').replaceChildren(`${t('works', once(meta.backtest.rules.listed[2]))} `, el('a', { href: '#methode?werkt' }, t('worksHow')), '.');
+  syncMoreButton();
   batch();
 }
 
@@ -221,10 +224,12 @@ function record() {
     $('record-body').replaceChildren(...detail(row, {
       data, meta, clears: form().list.value !== 'gap' && form().order.value === 'most', awayLabel: awayText(row[0][2]),
     }));
-    $('next').hidden = chosen === rows.length - 1;
+    $('prev').disabled = chosen === 0;
+    $('next').disabled = chosen === rows.length - 1;
+    $('record-pos').textContent = `${num(chosen + 1)} / ${num(rows.length)}`;
     $('record').scrollTop = 0;
     // The link or button in use can be gone in the next record.
-    if (held && !document.activeElement.offsetParent) $('record-name').focus({ preventScroll: true });
+    if (held && (!document.activeElement.offsetParent || document.activeElement.disabled)) $('record-name').focus({ preventScroll: true });
   }
   progress();
 }
@@ -287,7 +292,8 @@ function pick(index) {
   mark(rows[index], 'looked');
   chosen = index;
   if (index < first || index >= last()) batch(); else record();
-  $('tiles').children[chosen - first].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (narrow()) inSight($('tiles'), $('tiles').children[chosen - first]);
+  else $('tiles').children[chosen - first].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   // Near the end of the tiles the sticky record can stick out above the screen.
   if ($('record-name').getBoundingClientRect().top < 0) $('record-name').scrollIntoView({ block: 'nearest' });
   note();
@@ -306,10 +312,26 @@ function turn(by) {
   note();
 }
 
+function hiddenFilterCount() {
+  const { order, species, province } = form();
+  const defaultOrder = near.current() ? 'near' : 'far';
+  return Number(!order.parentElement.hidden && order.value !== defaultOrder)
+    + Number(Boolean(species.value.trim()))
+    + Number(narrow() && province.value !== 'all')
+    + TICKS.filter((name) => form()[name].checked && !form()[name].parentElement.hidden).length;
+}
+
+function syncMoreButton() {
+  const open = $('check-filters').classList.contains('all');
+  const active = open ? 0 : hiddenFilterCount();
+  $('more-filters').textContent = active ? t('moreFiltersCount', active) : t('moreFilters');
+}
+
 // Most filters fold away, so the first photos are in sight.
 function allFilters(open) {
   $('check-filters').classList.toggle('all', open);
   $('more-filters').setAttribute('aria-expanded', String(open));
+  syncMoreButton();
 }
 
 // A visitor who comes back gets these again.
@@ -368,9 +390,28 @@ export function init(loaded) {
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
   $('more').addEventListener('click', () => turn(1));
   $('back').addEventListener('click', () => turn(-1));
+  $('prev').addEventListener('click', () => step(-1));
   $('next').addEventListener('click', () => step(1));
   $('take').addEventListener('click', download);
   $('open').addEventListener('click', () => { mark(rows[chosen], 'opened'); progress(); moved = true; miss(); keep(); });
+  form().species.addEventListener('keydown', (event) => { if (event.key === 'Enter' && coarse()) event.target.blur(); });
+  matchMedia('(max-width: 52rem)').addEventListener('change', syncMoreButton);
+  // Horizontal swipe across the photo stage steps to the previous or next record without blocking scroll, zoom or edge-back.
+  let swipe = null;
+  $('record-body').addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1.01 || !event.target.closest('.mount .stage')) { swipe = null; return; }
+    const touch = event.touches[0];
+    if (touch.clientX < 24 || touch.clientX > innerWidth - 24) { swipe = null; return; }
+    swipe = { x: touch.clientX, y: touch.clientY, t: Date.now() };
+  }, { passive: true });
+  $('record-body').addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+  $('record-body').addEventListener('touchend', (event) => {
+    if (!swipe || event.changedTouches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1.01) { swipe = null; return; }
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - swipe.x, dy = touch.clientY - swipe.y, dt = Date.now() - swipe.t;
+    swipe = null;
+    if (dt < 700 && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
   document.addEventListener('keydown', (event) => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!by || $('view-nakijken').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('input, select, summary')) return;
@@ -406,7 +447,7 @@ export async function show(query) {
     if (form()[name].selectedIndex === -1) form()[name].value = fallback;
   }
   for (const name of TICKS) form()[name].checked = query.has(name);
-  if (['order', 'species', ...TICKS].some((name) => query.has(name))) allFilters(true);
+  if (['order', 'species', ...TICKS].some((name) => query.has(name)) || (narrow() && form().province.value !== 'all')) allFilters(true);
   const asked = Number(query.get('record'));
   // The visitor can have moved on since the address was last written.
   if (asked && asked !== written) missing = asked;

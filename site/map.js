@@ -1,12 +1,14 @@
-import { csv, el, load, options, remember, save, svg, undelta } from './dom.js';
+import { el, load, options, remember, svg, undelta } from './dom.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
+import { bindMapLocate } from './near.js';
+import { squareCsvButton } from './tables.js';
 import { CITIES, bare, common, groupName, placeName, plain, provinceLink, recordUrl, tags, title } from './names.js';
 
 const STEPS = 4;
 const $ = (id) => document.getElementById(id);
 // The group on the map changes together with its data. The form can already show the next one.
-let meta, data, group, expert, picked = null, species = null, values = new Map(), at, frame, near = null;
+let meta, data, group, expert, picked = null, species = null, values = new Map(), at, frame, near = null, mapLocate;
 
 const form = () => $('map-filters').elements;
 // The order in which the counts in g/all.json combine these filters.
@@ -278,41 +280,18 @@ function fill(box) {
   if (picked === null) return box.replaceChildren(...overview());
   const found = values.get(picked);
   const parts = [el('h2', {}, placeName(meta.squares[picked], meta)),
-    el('p', {}, button(t('close'), () => { picked = null; mark(); panel(); note(); }))];
+    el('p', { class: 'square-actions' }, button(t('close'), () => { picked = null; mark(); panel(); note(); }),
+      el('button', { type: 'button', class: 'link mobile-only', onclick: () => { $('map').closest('figure').scrollIntoView({ block: 'start' }); $('map').focus({ preventScroll: true }); } }, t('backToMap')))];
   if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[found?.state ?? 'none']));
   if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t(!found || ticked('alone') || ticked('nophoto') ? 'nothing' : 'squareNone')));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
-  parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())), el('p', { class: 'note' }, t('squareCare')), takeSquare());
+  parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())), el('p', { class: 'note' }, t('squareCare')),
+    squareCsvButton({ square: picked, wanted: group === 'all' ? Object.keys(meta.groups) : [group], meta, only: () => TICKS.filter(ticked), fits }));
   if (group === 'all') return box.replaceChildren(...parts, el('p', {}, t('chooseGroup')), rowsOfGroups());
   const rank = ([index, , photo, , flags]) => (data.species[index][2] ? 0 : 4) + (flags & 1 ? 0 : 2) + (photo ? 0 : 1);
   const rows = data.lone.filter((row) => row[1] === picked && fits(row))
     .sort((a, b) => rank(a) - rank(b) || (b[6] ?? 0) - (a[6] ?? 0) || common(data.species[a[0]]).localeCompare(common(data.species[b[0]]), lang()));
   box.replaceChildren(...parts, ...firstOf(60, rows, speciesItem, { class: 'list' }));
-}
-
-// Every species of the square that passes the filters, one line each, for a spreadsheet.
-// No links to records: a missing link would point out the finds that the trial holds back.
-function takeSquare() {
-  const status = el('span', { role: 'status', class: 'note' });
-  const square = picked, wanted = group === 'all' ? Object.keys(meta.groups) : [group];
-  let busy = false;
-  const take = async () => {
-    if (busy) return;
-    busy = true;
-    const only = TICKS.filter(ticked);
-    status.textContent = ` ${t('loading')}`;
-    let files;
-    try { files = await Promise.all(wanted.map((name) => load(`g/${name}`))); } catch { status.textContent = ` ${t('failed')}`; return; } finally { busy = false; }
-    status.textContent = '';
-    const lines = files.flatMap((file, i) => file.lone.filter((row) => row[1] === square && fits(row, file, (name) => only.includes(name))).map(([index, , photo, noPhoto, flags, , year]) => {
-      const [latin, dutch, red] = file.species[index];
-      return [latin, dutch, groupName(wanted[i]), red && (t('red')[red] ?? red), photo, noPhoto, year, flags & 1 ? t('yes') : '', flags & 2 ? t('yes') : ''];
-    }));
-    const [x, y] = meta.squares[square];
-    const chosen = [...(wanted.length === 1 ? [groupName(wanted[0])] : []), ...only.map((name) => t('only')[name])].map((name) => `-${name.toLowerCase().replaceAll(' ', '-')}`).join('');
-    save(`${t('squareFile')}-${(y / 20).toFixed(2)}-${(x / 20).toFixed(2)}${chosen}-${meta.archive}.csv`, `\ufeff${csv([t('squareColumns'), ...lines], lang() === 'nl' ? ';' : ',')}`);
-  };
-  return el('p', {}, button(t('takeSquare'), take), status);
 }
 
 const reveal = () => $('square').firstElementChild.scrollIntoView({ block: 'nearest' });
@@ -335,13 +314,11 @@ function describe(square) {
   if (state === 'auto') return t('autoRecords', num(value));
   return state ? t('states')[state] : t('ofSpecies', num(n), num(total));
 }
-
 function pick(square) {
   picked = square;
   if (!inView(meta.squares[square])) zoom(square);
   mark(); panel(); note();
 }
-
 function under(event) {
   const map = $('map');
   const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(map.getScreenCTM().inverse());
@@ -349,6 +326,7 @@ function under(event) {
 }
 
 function hover(event) {
+  if (event.pointerType === 'touch') return;
   const tip = $('map-tip');
   const square = under(event);
   tip.hidden = !values.has(square);
@@ -428,14 +406,26 @@ async function find(text) {
   const exact = kind(same);
   const place = town(same) ?? (!exact && !kind(starts) && town(starts));
   const province = provinceLink(text, meta.provinces);
-  if (place && !exact) { visit(place); if (province) $('find-note').append(' ', province); return; }
+  if (place && !exact) { if (byFinger.matches) form().find.blur(); visit(place); if (province) $('find-note').append(' ', province); return; }
   const hit = exact ?? (province ? null : kind(starts) ?? kind((name) => name.includes(wanted)));
   if (!hit) { $('find-note').replaceChildren(province ?? (meta.places.length ? t('findNone', text.trim()) : t('failed'))); return; }
   if (!hit[2]) { $('find-note').textContent = t('withheld', common(hit)); return; }
+  if (byFinger.matches) form().find.blur();
   picked = null;
   if (near) zoom(null);
   mark(); panel();
   choose(hit[2], hit[0]);
+}
+
+function syncMapMore() {
+  const open = $('map-filters').classList.contains('all');
+  const active = open ? 0 : TICKS.filter(ticked).length;
+  $('map-more-filters').textContent = active ? t('moreFiltersCount', active) : t('moreFilters');
+}
+function allMapFilters(open) {
+  $('map-filters').classList.toggle('all', open);
+  $('map-more-filters').setAttribute('aria-expanded', String(open));
+  syncMapMore();
 }
 
 export function init(loaded, report) {
@@ -464,8 +454,16 @@ export function init(loaded, report) {
     $('find-note').textContent = '';
     if (name === 'group') { picked = null; return choose(value); }
     remember('kaart', address(form().group.value, asked));
+    syncMapMore();
     const done = refresh(asked), mine = latest;
     done.catch((error) => { if (mine === latest) fail(error); });
+  });
+  $('map-more-filters').addEventListener('click', () => allMapFilters(!$('map-filters').classList.contains('all')));
+  mapLocate = bindMapLocate({
+    getMeta: () => meta,
+    isHidden: () => $('view-kaart').hidden,
+    onNote: (text) => { $('find-note').textContent = text; },
+    onSquare: (square) => { if (byFinger.matches) zoom(square); pick(square); $('map').closest('figure').scrollIntoView({ block: 'start' }); },
   });
   $('map-filters').addEventListener('submit', (event) => event.preventDefault());
   // While its suggestions are open, Safari sends no change event on Enter, only a late one when the field is left.
@@ -489,6 +487,8 @@ export async function show(query) {
   form().group.value = meta.groups[wanted] ? wanted : 'all';
   form().measure.value = query.get('measure') === 'share' ? 'share' : 'count';
   for (const name of TICKS) form()[name].checked = query.has(name);
+  if (TICKS.some((name) => query.has(name))) allMapFilters(true); else syncMapMore();
+  mapLocate?.sync();
   clearTimeout(noting);
   const before = picked;
   picked = at.get(query.get('square')) ?? null;
