@@ -79,6 +79,7 @@ async function begin() {
   try {
     // Place names are welcome but not needed, so a slow file holds the page up for a second at most.
     const names = load('places').catch(() => []);
+    if (!/^#(kaart|steekproef|methode)/.test(location.hash)) load('check').catch(() => {});
     meta = { ...await load('meta'), places: [] };
     const added = names.then((list) => { meta.places = list; });
     await Promise.race([added, new Promise((done) => { setTimeout(done, 1000); })]);

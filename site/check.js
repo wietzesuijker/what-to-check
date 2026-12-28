@@ -10,7 +10,7 @@ const TICKS = ['red', 'alone', 'museum'];
 const SEVERITY = ['CR', 'EN', 'VU', 'NT', 'RE', 'REW'];
 const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
-let meta, data, evidence, typing;
+let meta, data, typing;
 // The filtered list, one row of records per species and square, and the place of the visitor in it.
 let rows = [], first = 0, chosen = 0;
 
@@ -121,7 +121,7 @@ function record() {
     const held = $('record').contains(document.activeElement);
     $('record-name').replaceChildren(...title(data.species[row[0][1]]));
     $('open').href = recordUrl(row[0][0]);
-    $('record-body').replaceChildren(...detail(row, { data, evidence, meta, clears: form().list.value !== 'gap' && form().order.value === 'most' }));
+    $('record-body').replaceChildren(...detail(row, { data, meta, clears: form().list.value !== 'gap' && form().order.value === 'most' }));
     $('next').hidden = chosen === rows.length - 1;
     $('record').scrollTop = 0;
     // The link or button in use can be gone in the next record.
@@ -198,7 +198,7 @@ export function init(loaded) {
 }
 
 export async function show(query) {
-  [data, evidence] = await Promise.all([load('check'), load('known')]);
+  data = await load('check');
   const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().list, [['unusual', t('listUnusual')], ['gap', t('listGap')]]);
   options(form().order, [['far', t('orderFar')], ['most', t('orderMost')]]);

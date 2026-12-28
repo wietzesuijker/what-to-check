@@ -1,4 +1,4 @@
-import { el } from './dom.js';
+import { el, load } from './dom.js';
 import { date, num, t } from './i18n.js';
 import { GAP, OFF_SEASON, place, season } from './evidence.js';
 import { common, placeName, recordUrl, tags } from './names.js';
@@ -59,8 +59,17 @@ export function state(node, seen, current) {
   node.querySelector(':scope > button').setAttribute('aria-current', String(current));
 }
 
+// The file behind the map and season is large, so the tiles do not wait for it.
+function evidence(draw) {
+  const box = el('div', { class: 'evidence' });
+  const fill = () => load('known').then((known) => box.replaceChildren(...draw(known)),
+    () => box.replaceChildren(el('p', {}, t('failed'), ' ', el('button', { type: 'button', onclick: fill }, t('retry')))));
+  fill();
+  return box;
+}
+
 // Everything needed to weigh one record: the photo beside where and when experts approved the species.
-export function detail([record, ...others], { data, evidence, meta, clears }) {
+export function detail([record, ...others], { data, meta, clears }) {
   const [id, index, square, year, day, km, flags, photo, licence, stage, sources, source, seen] = record;
   const species = data.species[index];
   const name = common(species);
@@ -79,7 +88,7 @@ export function detail([record, ...others], { data, evidence, meta, clears }) {
         stageName && stageName !== 'unknown' ? ` ${t('stage')}: ${t('stages')[stageName] ?? stageName}.` : ''),
       el('p', { class: 'tags' }, tags(species)),
       el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason)))),
-    el('div', { class: 'evidence' }, place(meta.squares, evidence[index][0], square, km), season(evidence[index][1], year, day)),
+    evidence(({ [index]: [squares, days] }) => [place(meta.squares, squares, square, km), season(days, year, day)]),
     specimen ? sheet(specimen, name) : null,
     others.length ? el('details', {}, el('summary', {}, t(clears ? 'clears' : 'sameSquare', num(others.length))),
       el('ul', {}, others.map((other) => el('li', {}, el('a', { href: recordUrl(other[0]), target: '_blank', rel: 'noopener' }, date(other[3], other[4])))))) : null,
