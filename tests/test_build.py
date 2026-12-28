@@ -121,10 +121,6 @@ def test_site_data_from_a_small_archive(tmp_path):
     assert check["records"][0][10:] == [1, 0, 1999] and check["sources"] == [["m", "Museum"]]
     assert check["specimens"] == {f"0,{square[130, 1064]}": ["L.1", 1932]}
     assert read["sources.json"] == [["m", "Museum", "10.1/a", "l"]]
-    opening = read["opening.json"]
-    assert opening["record"] == check["records"][0] and opening["licence"] == "by-nc"
-    assert opening["species"][0] == "Aglais io" and opening["evidence"] == read["known.json"][0]
-    assert opening["groups"] == {"butterflies": 2}
     ((steps, periods),) = read["known.json"]
     assert steps == [square[102, 1041]]
     assert periods[17] == 60 and sum(periods) == 60 and len(periods) == build.PERIODS
@@ -133,20 +129,12 @@ def test_site_data_from_a_small_archive(tmp_path):
     assert "Private Person" not in "".join(p.read_text() for p in out.rglob("*.json"))
 
 
-def test_a_spot_is_inland_until_the_distance_reaches_a_missing_square():
-    squares = {(x, y) for x in range(9) for y in range(9)}
-    assert build.within(squares, (4, 4), 15)
-    assert not build.within(squares, (4, 4), 18)  # five squares west is 17 km
-    assert not build.within(squares - {(5, 5)}, (4, 4), 15)
-
-
 def test_shielded_species_are_never_pointed_to(tmp_path):
     for level in ("record", "map"):
         example(tmp_path / level, level)
         out = tmp_path / f"site-{level}"
         build.main(tmp_path / level, out, "2026-12-22")
         assert json.loads((out / "check.json").read_text())["records"] == []
-        assert json.loads((out / "opening.json").read_text()) is None
         group = json.loads((out / "g" / "butterflies.json").read_text())
         assert [names[0] for names in group["species"]] == ["Vanessa atalanta"]
         assert json.loads((out / "e" / "butterflies.json").read_text()) == [[]]
@@ -173,7 +161,7 @@ def test_a_find_held_back_for_the_trial_is_linked_nowhere(tmp_path):
     held_back(data, [("Aglais io", 130, 1064, True), ("Aglais io", 103, 1041, False)])
     build.main(data, out, "2026-12-22")
     assert json.loads((out / "meta.json").read_text())["checks"]["held"] == [1, 2]
-    text = "".join((out / name).read_text() for name in ("check.json", "opening.json"))
+    text = (out / "check.json").read_text()
     assert "62" not in text and "63" not in text and "L.1" not in text
     lone = json.loads((out / "g" / "butterflies.json").read_text())["lone"]
     assert [row[5] for row in lone if row[4] & 1] == [0, 0]

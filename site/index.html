@@ -15,10 +15,10 @@
 <body>
 <a class="skip" id="skip" href="#main" data-t="skip">Naar de inhoud</a>
 <header class="top">
-  <a class="name" href="#kaart" data-t="name">Wat eerst nakijken?</a>
+  <a class="name" href="#nakijken" data-t="name">Wat eerst nakijken?</a>
   <nav aria-label="Hoofdmenu" data-t-label="menu">
-    <a href="#kaart" data-t="map">Kaart</a>
     <a href="#nakijken" data-t="check">Nakijken</a>
+    <a href="#kaart" data-t="map">Kaart</a>
     <a href="#steekproef" data-t="sample">Steekproef</a>
     <a href="#methode" data-t="method">Methode</a>
   </nav>
@@ -32,7 +32,6 @@
     <div class="intro">
       <h1 data-t="mapTitle"></h1>
     </div>
-    <div id="opening" class="opening" hidden></div>
     <div class="intro">
       <h2 data-t="mapAll"></h2>
       <p id="map-lead"></p>
@@ -68,11 +67,10 @@
     <div class="intro">
       <h1 data-t="checkTitle"></h1>
       <p id="check-lead"></p>
-      <p><span data-t="checkHow"></span><a href="#steekproef" data-t="checkSample"></a>.</p>
     </div>
     <form class="filters" id="check-filters" tabindex="-1">
+      <fieldset><legend data-t="know"></legend><div id="groups" class="groups"></div></fieldset>
       <label><span data-t="list"></span><select name="list"></select></label>
-      <label><span data-t="group"></span><select name="group"></select></label>
       <button type="button" class="link" id="more-filters" aria-expanded="false" data-t="moreFilters"></button>
       <label class="extra"><span data-t="order"></span><select name="order"></select></label>
       <label class="extra"><span data-t="province"></span><select name="province"></select></label>
@@ -82,11 +80,28 @@
       <label class="tick extra"><input type="checkbox" name="alone"><span data-t="onlyAlone"></span></label>
       <label class="tick extra"><input type="checkbox" name="museum"><span data-t="onlyMuseum"></span></label>
     </form>
-    <p id="check-count" role="status"></p>
-    <p id="held-back"></p>
-    <ul class="key-line"><li><span class="key ink"></span><span data-t="approved"></span></li><li><span class="key ring"></span><span data-t="thisRecord"></span></li></ul>
-    <ol id="cards" class="cards"></ol>
-    <button type="button" id="more" data-t="more" hidden></button>
+    <div class="steps">
+      <p id="progress" role="status"></p>
+      <button type="button" class="quiet" id="back"></button>
+      <button type="button" id="more"></button>
+    </div>
+    <div class="board" id="board">
+      <ol id="tiles" class="tiles"></ol>
+      <section id="record" class="record" aria-labelledby="record-name">
+        <h2 id="record-name" tabindex="-1"></h2>
+        <div class="steps">
+          <a class="button" id="open" target="_blank" rel="noopener" data-t="openRecord"></a>
+          <button type="button" id="next" data-t="next"></button>
+        </div>
+        <div id="record-body" class="record-body"></div>
+        <ul class="key-line"><li><span class="key ink"></span><span data-t="approved"></span></li><li><span class="key ring"></span><span data-t="thisRecord"></span></li></ul>
+      </section>
+    </div>
+    <div class="about">
+      <p id="check-count"></p>
+      <p><span data-t="checkHow"></span><a href="#steekproef" data-t="checkSample"></a>.</p>
+      <p id="held-back"></p>
+    </div>
   </section>
 
   <section id="view-steekproef" hidden>

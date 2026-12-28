@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-from math import hypot
 from pathlib import Path
 
 import duckdb
@@ -17,7 +16,6 @@ import pandas as pd
 
 from what_to_check.names import view_elsewhere
 from what_to_check.places import read_places
-from what_to_check.risk import SQUARE_KM
 from what_to_check.spread import new_squares
 from what_to_check.status import connect
 
@@ -127,19 +125,6 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     return summary
 
 
-def within(squares: set[tuple[int, int]], spot: tuple[int, int], km: float) -> bool:
-    """Whether every square within this distance of the spot is one of these squares."""
-    wide, high = SQUARE_KM
-    x, y = spot
-    across, up = int(km / wide), int(km / high)
-    return all(
-        (x + i, y + j) in squares
-        for i in range(-across, across + 1)
-        for j in range(-up, up + 1)
-        if hypot(i * wide, j * high) <= km
-    )
-
-
 def leads(rows: pd.DataFrame) -> np.ndarray:
     """The first ``LEAD`` unusual squares of each threatened or invasive species.
 
@@ -216,26 +201,8 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
             "records": records,
         },
     )
-    evidence = write_known(db, species, out)
+    write_known(db, species, out)
     unusual = rows[rows.far | rows.off_season]
-    # The front page tells the story of the first far record, from a file of its own to stay light.
-    # No unseen place abroad may be nearer than the nearest known one,
-    # whose distance is rounded.
-    grid = {i: (x, y) for x, y, i in db.sql("SELECT x, y, square FROM squares").fetchall()}
-    far = [record for record in records if record[5]]
-    inland = (r for r in far if within(set(grid.values()), grid[r[2]], r[5] + 0.5))
-    first = next(inland, far[0] if far else None)
-    dump(
-        out / "opening.json",
-        first
-        and {
-            "species": species_rows(species.iloc[[first[1]]])[0],
-            "evidence": evidence[first[1]],
-            "record": first,
-            "licence": licences[first[8]],
-            "groups": unusual.group.value_counts().sort_index().to_dict(),
-        },
-    )
     held = db.sql("SELECT count(*) FILTER (held), count(*) FROM trial").fetchall()[0]
     return {
         "unusual": len(unusual),
@@ -245,7 +212,7 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     }
 
 
-def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path) -> list[list]:
+def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path) -> None:
     """Where and when experts approved each listed species: squares, and records per 10 days."""
     db.register("listed", species[["species"]])
     where = db.sql("""
@@ -264,7 +231,6 @@ def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path)
         by_period = counts.loc[name].tolist() if name in counts.index else [0] * PERIODS
         rows.append([steps(places.get(name, [])), by_period])
     dump(out / "known.json", rows)
-    return rows
 
 
 def write_sources(db: duckdb.DuckDBPyConnection, out: Path) -> None:

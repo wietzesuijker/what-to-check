@@ -5,7 +5,7 @@ import * as check from './check.js';
 import * as sample from './sample.js';
 import * as method from './method.js';
 
-const views = { kaart: map, nakijken: check, steekproef: sample, methode: method };
+const views = { nakijken: check, kaart: map, steekproef: sample, methode: method };
 const titles = { kaart: 'map', nakijken: 'check', steekproef: 'sample', methode: 'method' };
 const $ = (id) => document.getElementById(id);
 
@@ -50,7 +50,7 @@ let latest = 0;
 async function route(moved) {
   const mine = ++latest;
   const [name, query] = location.hash.slice(1).split('?');
-  const view = views[name] ? name : 'kaart';
+  const view = views[name] ? name : 'nakijken';
   for (const link of document.querySelectorAll('.top nav a')) {
     if (link.hash.split('?')[0] === `#${view}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
