@@ -124,6 +124,8 @@ uv run python -m what_to_check.photo_test result data
 uv run python -m what_to_check.second_look fetch data
 for step in older altered newer; do uv run --group photo python -m what_to_check.second_look $step data; done
 uv run python -m what_to_check.second_look result data
+# Shows how the fixed weights in both photo orders were fitted.
+uv run python -m what_to_check.weights data
 
 uv run python -m what_to_check.build data site/data 2026-12-22
 

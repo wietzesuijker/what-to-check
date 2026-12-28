@@ -11,6 +11,7 @@ Run as: python -m what_to_check.rank names.csv > order.csv
 from __future__ import annotations
 
 import sys
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -27,10 +28,15 @@ def disagreements_first(name, newer, newer_sure) -> np.ndarray:
 
 def rank(file) -> pd.DataFrame:
     try:
-        rows = pd.read_csv(file, dtype=str, keep_default_na=False, index_col=False)
+        with warnings.catch_warnings():
+            # pandas only warns when it drops a field that has no column
+            warnings.simplefilter("error", pd.errors.ParserWarning)
+            rows = pd.read_csv(file, dtype=str, keep_default_na=False, index_col=False)
     except pd.errors.EmptyDataError:
         raise SystemExit("The file is empty.") from None
-    except (OSError, UnicodeDecodeError, pd.errors.ParserError) as error:
+    except OSError as error:
+        raise SystemExit(f"Cannot open the file: {error}") from None
+    except (UnicodeDecodeError, pd.errors.ParserError, pd.errors.ParserWarning) as error:
         raise SystemExit(f"Cannot read this as a CSV in UTF-8: {error}") from None
     if missing := [column for column in NEEDED if column not in rows]:
         raise SystemExit(

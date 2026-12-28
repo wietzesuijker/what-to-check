@@ -303,10 +303,15 @@ def steps(d: pd.DataFrame) -> list[dict]:
     return rows
 
 
+def terms(d: pd.DataFrame) -> list[pd.Series]:
+    """What WEIGHTS weigh: the logit of the confidence and the distance."""
+    sure = d.p1.clip(1e-6, 1 - 1e-6)
+    return [np.log(sure / (1 - sure)), np.log1p(d.squares_away)]
+
+
 def effort(d: pd.DataFrame) -> dict:
     """Share of the mistakes found by checking the first photos of two orders."""
-    sure = d.p1.clip(1e-6, 1 - 1e-6)
-    combined = WEIGHTS[0] * np.log(sure / (1 - sure)) + WEIGHTS[1] * np.log1p(d.squares_away)
+    combined = sum(w * term for w, term in zip(WEIGHTS, terms(d), strict=True))
     wrong, species = d.wrong.to_numpy(), pd.factorize(d.s1)[0]
     orders = [np.argsort(by.to_numpy(), kind="stable") for by in (d.p1, -combined)]
     place = [np.argsort(order) for order in orders]

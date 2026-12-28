@@ -53,11 +53,14 @@ NAMES = ["truth", "given", "newer"]
 SCORES = ["sure", "newer_sure", "altered", "squares_away", "known", "repeated"]
 
 
-def doubt(d: pd.DataFrame, weights: tuple = WEIGHTS) -> np.ndarray:
-    """The altered copies, the distance and the number of expert records in one score."""
+def terms(d: pd.DataFrame) -> list[pd.Series]:
+    """What WEIGHTS weigh: the altered copies, the distance and the number of expert records."""
     sure = d.altered.clip(1e-9, 1 - 1e-7)
-    parts = np.log(sure / (1 - sure)), np.log1p(d.squares_away), np.log1p(d.known)
-    return sum(w * part for w, part in zip(weights, parts, strict=True)).to_numpy()
+    return [np.log(sure / (1 - sure)), np.log1p(d.squares_away), np.log1p(d.known)]
+
+
+def doubt(d: pd.DataFrame, weights: tuple = WEIGHTS) -> np.ndarray:
+    return sum(w * term for w, term in zip(weights, terms(d), strict=True)).to_numpy()
 
 
 def orders(d: pd.DataFrame) -> dict[str, np.ndarray]:
@@ -188,13 +191,16 @@ def publishable(d: pd.DataFrame, taxa: pd.DataFrame) -> pd.DataFrame:
 if __name__ == "__main__":
     step, data = sys.argv[1], Path(sys.argv[2])
     earlier, third = [data / "photo_test", data / "photo_test_2"], data / "photo_test_3"
+    # The weights are fitted on the first two samples, so those need the same names and copies.
     if step == "fetch":
         photo_test.again(earlier, third)
         photo_test.fetch(data, third)
     elif step == "older":
-        photo_test.guess(third, "bioclip-2", "older")
+        for root in [*earlier, third]:
+            photo_test.guess(root, "bioclip-2", "older")
     elif step == "altered":
-        alter(third)
+        for root in [*earlier, third]:
+            alter(root)
     elif step == "newer":
         photo_test.guess(third)
     elif step == "result":
