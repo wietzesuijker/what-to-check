@@ -125,6 +125,9 @@ function labels() {
     label.textContent = bare(name);
     return [svg('circle', { cx, cy, r: near ? 1 : 2.6 }), label];
   }));
+  // From the middle to the edge of the close view, less the gap beside the dot. One place name is longer.
+  const room = X(9.2) - X(0) - 4.4;
+  if (near) for (const label of $('labels').querySelectorAll('text')) if (label.getComputedTextLength() > room) { label.setAttribute('textLength', room); label.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
 }
 
 // A square is too small for a finger, so a tap first brings its surroundings close.
