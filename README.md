@@ -21,7 +21,7 @@ A record that stands out is worth checking. It is not necessarily wrong, and it 
 
 **A test with photo recognition.** BioCLIP 2.5 is a public AI model that names the species in a photo. It was shown 60,000 Dutch iNaturalist photos taken after its release. Sometimes it was almost certain of a name. If the species was unusual for that place, about 1 in 10 of those names were mistakes. Otherwise it was fewer than 1 in 100. Much of that gap is because the model was less sure of the unusual ones, and because rare species are harder. The place still adds a little to what the model's own confidence tells you. It misses most mistakes, because those are in places that look normal.
 
-**When a newer model comes out.** Let it look at the approved photos again, and check first the ones where it gives another name, then the ones it is least sure of. In a test with BioCLIP 2 and the newer BioCLIP 2.5, checking 1% of the photos in that order found 58 of 116 mistakes. That test used iNaturalist photos, not the model of Observation.org.
+**When a newer model comes out.** Let it look at the approved photos again, and check first the ones where it gives another name, then the ones it is least sure of. In a test with BioCLIP 2 and the newer BioCLIP 2.5, checking 1% of the photos in that order found 58 of 116 mistakes. Names the older model was at least 90% sure of counted as approved. That test used iNaturalist photos, not the model of Observation.org.
 
 **Does the list help experts?** That is being tested. A random 728 finds are kept off the list, to compare in 2028 with those that are on it. The rules were fixed beforehand and are in [trial.py](src/what_to_check/trial.py).
 
