@@ -28,11 +28,12 @@ function translate() {
 }
 
 // A link in the text with a choice in it lands on that choice. The menu starts at the top.
-const landing = { nakijken: 'check-filters' };
+const landing = { nakijken: 'check-filters', kaart: 'square' };
 function land() {
   const choice = location.hash.split('?')[1];
+  const view = $('main').dataset.view;
   // Looked up each time, as a change of language makes new headings.
-  const target = () => choice && ($(choice) ?? $(landing[$('main').dataset.view]));
+  const target = () => choice && ($(choice) ?? (view !== 'kaart' || new URLSearchParams(choice).has('square') ? $(landing[view]) : null));
   if (!target()) return false;
   const go = () => scrollTo(0, target().getBoundingClientRect().top + scrollY - 16);
   go();

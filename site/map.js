@@ -1,4 +1,4 @@
-import { el, load, options, remember, svg, undelta } from './dom.js';
+import { csv, el, load, options, remember, save, svg, undelta } from './dom.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
 import { CITIES, bare, common, groupName, placeName, recordUrl, tags, title } from './names.js';
@@ -15,7 +15,7 @@ const ticked = (name) => form()[name].checked;
 // The filters in words, behind a text that says what is counted.
 const kept = () => { const names = TICKS.filter(ticked).map((name) => t('only')[name]); return names.length ? ` (${names.join(', ')})` : ''; };
 const column = () => TICKS.reduce((n, name, i) => n + (ticked(name) << i), 2);
-const fits = ([index, , photo, , flags]) => (!ticked('red') || data.species[index][2]) && (!ticked('alone') || !(flags & 2)) && (!ticked('nophoto') || !photo);
+const fits = ([index, , photo, , flags], { species } = data, on = ticked) => (!on('red') || species[index][2]) && (!on('alone') || !(flags & 2)) && (!on('nophoto') || !photo);
 
 // One species has three states per square: approved by an expert, automatic only, or not reported.
 function computeSpecies() {
@@ -202,13 +202,22 @@ function speciesItem([index, , photo, noPhoto, flags, newest, year]) {
 
 // Every choice is in the address, so a view can be shared.
 function address(chosen, latin) {
-  const { measure } = form();
+  const [x, y] = meta.squares[picked] ?? [];
   return new URLSearchParams({
-    ...(chosen !== 'all' && { group: chosen }), ...(latin && { species: latin }), ...(measure.value === 'share' && { measure: 'share' }),
-    ...Object.fromEntries(TICKS.filter(ticked).map((name) => [name, 1])),
+    ...(chosen !== 'all' && { group: chosen }), ...(latin && { species: latin }), ...(form().measure.value === 'share' && { measure: 'share' }),
+    ...Object.fromEntries(TICKS.filter(ticked).map((name) => [name, 1])), ...(picked !== null && { square: `${x},${y}` }),
   });
 }
+let noting, noted = -Infinity;
+function note() {
+  // Safari limits address changes, and a held arrow key passes many squares.
+  clearTimeout(noting);
+  const write = () => { noted = performance.now(); remember('kaart', address(form().group.value, asked)); };
+  const wait = noted + 300 - performance.now();
+  if (wait > 0) noting = setTimeout(write, wait); else write();
+}
 function choose(chosen, latin) {
+  clearTimeout(noting);
   const query = address(chosen, latin);
   location.hash = `kaart${query.size ? `?${query}` : ''}`;
 }
@@ -251,11 +260,16 @@ function photoNote() {
     ' ', el('a', { href: '#methode?foto' }, t('photoHow')), '. ', t('photoCare'));
 }
 
+function announce() {
+  $('said').textContent = picked === null ? '' : `${placeName(meta.squares[picked], meta)}: ${values.has(picked) ? describe(picked) : t('nothing')}`;
+}
+
 function panel() {
   const box = $('square');
   const held = box.contains(document.activeElement);
   fill(box);
-  $('said').textContent = picked === null ? '' : `${placeName(meta.squares[picked], meta)}: ${values.has(picked) ? describe(picked) : t('nothing')}`;
+  box.firstElementChild.id = 'square-title';
+  announce();
   // The pressed button is gone, so keyboard users continue at the new heading.
   if (held) { box.firstElementChild.tabIndex = -1; box.firstElementChild.focus(); }
 }
@@ -264,16 +278,41 @@ function fill(box) {
   if (picked === null) return box.replaceChildren(...overview());
   const found = values.get(picked);
   const parts = [el('h2', {}, placeName(meta.squares[picked], meta)),
-    el('p', {}, button(t('close'), () => { picked = null; mark(); panel(); }))];
+    el('p', {}, button(t('close'), () => { picked = null; mark(); panel(); note(); }))];
   if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[found?.state ?? 'none']));
   if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t(!found || ticked('alone') || ticked('nophoto') ? 'nothing' : 'squareNone')));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
-  parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())));
+  parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())), el('p', { class: 'note' }, t('squareCare')), takeSquare());
   if (group === 'all') return box.replaceChildren(...parts, el('p', {}, t('chooseGroup')), rowsOfGroups());
   const rank = ([index, , photo, , flags]) => (data.species[index][2] ? 0 : 4) + (flags & 1 ? 0 : 2) + (photo ? 0 : 1);
   const rows = data.lone.filter((row) => row[1] === picked && fits(row))
     .sort((a, b) => rank(a) - rank(b) || (b[6] ?? 0) - (a[6] ?? 0) || common(data.species[a[0]]).localeCompare(common(data.species[b[0]]), lang()));
   box.replaceChildren(...parts, ...firstOf(60, rows, speciesItem, { class: 'list' }));
+}
+
+// Every species of the square that passes the filters, one line each, for a spreadsheet.
+// No links to records: a missing link would point out the finds that the trial holds back.
+function takeSquare() {
+  const status = el('span', { role: 'status', class: 'note' });
+  const square = picked, wanted = group === 'all' ? Object.keys(meta.groups) : [group];
+  let busy = false;
+  const take = async () => {
+    if (busy) return;
+    busy = true;
+    const only = TICKS.filter(ticked);
+    status.textContent = ` ${t('loading')}`;
+    let files;
+    try { files = await Promise.all(wanted.map((name) => load(`g/${name}`))); } catch { status.textContent = ` ${t('failed')}`; return; } finally { busy = false; }
+    status.textContent = '';
+    const lines = files.flatMap((file, i) => file.lone.filter((row) => row[1] === square && fits(row, file, (name) => only.includes(name))).map(([index, , photo, noPhoto, flags, , year]) => {
+      const [latin, dutch, red] = file.species[index];
+      return [latin, dutch, groupName(wanted[i]), red && (t('red')[red] ?? red), photo, noPhoto, year, flags & 1 ? t('yes') : '', flags & 2 ? t('yes') : ''];
+    }));
+    const [x, y] = meta.squares[square];
+    const chosen = [...(wanted.length === 1 ? [groupName(wanted[0])] : []), ...only.map((name) => t('only')[name])].map((name) => `-${name.toLowerCase().replaceAll(' ', '-')}`).join('');
+    save(`${t('squareFile')}-${(y / 20).toFixed(2)}-${(x / 20).toFixed(2)}${chosen}-${meta.archive}.csv`, `\ufeff${csv([t('squareColumns'), ...lines], lang() === 'nl' ? ';' : ',')}`);
+  };
+  return el('p', {}, button(t('takeSquare'), take), status);
 }
 
 const reveal = () => $('square').firstElementChild.scrollIntoView({ block: 'nearest' });
@@ -300,7 +339,7 @@ function describe(square) {
 function pick(square) {
   picked = square;
   if (!inView(meta.squares[square])) zoom(square);
-  mark(); panel();
+  mark(); panel(); note();
 }
 
 function under(event) {
@@ -451,6 +490,11 @@ export async function show(query) {
   form().group.value = meta.groups[wanted] ? wanted : 'all';
   form().measure.value = query.get('measure') === 'share' ? 'share' : 'count';
   for (const name of TICKS) form()[name].checked = query.has(name);
+  clearTimeout(noting);
+  const before = picked;
+  picked = at.get(query.get('square')) ?? null;
+  if (picked === null || !inFrame(meta.squares[picked])) { picked = null; query.delete('square'); }
   remember('kaart', query);
   await refresh(query.get('species') ?? undefined);
+  if (picked !== null && picked !== before && (byFinger.matches || !inView(meta.squares[picked]))) { zoom(picked); announce(); }
 }
