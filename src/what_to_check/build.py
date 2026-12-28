@@ -61,7 +61,7 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     totals_all: dict[int, list[int]] = {}
     for (group,) in db.sql('SELECT DISTINCT "group" FROM cells ORDER BY 1').fetchall():
         mine = db.execute(
-            """SELECT c.* REPLACE (s.province AS province), s.square, coalesce(f.far, false) AS far,
+            """SELECT c.*, s.square, coalesce(f.far, false) AS far,
               e.species IS NOT NULL AS elsewhere, coalesce(n.id, 0) AS newest
             FROM cells c JOIN squares s USING (x, y) LEFT JOIN far f USING (species, x, y)
             LEFT JOIN newest n USING (species, x, y)
