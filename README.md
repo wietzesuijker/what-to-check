@@ -85,6 +85,9 @@ uv run python -m what_to_check.caution data
 # Where a species rested on automatic approvals without a photo, how often a first photo brought an expert.
 uv run python -m what_to_check.revisit data
 
+# How many species fall a rarity class without automatic approvals, over ten years and over single years.
+uv run python -m what_to_check.rarity data
+
 # Whether the rules find wrong names from a photo model, on Dutch iNaturalist photos. The guess steps need a Mac with Apple silicon. GBIF changes over time, so a new collect gives slightly other numbers.
 for step in collect known fetch; do uv run python -m what_to_check.photo_test $step data; done
 uv run --with torch --with open_clip_torch python -m what_to_check.photo_test guess data

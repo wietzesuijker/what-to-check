@@ -1,13 +1,13 @@
 import { el, load } from './dom.js';
 import { isoDate, lang, num, pct, t } from './i18n.js';
 import { common, groupName } from './names.js';
-import { gap, legend, of, once, points, ratio, scroll, share, table, small } from './tables.js';
+import { rarity } from './rarity.js';
+import { fold, gap, legend, of, once, points, ratio, scroll, share, small, table, years } from './tables.js';
 
 let meta, sources, headings = [];
 const link = (href, text) => el('a', { href, rel: 'noopener' }, text);
 const h2 = (text, id) => el('h2', { tabindex: '-1', ...(id && { id }) }, text);
 const p = (...parts) => el('p', {}, ...parts);
-const fold = (summary, ...nodes) => el('details', {}, el('summary', {}, summary), nodes);
 const ul = (...items) => el('ul', {}, items.map((item) => el('li', {}, item)));
 const ARCHIVE = 'https://doi.org/10.15468/5nilie';
 const INAT = 'https://doi.org/10.15468/ab3s5x';
@@ -79,16 +79,6 @@ function newcomers(head, speciesHead, summary) {
     table(speciesHead, species.map(([latin, dutchName, , all, lone]) => [common([latin, dutchName]), num(all), num(lone)])));
 }
 
-function years(head, rows) {
-  return scroll(el('table', {},
-    el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
-    el('tbody', {}, rows.map(([year, all, auto]) => {
-      const bar = el('span');
-      bar.style.width = `${(100 * auto) / all}%`;
-      return el('tr', { title: `${num(auto)} / ${num(all)}` }, el('td', {}, String(year)), el('td', { class: 'bar' }, bar), el('td', {}, pct(auto / all)));
-    }))));
-}
-
 const dutch = (f) => [
   el('h1', {}, 'Zo is dit gemaakt, en dit is nog onbekend'),
   p('Vrijwilligers en automatische goedkeuring maken samen een schat aan gegevens mogelijk. Kenners kunnen niet alles bekijken. Deze site wijst waarnemingen aan die een extra blik waard zijn. Of dat helpt, meet een proef.'),
@@ -114,6 +104,7 @@ const dutch = (f) => [
   fold('Welke statussen het archief gebruikt',
     p('Bij elke waarneming staat een van drie statussen: ‘Approved | Automated’, ‘Approved | Expert’ of ‘Approved | Expert | Evidence’. De eerste geldt hier als automatisch, de andere twee als goedgekeurd door een kenner.'),
     p('Het archief toont alleen de status van nu. Keurt een kenner een automatisch goedgekeurde waarneming alsnog goed, dan staat ze in een volgend archief als goedgekeurd door een kenner. Hoeveel waarnemingen eerst automatisch waren, is er dus niet uit af te lezen.')),
+  ...rarity(meta),
   h2('De kaart'),
   p(`Een vak is 0,05 bij 0,05 graad, ongeveer 3,4 bij 5,6 kilometer. Preciezere coördinaten geeft het archief niet voor Nederland. Voor elke soort in elk vak, zonder de kwetsbare soorten, is geteld of minstens één waarneming door een kenner is goedgekeurd. In ${num(f.lone)} van de ${num(f.cells)} combinaties was dat niet zo. Alleen Nederlandse waarnemingen tellen mee. Dicht bij de grens kan een soort dus vlakbij in België of Duitsland bekend zijn, zonder dat je dat hier ziet.`),
   fold('Staat de soort dan wel in een andere bron?',
@@ -308,6 +299,7 @@ const english = (f) => [
   fold('Which statuses the archive uses',
     p('Each record has one of three statuses: ‘Approved | Automated’, ‘Approved | Expert’ or ‘Approved | Expert | Evidence’. The first counts here as automatic, the other two as approved by an expert.'),
     p('The archive shows only the status of today. If an expert later approves a record that was approved automatically, the next archive lists it as approved by an expert. So it cannot tell how many records were automatic at first.')),
+  ...rarity(meta),
   h2('The map'),
   p(`A square is 0.05 by 0.05 degrees, about 3.4 by 5.6 kilometres. The archive gives no finer coordinates for the Netherlands. For every species in every square, vulnerable species left out, the map counts whether an expert approved at least one record. In ${num(f.lone)} of the ${num(f.cells)} combinations none had been. Only Dutch records count. Close to the border a species can therefore be known nearby in Belgium or Germany without showing here.`),
   fold('Does another source have the species?',

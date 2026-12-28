@@ -86,6 +86,7 @@ def example(data: Path, shielded: str | None = None) -> None:
     (data / "caution.json").write_text("{}")
     (data / "revisit.json").write_text("{}")
     (data / "photo_test.json").write_text("{}")
+    (data / "rarity.json").write_text("{}")
     (data / "second_look.json").write_text("{}")
     (data / "followup.json").write_text("{}")
 

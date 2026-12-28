@@ -357,6 +357,7 @@ def main(data: Path, out: Path, archive: str) -> None:
             "caution": json.loads((data / "caution.json").read_text()),
             "revisit": json.loads((data / "revisit.json").read_text()),
             "photo_test": json.loads((data / "photo_test.json").read_text()),
+            "rarity": json.loads((data / "rarity.json").read_text()),
             "second_look": json.loads((data / "second_look.json").read_text()),
             "spread": new_squares(db, int(archive[:4]) - 1),
             "provinces": provinces,
