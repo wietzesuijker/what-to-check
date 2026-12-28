@@ -82,6 +82,9 @@ uv run python -m what_to_check.caution data
 uv run python -m what_to_check.revisit data
 
 # Whether the rules find wrong names from a photo model, on Dutch iNaturalist photos. The guess steps need a Mac with Apple silicon. GBIF changes over time, so a new collect gives slightly other numbers.
+git clone https://github.com/BiologicalRecordsCentre/record-cleaner-rules data/raw/record-cleaner/r
+git -C data/raw/record-cleaner/r checkout eef4192
+uv run python -m what_to_check.difficulty data
 for step in collect known fetch; do uv run python -m what_to_check.photo_test $step data; done
 uv run --with torch --with open_clip_torch python -m what_to_check.photo_test guess data
 for step in again fetch2; do uv run python -m what_to_check.photo_test $step data; done

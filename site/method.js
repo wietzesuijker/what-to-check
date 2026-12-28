@@ -24,6 +24,7 @@ function facts() {
     archive: isoDate(meta.archive) };
 }
 
+const span = ([, low, high], to) => `${num(low)} ${to} ${num(high)}`;
 const once = (n, digits = 1) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const ratio = ([, , ...values], digits) => { const [value, low, high] = values.map((n) => once(n, digits)); return `${value} (${low}–${high})`; };
 // Safari does not let the keyboard scroll a wide table, so a table that does not fit can take the focus.
@@ -111,7 +112,7 @@ const dutch = (f) => [
     `Bij ${pct(f.lone / f.cells)} van de combinaties van soort en kaartvak keurde nog geen kenner een waarneming goed.`,
     `Bij nieuwe combinaties met foto ontbrak een kenner in het eerste jaar bij ${f.at(2017)} in 2017 en bij ${f.at(f.last[0])} in ${f.last[0]}. Sinds 2022 groeit dat niet duidelijk verder.`,
     `Waarnemingen die later een andere naam kregen, vielen ${once(meta.backtest.rules.listed[2])} keer zo vaak op volgens de regels van de lijst als andere waarnemingen. Toch viel ${pct(1 - meta.backtest.rules.listed[0])} van de hernoemde niet op. De lijst mist verwisselingen van gewone soorten op gewone plekken. Naamswijzigingen bij 20 of meer waarnemingen tellen hier niet mee.`,
-    `In een toets op oudere hernoemingen waren van de eerste ${num(unseen()[0])} waarnemingen op de lijst er maar ${num(unseen()[1])} hernoemd, tegen ${once(unseen()[3])} bij willekeurig kiezen. Bijna al die ${num(unseen()[0])} waren door een kenner bekeken. Over waarnemingen die niemand bekeek, zegt de toets dus weinig.`,
+    `In een toets van deze volgorde op oudere hernoemingen, zonder voorrang voor Rode Lijst en invasieve soorten, waren van de eerste ${num(unseen()[0])} waarnemingen er maar ${num(unseen()[1])} hernoemd, tegen ${once(unseen()[3])} bij willekeurig kiezen. Bijna al die ${num(unseen()[0])} waren door een kenner bekeken. Over waarnemingen die niemand bekeek, zegt de toets dus weinig.`,
     `Een openbaar fotomodel, getoetst op foto’s van iNaturalist, had ${pct(repeat().sure.if_flagged[0])} van de namen op een opvallende plek fout, tegen ${pct(repeat().sure.otherwise[0])} van de andere. Het model was bij al die namen minstens 99% zeker. Bij ongeveer gelijke zekerheid, een achteraf gekozen vergelijking, is een opvallende naam nog ${ratio([0, 0, ...repeat().same_confidence])} keer zo vaak fout. De meeste fouten mist de regel.`),
   fold('Zo lees je een verhouding en een marge',
     p(`Een verhouding vergelijkt twee aandelen. Van de later hernoemde waarnemingen voldeed ${pct(meta.backtest.rules.listed[0])} aan een regel van de lijst, van de andere ${pct(meta.backtest.rules.listed[1])}. Dat is ${ratio(meta.backtest.rules.listed)} keer zo vaak. Bij een verhouding van 1 is er geen verschil.`),
@@ -125,6 +126,12 @@ const dutch = (f) => [
   fold('Welke statussen het archief gebruikt',
     p('Bij elke waarneming staat een van drie statussen: ‘Approved | Automated’, ‘Approved | Expert’ of ‘Approved | Expert | Evidence’. De eerste geldt hier als automatisch, de andere twee als goedgekeurd door een kenner.'),
     p('Het archief toont alleen de status van nu. Keurt een kenner een automatisch goedgekeurde waarneming alsnog goed, dan staat ze in een volgend archief als goedgekeurd door een kenner. Hoeveel waarnemingen eerst automatisch waren, is er dus niet uit af te lezen.')),
+  h2('Moeilijke nachtvlinders staan met foto nooit op automatisch goedgekeurd'),
+  p(`Sommige nachtvlinders zijn vaak pas onder een microscoop te herkennen. Van ${num(meta.difficulty.species)} van zulke soorten staat geen enkele waarneming met foto op automatisch goedgekeurd. Kenners keurden er ${num(meta.difficulty.expert)} goed. Dat past bij een voorzichtige aanpak, maar het bewijst die niet: de meeste van deze soorten worden ook weinig gemeld. Zonder foto staan er wel ${num(meta.difficulty.no_photo)} op automatisch goedgekeurd.`),
+  fold('Zo zijn die soorten gekozen',
+    p('Britse vlinderkenners geven elke nachtvlinder een cijfer voor hoe moeilijk de soort te herkennen is. Hier tellen de soorten met een 4: vaak is onderzoek van de geslachtsdelen nodig. De cijfers gelden voor Groot-Brittannië. In Nederland kan een soort makkelijker of moeilijker zijn. Kwetsbare soorten tellen niet mee.'),
+    p(`Veel van deze soorten worden weinig gemeld, en ook makkelijke soorten met weinig waarnemingen worden zelden automatisch goedgekeurd. Van evenveel makkelijke soorten met ongeveer even veel waarnemingen hadden er meestal ${span(meta.difficulty.alike, 'tot')} minstens één automatisch goedgekeurde foto. Het verschil met nul is dus klein.`),
+    p('Bij andere groepen betekent een hoog cijfer vaak dat een soort in Groot-Brittannië zeldzaam is. Die groepen zijn daarom niet zo vergeleken.')),
   h2('De kaart'),
   p(`Een vak is 0,05 bij 0,05 graad, ongeveer 3,4 bij 5,6 kilometer. Preciezere coördinaten geeft het archief niet voor Nederland. Voor elke soort in elk vak, zonder de kwetsbare soorten, is geteld of minstens één waarneming door een kenner is goedgekeurd. In ${num(f.lone)} van de ${num(f.cells)} combinaties was dat niet zo. Alleen Nederlandse waarnemingen tellen mee. Dicht bij de grens kan een soort dus vlakbij in België of Duitsland bekend zijn, zonder dat je dat hier ziet.`),
   fold('Staat de soort dan wel in een andere bron?',
@@ -260,6 +267,7 @@ const dutch = (f) => [
   ul(el('span', {}, link(ARCHIVE, 'Observation.org, Nature data from around the World'), `, archief van ${f.archive}, CC BY-NC 4.0`),
     el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF, maandelijkse kopie op Amazon'), ', 1 december 2026, en 1 oktober 2022, 2023 en 2025'),
     el('span', {}, link('https://github.com/wietzesuijker/what-to-check/blob/main/src/what_to_check/downloads.txt', `${later().files} bestanden die onderzoekers bij GBIF opvroegen`), ', september 2024 tot en met januari 2026'),
+    el('span', {}, link('https://github.com/BiologicalRecordsCentre/record-cleaner-rules', 'Record Cleaner'), ', cijfers van de National Moth Recording Scheme, 20 januari 2026'),
     el('span', {}, link('https://www.nederlandsesoorten.nl/', 'Nederlands Soortenregister'), ', Naturalis, CC BY 4.0'),
     el('span', {}, link(INAT, 'iNaturalist, Research-grade Observations'), ', foto’s en namen van maart tot half december 2026, via GBIF'),
     el('span', {}, link('https://lks.ndff.nl/versions/1.2.0/', 'NDFF, Lijst Kwetsbare Soorten'), ', versie 1.2.0'),
@@ -278,7 +286,7 @@ const english = (f) => [
     `For ${pct(f.lone / f.cells)} of the combinations of species and map square, no expert has approved a record yet.`,
     `Among new combinations with a photo, ${f.at(2017)} had no expert in their first year in 2017, and ${f.at(f.last[0])} in ${f.last[0]}. Since 2022 there is no clear further growth.`,
     `Records that were given another name later met a rule of the list ${once(meta.backtest.rules.listed[2])} times as often as others. Still, ${pct(1 - meta.backtest.rules.listed[0])} of the renamed ones met none. The list misses mix-ups of common species in common places. Name changes shared by 20 or more records are not counted here.`,
-    `In a test on older renames, only ${num(unseen()[1])} of the first ${num(unseen()[0])} records on the list had been renamed, against ${once(unseen()[3])} when choosing at random. An expert had looked at nearly all of those ${num(unseen()[0])}. So the test says little about records nobody looked at.`,
+    `In a test of this order on older renames, without Red List and invasive species first, only ${num(unseen()[1])} of the first ${num(unseen()[0])} records had been renamed, against ${once(unseen()[3])} when choosing at random. An expert had looked at nearly all of those ${num(unseen()[0])}. So the test says little about records nobody looked at.`,
     `A public photo model, tested on photos from iNaturalist, was mistaken in ${pct(repeat().sure.if_flagged[0])} of its names at an unusual place, against ${pct(repeat().sure.otherwise[0])} of the others. The model was at least 99% sure of all those names. At about equal confidence, a comparison chosen afterwards, an unusual name is still a mistake ${ratio([0, 0, ...repeat().same_confidence])} times as often. The rule misses most mistakes.`),
   fold('How to read a ratio and a margin',
     p(`A ratio compares two shares. Of the records renamed later, ${pct(meta.backtest.rules.listed[0])} met a rule of the list, of the others ${pct(meta.backtest.rules.listed[1])}. That is ${ratio(meta.backtest.rules.listed)} times as often. A ratio of 1 means no difference.`),
@@ -292,6 +300,12 @@ const english = (f) => [
   fold('Which statuses the archive uses',
     p('Each record has one of three statuses: ‘Approved | Automated’, ‘Approved | Expert’ or ‘Approved | Expert | Evidence’. The first counts here as automatic, the other two as approved by an expert.'),
     p('The archive shows only the status of today. If an expert later approves a record that was approved automatically, the next archive lists it as approved by an expert. So it cannot tell how many records were automatic at first.')),
+  h2('Difficult moths with a photo are never marked as approved automatically'),
+  p(`Some moths can often only be told apart under a microscope. Of ${num(meta.difficulty.species)} such species, not one record with a photo is marked as approved automatically. Experts approved ${num(meta.difficulty.expert)} of their records. That fits a cautious approach but does not prove one, as most of these species are also seldom reported. Without a photo, ${num(meta.difficulty.no_photo)} are marked as approved automatically.`),
+  fold('How these species were chosen',
+    p('British moth experts grade how hard each moth is to identify. This counts the species with a 4, which often need their genitalia examined. The grades hold for Great Britain. A species can be easier or harder in the Netherlands. Vulnerable species are left out.'),
+    p(`Many of these species are seldom reported, and easy species with few records are rarely approved automatically either. Among as many easy species with about as many records, usually ${span(meta.difficulty.alike, 'to')} had at least one photo approved automatically. So the difference from zero is small.`),
+    p('In other groups a high grade often means that a species is rare in Great Britain. Those groups were therefore not compared this way.')),
   h2('The map'),
   p(`A square is 0.05 by 0.05 degrees, about 3.4 by 5.6 kilometres. The archive gives no finer coordinates for the Netherlands. For every species in every square, vulnerable species left out, the map counts whether an expert approved at least one record. In ${num(f.lone)} of the ${num(f.cells)} combinations none had been. Only Dutch records count. Close to the border a species can therefore be known nearby in Belgium or Germany without showing here.`),
   fold('Does another source have the species?',
@@ -427,6 +441,7 @@ const english = (f) => [
   ul(el('span', {}, link(ARCHIVE, 'Observation.org, Nature data from around the World'), `, archive of ${f.archive}, CC BY-NC 4.0`),
     el('span', {}, link('https://registry.opendata.aws/gbif/', 'GBIF monthly copy on Amazon'), ', 1 December 2026, and 1 October 2022, 2023 and 2025'),
     el('span', {}, link('https://github.com/wietzesuijker/what-to-check/blob/main/src/what_to_check/downloads.txt', `${later().files} files that researchers requested from GBIF`), ', September 2024 up to January 2026'),
+    el('span', {}, link('https://github.com/BiologicalRecordsCentre/record-cleaner-rules', 'Record Cleaner'), ', grades of the National Moth Recording Scheme, 20 January 2026'),
     el('span', {}, link('https://www.nederlandsesoorten.nl/', 'Dutch Species Register'), ', Naturalis, CC BY 4.0'),
     el('span', {}, link(INAT, 'iNaturalist, Research-grade Observations'), ', photos and names from March to mid-December 2026, through GBIF'),
     el('span', {}, link('https://lks.ndff.nl/versions/1.2.0/', 'NDFF, Lijst Kwetsbare Soorten'), ', version 1.2.0'),
