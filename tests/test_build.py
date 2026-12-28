@@ -4,6 +4,7 @@ import zipfile
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from what_to_check import build, risk, status
 
@@ -89,6 +90,17 @@ def example(data: Path, shielded: str | None = None) -> None:
     (data / "rarity.json").write_text("{}")
     (data / "second_look.json").write_text("{}")
     (data / "followup.json").write_text("{}")
+
+
+def test_a_failed_build_keeps_the_old_site_data(tmp_path):
+    example(tmp_path / "data")
+    (tmp_path / "data/rarity.json").unlink()
+    old = tmp_path / "site/meta.json"
+    old.parent.mkdir()
+    old.write_text("old")
+    with pytest.raises(FileNotFoundError):
+        build.main(tmp_path / "data", tmp_path / "site", "2026-12-22")
+    assert old.read_text() == "old"
 
 
 def test_site_data_from_a_small_archive(tmp_path):

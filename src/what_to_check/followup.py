@@ -27,6 +27,7 @@ import pandas as pd
 
 from what_to_check import backtest
 from what_to_check.compare import compare
+from what_to_check.names import view_elsewhere
 from what_to_check.status import AUTOMATIC, EXPERT, connect
 
 DOWNLOADS = Path(__file__).with_name("downloads.txt")
@@ -168,6 +169,7 @@ def main(data: Path) -> None:
     result["files"] = len(list((data / "followup").glob("*.parquet")))
     # Would the list have pointed at the renamed ones, on what was known in October 2025?
     db = connect(data / "obs", data / "taxa.parquet")
+    view_elsewhere(db, data)
     changes = {"changes": "changes2025", "corrected": backtest.WITH_BATCHES}
     backtest.write_past(db, data, "snapshot2025", **changes)
     scored = backtest.score(db).set_index("id").listed
