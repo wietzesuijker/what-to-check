@@ -220,6 +220,19 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .tested th, .tested td { padding-right: .75rem; }
 .tested td { white-space: nowrap; }
 .tested.narrow td { white-space: normal; }
+.sureness caption { text-align: left; padding-bottom: .75rem; }
+.sureness .plot { width: 50%; min-width: 6rem; padding: 0 1rem 0 .5rem; color: var(--soft); }
+.sureness thead .plot { vertical-align: bottom; }
+.sureness .plot span:last-child { float: right; }
+.sureness svg { overflow: visible; vertical-align: middle; }
+.sureness .plot svg { display: block; width: 100%; }
+.sureness tbody > tr > * { vertical-align: middle; }
+.sureness tbody th { white-space: nowrap; }
+.sureness th svg { margin-right: .4rem; vertical-align: -1px; }
+.sureness .axis { stroke: var(--line); }
+.sureness .range { stroke: var(--here); stroke-width: 3; }
+.sureness .odd { fill: var(--here); }
+.sureness .rest { fill: var(--page); stroke: var(--soft); stroke-width: 2; }
 .tested.narrow :is(th, td):not(:last-child) { padding-right: .5rem; }
 .bar span { display: block; height: .9rem; margin-top: .35rem; min-width: 1px; background: var(--s2); border-radius: 0 4px 4px 0; }
 
