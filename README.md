@@ -57,6 +57,11 @@ uv run python -m what_to_check.caution data
 # Where a species rested on automatic approvals without a photo, how often a first photo brought an expert.
 uv run python -m what_to_check.revisit data
 
+# Whether the rules find wrong names from a photo model, on Dutch iNaturalist photos. The step guess needs a Mac with Apple silicon. GBIF changes over time, so a new collect gives slightly other numbers.
+for step in collect known fetch; do uv run python -m what_to_check.photo_test $step data; done
+uv run --with torch --with open_clip_torch python -m what_to_check.photo_test guess data
+uv run python -m what_to_check.photo_test result data
+
 uv run python -m what_to_check.build data site/data 2026-12-22
 
 # The error rate per group, once experts have sent their answers.

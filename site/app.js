@@ -31,10 +31,15 @@ function translate() {
 const landing = { nakijken: 'check-filters' };
 function land() {
   const choice = location.hash.split('?')[1];
-  const target = choice && ($(choice) ?? $(landing[$('main').dataset.view]));
-  if (!target) return false;
-  scrollTo(0, target.getBoundingClientRect().top + scrollY - 16);
-  target.focus({ preventScroll: true });
+  // Looked up each time, as a change of language makes new headings.
+  const target = () => choice && ($(choice) ?? $(landing[$('main').dataset.view]));
+  if (!target()) return false;
+  const go = () => scrollTo(0, target().getBoundingClientRect().top + scrollY - 16);
+  go();
+  target().focus({ preventScroll: true });
+  // Letters that load late move the text. Correct that, unless the visitor has scrolled.
+  const at = scrollY;
+  document.fonts.ready.then(() => { if (scrollY === at && target()?.offsetParent) go(); });
   return true;
 }
 

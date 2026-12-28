@@ -324,6 +324,7 @@ function keys(event) {
   if (!move) return;
   event.preventDefault();
   const all = [...values], close = all.filter(([square]) => inView(meta.squares[square]));
+  if (!all.length) return;
   if (picked === null) return pick((close.length ? close : all).reduce((best, next) => (next[1].value > best[1].value ? next : best))[0]);
   let [x, y] = meta.squares[picked];
   for (let i = 0; i < 90; i++) {

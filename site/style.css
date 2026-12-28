@@ -200,6 +200,8 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 .prose .scroll { margin-bottom: 1.25rem; }
 .tested th, .tested td { padding-right: .75rem; }
 .tested td { white-space: nowrap; }
+.tested.narrow td { white-space: normal; }
+.tested.narrow :is(th, td):not(:last-child) { padding-right: .5rem; }
 .bar span { display: block; height: .9rem; margin-top: .35rem; min-width: 1px; background: var(--s2); border-radius: 0 4px 4px 0; }
 
 @media (min-width: 52.01rem) {
