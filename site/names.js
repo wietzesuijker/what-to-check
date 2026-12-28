@@ -28,3 +28,13 @@ export function placeName([x, y, province], { places, provinces }) {
   const nearest = places.reduce((best, place) => (away(place) < away(best) ? place : best));
   return t('near', bare(nearest[0]), Math.round(Math.sqrt(away(nearest))), provinces[province]);
 }
+
+// So that accents, hyphens and apostrophes need not be typed exactly.
+export const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019`]/g, '').replace(/[-\s]+/g, ' ').trim().toLowerCase();
+const ALSO = { fryslan: 'Friesland', brabant: 'Noord-Brabant' };
+// The map finds places and species. A province leads to its part of the list.
+export function provinceLink(text, provinces) {
+  const wanted = plain(ALSO[plain(text)] ?? text);
+  const province = provinces.findIndex((name) => plain(name) === wanted);
+  return province < 0 ? null : el('a', { href: `#nakijken?province=${province}` }, t('findProvince', provinces[province]));
+}

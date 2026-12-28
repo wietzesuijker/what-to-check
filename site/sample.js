@@ -35,6 +35,7 @@ function draw(focus) {
   const [id, latin, dutch, photo, licence] = records[position];
   const species = [latin, dutch];
   const go = (to) => { position = Math.min(records.length - 1, Math.max(0, to)); draw(true); };
+  const thank = (n) => { if (n % ROUND === 0 || n === records.length) $('sample').firstChild.scrollIntoView({ block: 'nearest' }); };
   let sure = false;
   // A judgement counts only after the photo or the record was looked at.
   const seen = () => {
@@ -47,10 +48,11 @@ function draw(focus) {
       save({ ...answers(), [id]: answer });
       go(answer === 'wrong' ? position : position + 1);
       if (answer === 'wrong') $('other').focus();
+      else if (!given[id]) thank(count + 1);
     },
   }, t(answer))));
   const hint = el('p', { class: 'note', hidden: Boolean(given[id]) }, t('lookFirst'));
-  const otherName = given[id] === 'wrong' && el('form', { class: 'other', onsubmit: (event) => { event.preventDefault(); go(position + 1); } },
+  const otherName = given[id] === 'wrong' && el('form', { class: 'other', onsubmit: (event) => { event.preventDefault(); go(position + 1); thank(count); } },
     el('label', { for: 'other' }, t('otherName')),
     el('input', { id: 'other', maxlength: 100, autocomplete: 'off', value: given.names?.[id] ?? '', oninput: ({ target }) => { const now = answers(); save({ ...now, names: { ...now.names, [id]: target.value.trim() } }); } }),
     position < records.length - 1 && el('button', {}, t('goOn')));
@@ -78,9 +80,9 @@ function draw(focus) {
           el('button', { type: 'button', class: 'quiet', disabled: position === 0, onclick: () => go(position - 1) }, t('previous')),
           el('span', {}, `${position + 1} / ${records.length}`),
           el('button', { type: 'button', class: 'quiet', disabled: position === records.length - 1, onclick: () => go(position + 1) }, t('next'))))),
-    el('p', { class: 'keep' }, t('kept'), el('a', { href: 'https://github.com/wietzesuijker/what-to-check/issues/new', rel: 'noopener' }, t('shareLink')), '.'),
     el('div', { class: 'filters' }, el('label', {}, el('span', {}, t('level')), level)),
-    el('div', { class: 'steps' }, fetchFile, clear));
+    el('div', { class: 'steps' }, fetchFile, clear),
+    el('p', { class: 'keep' }, t('kept'), el('a', { href: 'https://github.com/wietzesuijker/what-to-check/issues/new', rel: 'noopener' }, t('shareLink')), t('shareNeeds')));
   if (focus) sheet.focus();
 }
 

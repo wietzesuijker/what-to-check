@@ -199,7 +199,8 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .other { display: grid; justify-items: start; gap: .6rem; width: min(100%, 20rem); margin-bottom: .75rem; }
 .other input { width: 100%; }
 .steps { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; font-variant-numeric: lining-nums tabular-nums; }
-.keep { color: var(--soft); }
+.keep { color: var(--soft); margin-bottom: 1rem; }
+#sample > [role=status] { scroll-margin-top: 1rem; }
 
 .prose { display: grid; grid-template-columns: minmax(0, 36rem); gap: 0 4rem; }
 .contents details { margin: 0; }

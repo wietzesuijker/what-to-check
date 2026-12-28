@@ -1,7 +1,7 @@
 import { csv, el, load, options, remember, save, svg, undelta } from './dom.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
-import { CITIES, bare, common, groupName, placeName, recordUrl, tags, title } from './names.js';
+import { CITIES, bare, common, groupName, placeName, plain, provinceLink, recordUrl, tags, title } from './names.js';
 
 const STEPS = 4;
 const $ = (id) => document.getElementById(id);
@@ -396,8 +396,6 @@ async function refresh(latin) {
 }
 
 let findable;
-// So that accents, hyphens and apostrophes need not be typed exactly.
-const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019`]/g, '').replace(/[-\s]+/g, ' ').trim().toLowerCase();
 async function fillNames() {
   if (findable && meta.places.length && $('map-names').lang === lang()) return;
   findable = await load('species');
@@ -429,9 +427,10 @@ async function find(text) {
   const starts = (name) => name.startsWith(wanted);
   const exact = kind(same);
   const place = town(same) ?? (!exact && !kind(starts) && town(starts));
-  if (place && !exact) return visit(place);
-  const hit = exact ?? kind(starts) ?? kind((name) => name.includes(wanted));
-  if (!hit) { $('find-note').textContent = meta.places.length ? t('findNone', text.trim()) : t('failed'); return; }
+  const province = provinceLink(text, meta.provinces);
+  if (place && !exact) { visit(place); if (province) $('find-note').append(' ', province); return; }
+  const hit = exact ?? (province ? null : kind(starts) ?? kind((name) => name.includes(wanted)));
+  if (!hit) { $('find-note').replaceChildren(province ?? (meta.places.length ? t('findNone', text.trim()) : t('failed'))); return; }
   if (!hit[2]) { $('find-note').textContent = t('withheld', common(hit)); return; }
   picked = null;
   if (near) zoom(null);
