@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  cleanDisplayName, detectIpLocation, distanceKm, formatNearParam, lookupPlace, matchLocalPlaces,
-  mayAutoLocate, nearestSquareKm, nextRadius, normalizePdokQuery, parseNearParam, parsePoint,
-  resolveQuery, sameSquare, shareLabel, squareDistanceKm, suggestPlaces,
+  cleanDisplayName, detectDeviceLocation, detectIpLocation, distanceKm, formatNearParam, locateVisitor,
+  lookupPlace, matchLocalPlaces, mayAutoLocate, nearestSquare, nearestSquareKm, nextRadius,
+  normalizePdokQuery, parseNearParam, parsePoint, resolveQuery, sameSquare, shareLabel,
+  squareDistanceKm, suggestPlaces,
 } from '../site/locate.js';
 
 const SQUARES = [
@@ -219,4 +220,92 @@ test('mayAutoLocate respects Global Privacy Control and Do Not Track', () => {
   assert.equal(mayAutoLocate({ globalPrivacyControl: true }), false);
   assert.equal(mayAutoLocate({ doNotTrack: '1' }), false);
   assert.equal(mayAutoLocate({ doNotTrack: '0' }), true);
+});
+
+test('nearestSquare returns the matching or closest land square index', () => {
+  const inside = nearestSquare(52.08, 5.11, SQUARES);
+  assert.equal(inside.index, 0);
+  assert.equal(inside.km, 0);
+  // Near Amsterdam, skips open sea square.
+  const ams = nearestSquare(52.3676, 4.9041, SQUARES);
+  assert.equal(ams.index, 1);
+  assert.ok(ams.km < 5);
+});
+
+test('detectDeviceLocation resolves NL coords locally, flags abroad, and handles denial', async () => {
+  const geoAt = (latitude, longitude) => ({
+    getCurrentPosition: (ok) => ok({ coords: { latitude, longitude } }),
+  });
+  const utrecht = await detectDeviceLocation(SQUARES, PLACES, { geo: geoAt(52.0907, 5.1214) });
+  assert.equal(utrecht.ok, true);
+  assert.equal(utrecht.inside, true);
+  assert.equal(utrecht.source, 'gps');
+  assert.equal(utrecht.label, 'Utrecht');
+  assert.equal(utrecht.square, 0);
+
+  const abroad = await detectDeviceLocation(SQUARES, PLACES, { geo: geoAt(45.5017, -73.5673) });
+  assert.equal(abroad.ok, true);
+  assert.equal(abroad.inside, false);
+  assert.equal(abroad.source, 'gps');
+  assert.equal(abroad.square, -1);
+
+  const denied = await detectDeviceLocation(SQUARES, PLACES, {
+    geo: { getCurrentPosition: (_ok, err) => err({ code: 1 }) },
+  });
+  assert.deepEqual(denied, { ok: false, reason: 'denied' });
+
+  const missing = await detectDeviceLocation(SQUARES, PLACES, { geo: null });
+  assert.deepEqual(missing, { ok: false, reason: 'unavailable' });
+});
+
+test('locateVisitor prefers device GPS, respects denial and DNT/GPC, and falls back only when unavailable', async () => {
+  let ipCalls = 0;
+  const ipFetch = async () => {
+    ipCalls++;
+    return {
+      ok: true,
+      json: async () => ({ latitude: '52.3676', longitude: '4.9041', city: 'Amsterdam', country: 'Netherlands' }),
+    };
+  };
+  const viaGps = await locateVisitor(SQUARES, PLACES, {
+    geo: { getCurrentPosition: (ok) => ok({ coords: { latitude: 52.0907, longitude: 5.1214 } }) },
+    fetchImpl: ipFetch,
+    storage: memoryStorage(),
+    allowIp: true,
+  });
+  assert.equal(viaGps.source, 'gps');
+  assert.equal(viaGps.label, 'Utrecht');
+  assert.equal(ipCalls, 0);
+
+  // Explicit permission denial must NOT fall back to third-party IP services.
+  const denied = await locateVisitor(SQUARES, PLACES, {
+    geo: { getCurrentPosition: (_ok, err) => err({ code: 1 }) },
+    fetchImpl: ipFetch,
+    storage: memoryStorage(),
+    allowIp: true,
+  });
+  assert.deepEqual(denied, { ok: false, reason: 'denied' });
+  assert.equal(ipCalls, 0);
+
+  // Unavailable/timeout falls back to IP when allowed.
+  const viaFallback = await locateVisitor(SQUARES, PLACES, {
+    geo: { getCurrentPosition: (_ok, err) => err({ code: 2 }) },
+    fetchImpl: ipFetch,
+    storage: memoryStorage(),
+    allowIp: true,
+  });
+  assert.equal(viaFallback.source, 'ip');
+  assert.equal(viaFallback.label, 'Amsterdam');
+  assert.equal(viaFallback.square, 1);
+  assert.equal(ipCalls, 1);
+
+  // DNT/GPC (allowIp: false) blocks IP fallback too.
+  const blocked = await locateVisitor(SQUARES, PLACES, {
+    geo: { getCurrentPosition: (_ok, err) => err({ code: 3 }) },
+    fetchImpl: ipFetch,
+    storage: memoryStorage(),
+    allowIp: false,
+  });
+  assert.deepEqual(blocked, { ok: false, reason: 'unavailable' });
+  assert.equal(ipCalls, 1);
 });

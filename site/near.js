@@ -1,12 +1,13 @@
-// Combobox and IP-locate UI controller for #nakijken.
+// Combobox and GPS/IP-locate UI controller for #nakijken.
 import { el } from './dom.js';
 import { t } from './i18n.js';
 import {
-  detectIpLocation, formatNearParam, lookupPlace, matchLocalPlaces,
+  detectIpLocation, formatNearParam, locateVisitor, lookupPlace, matchLocalPlaces,
   mayAutoLocate, resolveQuery, shareLabel, suggestPlaces,
 } from './locate.js';
 
 const $ = (id) => document.getElementById(id);
+const isCoarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 export function createNear({ getMeta, isHidden, isProvinceAll, onApply, onClear }) {
   let active = null, ipHint = null, ipPromise = null, locating = false, noteState = null;
@@ -14,15 +15,15 @@ export function createNear({ getMeta, isHidden, isProvinceAll, onApply, onClear 
 
   function syncButton() {
     const btn = $('locate-me'), label = $('locate-label');
-    btn.disabled = locating;
     if (locating) {
-      btn.setAttribute('aria-busy', 'true'); btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-disabled', 'true'); btn.setAttribute('aria-busy', 'true'); btn.setAttribute('aria-pressed', 'false');
       label.textContent = t('locating'); btn.removeAttribute('aria-label');
       return;
     }
-    btn.removeAttribute('aria-busy');
-    btn.setAttribute('aria-pressed', String(active?.source === 'ip'));
-    if (ipHint?.ok && ipHint.inside) {
+    btn.removeAttribute('aria-disabled'); btn.removeAttribute('aria-busy');
+    const autoActive = active?.source === 'ip' || active?.source === 'gps';
+    btn.setAttribute('aria-pressed', String(autoActive));
+    if (!isCoarse() && active?.source !== 'gps' && ipHint?.ok && ipHint.inside) {
       label.textContent = t('nearCity', ipHint.label);
       btn.setAttribute('aria-label', t('nearCityLabel', ipHint.label));
     } else {
@@ -33,11 +34,16 @@ export function createNear({ getMeta, isHidden, isProvinceAll, onApply, onClear 
   function drawNote() {
     const note = $('near-note');
     if (noteState?.kind === 'notFound') return note.replaceChildren(t('placeNotFound', noteState.text));
+    if (noteState?.kind === 'gpsDenied') return note.replaceChildren(t('gpsDenied'));
+    if (noteState?.kind === 'gpsOutside') return note.replaceChildren(t('gpsOutside'));
     if (noteState?.kind === 'ipOutside') return note.replaceChildren(t('ipOutside', noteState.where));
     if (noteState?.kind === 'ipFailed') return note.replaceChildren(t('ipFailed'));
     if (!active) return note.replaceChildren();
     const clear = el('button', { type: 'button', class: 'link', onclick: () => { clearState(); $('place-input').focus(); } }, t('clearPlace'));
-    note.replaceChildren(active.source === 'ip' ? t('nearNoteIp', active.label) : t('nearNotePlace', active.label), ' ', clear);
+    const text = active.source === 'gps' ? t('nearNoteGps', active.label)
+      : active.source === 'ip' ? t('nearNoteIp', active.label)
+      : t('nearNotePlace', active.label);
+    note.replaceChildren(text, ' ', clear);
   }
 
   function closeSuggestions() {
@@ -75,7 +81,9 @@ export function createNear({ getMeta, isHidden, isProvinceAll, onApply, onClear 
 
   function apply(loc) {
     lookupSeq++; active = loc; noteState = null; closeSuggestions();
-    $('place-input').value = loc.label;
+    const input = $('place-input');
+    input.value = loc.label;
+    if (isCoarse() && document.activeElement === input) input.blur();
     onApply(loc);
   }
 
@@ -110,16 +118,21 @@ export function createNear({ getMeta, isHidden, isProvinceAll, onApply, onClear 
     return run;
   }
 
-  async function locateByIp() {
-    if (active?.source === 'ip') return clearState();
-    if (ipHint?.ok && ipHint.inside) return apply(ipHint);
+  async function locateMe() {
+    if (locating) return;
+    if (active?.source === 'ip' || active?.source === 'gps') return clearState();
+    if (!isCoarse() && ipHint?.ok && ipHint.inside) return apply(ipHint);
     const seq = ++lookupSeq;
     noteState = null; locating = true; syncButton(); drawNote();
-    const result = await requestIp(Boolean(ipHint && !ipHint.ok));
+    const meta = getMeta();
+    const result = await locateVisitor(meta.squares, meta.places, { preferDevice: true, force: Boolean(ipHint && !ipHint.ok) });
+    if (result?.source === 'ip') ipHint = result;
     locating = false; syncButton();
     if (seq !== lookupSeq || isHidden()) return;
     if (result?.ok && result.inside) return apply(result);
-    noteState = result?.ok ? { kind: 'ipOutside', where: result.label } : { kind: 'ipFailed' };
+    noteState = result?.ok
+      ? (result.source === 'gps' ? { kind: 'gpsOutside' } : { kind: 'ipOutside', where: result.label })
+      : (result?.reason === 'denied' ? { kind: 'gpsDenied' } : { kind: 'ipFailed' });
     drawNote();
   }
 
@@ -160,7 +173,7 @@ export function createNear({ getMeta, isHidden, isProvinceAll, onApply, onClear 
       }
     });
     input.closest('.combo').addEventListener('focusout', (event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeSuggestions(); });
-    $('locate-me').addEventListener('click', locateByIp);
+    $('locate-me').addEventListener('click', locateMe);
   }
 
   function restore(nearCoords, placeParam) {
@@ -177,7 +190,7 @@ export function createNear({ getMeta, isHidden, isProvinceAll, onApply, onClear 
   }
 
   function maybeHintIp() {
-    if (ipHint || active || !isProvinceAll() || !mayAutoLocate()) return;
+    if (isCoarse() || ipHint || active || !isProvinceAll() || !mayAutoLocate()) return;
     requestIp(false).then((result) => { if (result?.ok && result.inside && !isHidden()) syncButton(); }, () => {});
   }
 
@@ -189,4 +202,24 @@ export function createNear({ getMeta, isHidden, isProvinceAll, onApply, onClear 
     restore,
     maybeHintIp,
   };
+}
+
+export function bindMapLocate({ getMeta, isHidden, onSquare, onNote }) {
+  let busy = false;
+  $('map-locate').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    const btn = $('map-locate'), label = $('map-locate-label');
+    btn.setAttribute('aria-disabled', 'true'); btn.setAttribute('aria-busy', 'true'); label.textContent = t('locating'); onNote('');
+    const meta = getMeta();
+    const result = await locateVisitor(meta.squares, meta.places, { preferDevice: true });
+    busy = false;
+    btn.removeAttribute('aria-disabled'); btn.removeAttribute('aria-busy'); label.textContent = t('nearYou');
+    if (isHidden()) return;
+    if (!result?.ok) return onNote(t(result?.reason === 'denied' ? 'mapGpsDenied' : 'mapLocateFailed'));
+    if (!result.inside || result.square < 0) return onNote(t('mapOutside'));
+    if (result.source === 'ip') onNote(t('mapNoteIp', result.label));
+    onSquare(result.square);
+  });
+  return { sync: () => { if (busy) $('map-locate-label').textContent = t('locating'); } };
 }

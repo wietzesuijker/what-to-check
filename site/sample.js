@@ -106,9 +106,19 @@ export function init(loaded, fail) {
     const asked = group();
     refresh().catch((error) => { if (asked === group() && !$('view-steekproef').hidden) fail(error); });
   });
+  $('share-sample').addEventListener('click', async () => {
+    const status = $('share-status');
+    status.textContent = '';
+    const url = location.href;
+    if (navigator.share) {
+      try { await navigator.share({ title: document.title, url }); return; } catch (err) { if (err?.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); status.textContent = t('copied'); } catch { status.textContent = url; }
+  });
 }
 
 export async function show(query) {
+  $('share-status').textContent = '';
   const groups = Object.keys(meta.audit).sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options($('sample-filters').elements.group, groups.map((g) => [g, `${groupName(g)} (${meta.audit[g]})`]));
   const asked = query.get('group');
