@@ -1,4 +1,4 @@
-import { el, load, options } from './dom.js';
+import { el, load, options, remember } from './dom.js';
 import { lang, num, t } from './i18n.js';
 import { plate } from './card.js';
 import { common, groupName, recordUrl, title } from './names.js';
@@ -97,6 +97,7 @@ async function refresh() {
     const given = answers();
     position = Math.max(0, records.findIndex(([id]) => !given[id]));
   }
+  remember('steekproef', { group: drawn });
   draw(false);
 }
 
@@ -108,8 +109,10 @@ export function init(loaded, fail) {
   });
 }
 
-export async function show() {
+export async function show(query) {
   const groups = Object.keys(meta.audit).sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options($('sample-filters').elements.group, groups.map((g) => [g, `${groupName(g)} (${meta.audit[g]})`]));
+  const asked = query.get('group');
+  if (groups.includes(asked)) $('sample-filters').elements.group.value = asked;
   await refresh();
 }
