@@ -1,4 +1,4 @@
-import { el, load, options, remember } from './dom.js';
+import { csv, el, load, options, remember, save as keep } from './dom.js';
 import { lang, num, t } from './i18n.js';
 import { plate } from './card.js';
 import { common, groupName, recordUrl, title } from './names.js';
@@ -21,15 +21,13 @@ function save(next) {
   try { localStorage.setItem(key(), JSON.stringify(next)); } catch { /* kept in memory instead */ }
 }
 
-// The name typed after 'another species', in quotes because it can hold a comma. Signs that start a formula are left out when it is saved.
-const other = (given, id) => (given[id] === 'wrong' && given.names?.[id] ? `"${given.names[id].replaceAll('"', '""')}"` : '');
+// Signs that start a formula were left out of the typed name when it was saved.
+const other = (given, id) => (given[id] === 'wrong' ? given.names?.[id] : '');
 
 function download() {
   const given = answers();
-  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, drawn, latin, given[id], meta.archive, given.level, other(given, id)].join(','));
-  const url = URL.createObjectURL(new Blob([['id,group,species,answer,archive,level,other', ...lines].join('\n') + '\n'], { type: 'text/csv' }));
-  el('a', { href: url, download: `steekproef-${drawn}.csv` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, drawn, latin, given[id], meta.archive, given.level, other(given, id)]);
+  keep(`steekproef-${drawn}.csv`, csv([['id', 'group', 'species', 'answer', 'archive', 'level', 'other'], ...lines]));
 }
 
 function draw(focus) {
