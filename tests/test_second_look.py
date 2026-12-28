@@ -8,7 +8,7 @@ from what_to_check.second_look import alter, load, middle, misnamed, orders, rep
 
 def photos(rows):
     d = pd.DataFrame(rows, columns=["truth", "given", "sure", "newer", "newer_sure"])
-    return d.assign(altered=0.9)
+    return d.assign(altered=0.9, squares_away=0, known=100)
 
 
 def test_the_most_confident_disagreement_comes_first_and_then_doubt():
@@ -25,6 +25,8 @@ def test_the_most_confident_disagreement_comes_first_and_then_doubt():
     assert found == {
         "own": [0, 3, 2, 1],
         "altered": [2, 3, 0, 1],
+        "placed": [2, 3, 0, 1],
+        "counted": [2, 3, 0, 1],
         "newer": [1, 2, 3, 0],
         "second": [3, 2, 1, 0],
     }
@@ -36,6 +38,29 @@ def test_doubt_on_altered_copies_is_compared_with_the_models_own_doubt():
     one = report(d)["efforts"][0]
     assert one["altered"]["found"] == 1 and one["own"]["found"] == 0
     assert one["gain"]["altered"] == [1, 1]
+
+
+def test_a_name_far_from_its_few_records_comes_before_an_equally_doubtful_one():
+    d = photos([("a", "a", 0.95, "a", 0.9)] * 4)
+    d["squares_away"], d["known"] = [0, 9, 0, 0], [100, 100, 5, 100]
+    d["altered"] = [0.9, 0.9, 0.9, 1.0]
+    assert list(orders(d)["placed"]) == [1, 2, 0, 3]
+    assert list(orders(d)["counted"]) == [2, 0, 1, 3]
+
+
+def test_place_is_compared_with_the_copies_alone():
+    d = photos([("a", "a", 0.95, "a", 0.9)] * 99 + [("b", "a", 0.94, "a", 0.9)])
+    d.loc[99, ["squares_away", "known"]] = 9, 3
+    d.loc[0, "known"] = 2
+    one = report(d)["efforts"][0]
+    assert [one[k]["found"] for k in ("own", "altered", "placed", "counted")] == [1, 0, 1, 0]
+    assert one["placed"]["few"] == 1 and one["altered"]["few"] == 0
+    assert (one["gain"]["placed"], one["gain"]["distance"]) == ([1, 1], [1, 1])
+
+
+def test_a_species_without_records_counts_as_farthest_away():
+    places = pd.DataFrame({"species": ["a", "b"], "x": [0, 90], "y": [0, 0]})
+    assert photo_test.away(["a", "b", "c"], [3, 3, 3], [1, 1, 1], places, 40) == [3, 40, 40]
 
 
 def test_the_copies_score_the_approved_name(tmp_path, monkeypatch):
@@ -105,12 +130,15 @@ def test_a_species_is_misnamed_from_three_photos_and_half_of_them_wrong():
 
 
 def test_the_older_model_gives_the_approved_name(tmp_path):
-    seen = {"key": [1], "truth": ["a"], "lon": [5.0], "lat": [52.0], "date": ["2026-03-02T10:00"]}
+    seen = {"key": [1, 2], "truth": "a", "lon": 5.0, "lat": 52.0, "date": "2026-03-02T10:00"}
     pd.DataFrame(seen).to_parquet(tmp_path / "sample.parquet")
     for file, name, sure in (("older", "b", 0.95), ("guess", "a", 0.7)):
-        d = pd.DataFrame({"key": [1], "s1": [name], "p1": [sure]})
+        d = pd.DataFrame({"key": [1, 2], "s1": [name, "new"], "p1": sure})
         d.to_parquet(tmp_path / f"{file}.parquet")
-    pd.DataFrame({"key": [1], "altered": [0.6]}).to_parquet(tmp_path / "altered.parquet")
-    row = load(tmp_path).iloc[0]
+    pd.DataFrame({"key": [1, 2], "altered": 0.6}).to_parquet(tmp_path / "altered.parquet")
+    places = pd.DataFrame({"species": ["b", "b", "a"], "x": [103, 109, 100], "y": 1041})
+    places.assign(n=[4, 3, 9]).to_parquet(tmp_path / "places.parquet")
+    row, unknown = load(tmp_path).itertuples()
     assert (row.given, row.sure, row.newer, row.newer_sure, row.day) == ("b", 0.95, "a", 0.7, 61)
-    assert row.altered == 0.6
+    assert (row.altered, row.squares_away, row.known) == (0.6, 3, 7)
+    assert (unknown.squares_away, unknown.known) == (40, 0)

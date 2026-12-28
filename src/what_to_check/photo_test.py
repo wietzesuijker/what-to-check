@@ -349,6 +349,15 @@ def confirm(root: Path, first: pd.DataFrame) -> dict:
     }
 
 
+def away(species, x, y, places: pd.DataFrame, most: int) -> list[int]:
+    """Squares to the nearest expert-approved record of each species, `most` if it has none."""
+    known = {s: g[["x", "y"]].to_numpy() for s, g in places.groupby("species")}
+    return [
+        min(most, int(np.abs(known[s] - at).max(1).min())) if s in known else most
+        for s, *at in zip(species, x, y, strict=True)
+    ]
+
+
 def load(root: Path) -> pd.DataFrame:
     d = pd.read_parquet(root / "sample.parquet").merge(pd.read_parquet(root / "guess.parquet"))
     places = pd.read_parquet(root / "places.parquet")
@@ -356,12 +365,8 @@ def load(root: Path) -> pd.DataFrame:
     d["day"] = pd.to_datetime(d.date.str[:10]).dt.day_of_year
     d["wrong"] = d.s1 != d.truth
     d["flag"] = flags(d, places, pd.read_parquet(root / "days.parquet"))
-    squares = {s: g[["x", "y"]].to_numpy() for s, g in places.groupby("species")}
     d["squares"] = d.s1.map(places.groupby("species").size()).fillna(0)
-    d["squares_away"] = [
-        min(FARTHEST, np.abs(squares[s] - (x, y)).max(1).min()) if s in squares else FARTHEST
-        for s, x, y in zip(d.s1, d.x, d.y, strict=True)
-    ]
+    d["squares_away"] = away(d.s1, d.x, d.y, places, FARTHEST)
     return d
 
 

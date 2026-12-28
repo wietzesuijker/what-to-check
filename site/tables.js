@@ -17,6 +17,7 @@ export const table = (head, rows, kind = 'tested') => scroll(el('table', { class
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, rows.map(([first, ...cells]) => el('tr', {}, el('th', { scope: 'row' }, first), cells.map((cell) => el('td', {}, cell)))))));
 export const share = ([value, low, high]) => `${pct(value)} (${pct(low)}–${pct(high)})`;
+export const small = (part, whole) => (part / whole).toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const of = (part, whole) => `${num(part)} ${lang() === 'nl' ? 'van' : 'of'} ${num(whole)}`;
 export const dot = (props) => svg('circle', { r: 5, ...props });
 export const legend = (kind) => { const node = svg('svg', { width: 14, height: 14, 'aria-hidden': 'true' }); node.append(dot({ cx: 7, cy: 7, class: kind })); return node; };

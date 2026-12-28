@@ -13,6 +13,12 @@ Without a newer model, BioCLIP 2 can look again itself, at two altered copies of
 names it is least sure of on those copies come first. This too was chosen on the first two samples.
 Fixed before the copies of the third were scored: with 5% checked it must find at least 33% of the
 mistakes and at least 10 points more than the model's own doubt, with an interval above zero.
+
+The place can be added to that doubt: how far the name is from its nearest expert-approved record,
+and how many of those records there are. The weights were fitted on the first two samples. Fixed
+before the third was combined with place: with 1% checked it must find at least 28% of the mistakes
+and more than the altered copies alone, with an interval above zero. The order without the distance
+was added afterwards, to see what the distance adds. Its weights come from the same two samples.
 Run as: python -m what_to_check.second_look <step> data, with the steps fetch, older, altered, newer
 and result in that order. The steps older, altered and newer also need torch and open_clip.
 """
@@ -34,15 +40,28 @@ EFFORTS = (0.01, 0.05)
 MIDDLE = 0.75
 DRAWS = 2000
 SEED = 1
+FARTHEST = 40
+FEW = 50
+WEIGHTS = (-0.97893974, 0.69869032, -0.29521767)
+WITHOUT_DISTANCE = (-0.98334819, 0, -0.47818354)
 SEEN = ["truth", "lon", "lat", "date"]
 
 
+def doubt(d: pd.DataFrame, weights: tuple = WEIGHTS) -> np.ndarray:
+    """The altered copies, the distance and the number of expert records in one score."""
+    sure = d.altered.clip(1e-9, 1 - 1e-7)
+    parts = np.log(sure / (1 - sure)), np.log1p(d.squares_away), np.log1p(d.known)
+    return sum(w * part for w, part in zip(weights, parts, strict=True)).to_numpy()
+
+
 def orders(d: pd.DataFrame) -> dict[str, np.ndarray]:
-    """Four orders in which to check approved names: row numbers, the first to check on top."""
+    """Six orders in which to check approved names: row numbers, the first to check on top."""
     differs = (d.given != d.newer).to_numpy()
     return {
         "own": np.argsort(d.sure.to_numpy(), kind="stable"),
         "altered": np.argsort(d.altered.to_numpy(), kind="stable"),
+        "placed": np.argsort(-doubt(d), kind="stable"),
+        "counted": np.argsort(-doubt(d, WITHOUT_DISTANCE), kind="stable"),
         "newer": np.argsort(d.newer_sure.to_numpy(), kind="stable"),
         "second": np.lexsort((np.where(differs, -d.newer_sure, d.newer_sure), ~differs)),
     }
@@ -74,10 +93,13 @@ def report(d: pd.DataFrame) -> dict:
                 shares[name] = drawn(found) / every
             row[name] = {
                 "found": int(found.sum()),
+                "few": int((found & (d.known < FEW)).sum()),
                 "share": [float(found.sum() / wrong.sum()), *ends(shares[name])],
             }
         gain = {name: ends(shares["second"] - shares[name]) for name in ("own", "newer")}
         gain["altered"] = ends(shares["altered"] - shares["own"])
+        gain["placed"] = ends(shares["placed"] - shares["altered"])
+        gain["distance"] = ends(shares["placed"] - shares["counted"])
         efforts.append({"part": part, "checked": n, **row, "gain": gain})
     return {
         "photos": photos,
@@ -131,7 +153,12 @@ def load(root: Path) -> pd.DataFrame:
     sample["day"] = pd.to_datetime(sample.date.str[:10]).dt.day_of_year
     older, newer = named("older", "given", "sure"), named("guess", "newer", "newer_sure")
     altered = pd.read_parquet(root / "altered.parquet")
-    return sample.merge(older, on="key").merge(newer, on="key").merge(altered, on="key", how="left")
+    d = sample.merge(older, on="key").merge(newer, on="key").merge(altered, on="key", how="left")
+    places = pd.read_parquet(root / "places.parquet")
+    x, y = (np.floor(d[c] * 20 + 1e-6).astype(int) for c in ("lon", "lat"))
+    d["squares_away"] = photo_test.away(d.given, x, y, places, FARTHEST)
+    d["known"] = d.given.map(places.groupby("species").n.sum()).fillna(0)
+    return d
 
 
 if __name__ == "__main__":
@@ -157,6 +184,7 @@ if __name__ == "__main__":
             "misnamed": int(d.truth[odd].nunique()),
             "without_misnamed": report(d[~odd]),
             "without_repeated": report(d[~again]),
+            "without_few": report(d[d.known >= FEW]),
         }
         (data / "second_look.json").write_text(json.dumps(found))
         print(json.dumps(found, indent=1))
