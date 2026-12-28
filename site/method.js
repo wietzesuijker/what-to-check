@@ -1,5 +1,6 @@
 import { bars } from './bars.js';
 import { el, load } from './dom.js';
+import { fieldSeasonFold } from './field.js';
 import { isoDate, lang, num, pct, t } from './i18n.js';
 import { common, groupName } from './names.js';
 import { phenology } from './phenology.js';
@@ -149,6 +150,7 @@ const dutch = (f) => [
   p('Dit laat niet zien dat de foto de oorzaak is. Wie een foto maakt, kan ook een opvallendere vondst hebben. Het archief toont geen afgewezen foto’s en geen foto’s die nog wachten, dus de echte kans ligt waarschijnlijk lager. Recente jaren kunnen nog stijgen als kenners later kijken.'),
   fold('Zo zijn nieuwe foto’s geteld',
     p('Een plek is een soort in een vak. Hij telt mee als alle eerdere waarnemingen er automatisch zijn goedgekeurd en geen foto hebben. Daarna tellen alleen waarnemingen uit het genoemde jaar, met de status van nu. De laatste kolom vergelijkt alleen soorten die in dat jaar beide typen plekken hebben, en weegt elke soort in beide cijfers naar het aantal plekken met foto. Soorten van de Lijst Kwetsbare Soorten (NDFF) tellen niet mee. De marge houdt rekening met soorten en waarnemers die veel plekken leveren.')),
+  fold('Welke soorten zonder foto zijn nu te vinden?', ...fieldSeasonFold(meta)),
   h2('Automatische goedkeuring komt terug in trainingsgegevens voor AI'),
   p(link('https://huggingface.co/datasets/yuyan-chen/open-insect', 'Open-Insect'), `, een openbare verzameling om beeldherkenning van nachtvlinders te trainen en te toetsen, gebruikt foto’s van Observation.org. De Nederlandse trainingsfoto’s voor West-Europa zijn opgezocht in het archief. Van de ${num(f.train[1])} teruggevonden foto’s horen er ${num(f.train[2])} (${pct(f.train[2] / f.train[1])}) bij een waarneming die alleen automatisch is goedgekeurd. Bij waarnemingen uit ${f.trainYear[0]} (tot en met augustus) is dat ${pct(f.trainYear[2] / f.trainYear[1])}.`),
   p('Zo kan een model leren van namen die geen kenner per foto heeft bekeken. Of dat modellen slechter maakt, is niet gemeten. Automatisch goedgekeurd betekent niet onjuist, en de status is die van nu, niet van toen de verzameling werd gemaakt. Wie zulke gegevens gebruikt, kan de status in het archief opzoeken en die foto’s apart houden.'),
@@ -347,6 +349,7 @@ const english = (f) => [
   p('This does not show that the photo is the cause. Whoever takes a photo may also have a more striking find. The archive shows no refused photos and none that still wait, so the real chance is probably lower. Recent years can still rise when experts look later.'),
   fold('How new photos were counted',
     p('A place is a species in a square. It counts when all earlier records there were approved automatically and have no photo. Then only records from the year named count, with the status of today. The last column compares only species that have both kinds of places in that year, and in both figures a species counts by its number of places with a photo. Vulnerable species are left out. The margin allows for species and observers that supply many places.')),
+  fold('Which photo-less species can be found today?', ...fieldSeasonFold(meta)),
   h2('Automatic approval returns in training data for AI'),
   p(link('https://huggingface.co/datasets/yuyan-chen/open-insect', 'Open-Insect'), `, a public collection for training and testing image recognition of moths, uses photos from Observation.org. The Dutch training photos for Western Europe were looked up in the archive. Of the ${num(f.train[1])} photos found there, ${num(f.train[2])} (${pct(f.train[2] / f.train[1])}) belong to a record that was only approved automatically. For records from ${f.trainYear[0]} (up to August) it is ${pct(f.trainYear[2] / f.trainYear[1])}.`),
   p('In this way a model can learn from names that no expert checked photo by photo. Whether that makes models worse has not been measured. Approved automatically does not mean incorrect, and the status is that of today, not of when the collection was made. Anyone using such data can look up the status in the archive and keep those photos apart.'),
@@ -482,7 +485,6 @@ function mark() {
     if (i === at) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
   });
 }
-
 export function init(loaded) { meta = loaded; addEventListener('scroll', mark, { passive: true }); }
 export async function show() {
   sources = await load('sources');
@@ -492,9 +494,7 @@ export async function show() {
   const narrow = matchMedia('(max-width: 52rem)');
   const toc = el('details', { open: !narrow.matches }, el('summary', {}, t('contents')), el('ol', {}, parts.filter((part) => part.tagName === 'H2')
     .map((part) => el('li', {}, el('button', { type: 'button', class: 'quiet', onclick: () => { if (narrow.matches) toc.open = false; part.scrollIntoView(); part.focus({ preventScroll: true }); } }, part.textContent)))));
-  const contents = el('nav', { class: 'contents', 'aria-label': t('contents') }, toc);
   headings = parts.filter((part) => part.tagName === 'H2');
-  document.getElementById('view-methode').replaceChildren(title, contents, el('div', { class: 'text' }, parts));
-  // Another language keeps the folds that the reader opened.
+  document.getElementById('view-methode').replaceChildren(title, el('nav', { class: 'contents', 'aria-label': t('contents') }, toc), el('div', { class: 'text' }, parts));
   document.querySelectorAll('#view-methode .text details').forEach((fold, i) => { fold.open = Boolean(open[i]); });
 }
