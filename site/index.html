@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' https://observation.org; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' https://observation.org https://medialib.naturalis.nl; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Waar keurde op Waarneming.nl nog geen kenner de soort goed? Een kaart en een lijst voor kenners.">
 <title>Wat eerst nakijken?</title>
@@ -80,6 +80,7 @@
       <datalist id="species-names"></datalist>
       <label class="tick extra"><input type="checkbox" name="red"><span data-t="onlyRed"></span></label>
       <label class="tick extra"><input type="checkbox" name="alone"><span data-t="onlyAlone"></span></label>
+      <label class="tick extra"><input type="checkbox" name="museum"><span data-t="onlyMuseum"></span></label>
     </form>
     <p id="check-count" role="status"></p>
     <p id="held-back"></p>

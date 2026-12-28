@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 
+from what_to_check.names import view_elsewhere
 from what_to_check.risk import MIN_SEASON, SEASON_DAYS, SQUARE_KM
 from what_to_check.status import connect
 
@@ -104,7 +105,7 @@ def write_past(
     """)
 
 
-def score(db: duckdb.DuckDBPyConnection, data: Path) -> pd.DataFrame:
+def score(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """The corrected records and a sample of the others, with the rules each would have met."""
     rows = db.sql(f"""
         WITH old AS (
@@ -113,7 +114,7 @@ def score(db: duckdb.DuckDBPyConnection, data: Path) -> pd.DataFrame:
           QUALIFY corrected OR
             row_number() OVER (PARTITION BY species, corrected ORDER BY hash(id), id) <= {OTHERS})
         SELECT o.*, k.visit IS NOT NULL AS own,
-          EXISTS (FROM '{data}/elsewhere.parquet' e WHERE e.species = o.species
+          EXISTS (FROM elsewhere e WHERE e.species = o.species
             AND e.x BETWEEN o.x - 1 AND o.x + 1 AND e.y BETWEEN o.y - 1 AND o.y + 1) AS supported
         FROM old o LEFT JOIN known k USING (species, x, y, visit)
     """).df()
@@ -208,8 +209,9 @@ def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:
 
 def main(data: Path) -> None:
     db = connect(data / "obs", data / "taxa.parquet")
+    view_elsewhere(db, data)
     write_past(db, data)
-    table = score(db, data)
+    table = score(db)
     groups = db.sql('SELECT species, any_value("group") AS name FROM names GROUP BY 1').df()
     table["group"] = table.species.map(groups.set_index("species").name).fillna("other")
     table.to_parquet(data / "backtest.parquet")
@@ -221,7 +223,7 @@ def main(data: Path) -> None:
     result["company"] = company(db, table)
     # Changes made 20 times or more also hold real mix-ups. Apart, or the others hide them.
     write_past(db, data, corrected=WITH_BATCHES)
-    wider = score(db, data)
+    wider = score(db)
     result["with_batches"] = summarise(wider, ("listed",))
     result["batches"] = summarise(wider[wider.batch | ~wider.corrected], ("listed",))
     # The order was chosen on the renames above, so it is judged on those of the year before.
@@ -229,7 +231,7 @@ def main(data: Path) -> None:
     result["order_before"] = order_test(db)
     # The latest renames, closest to approval today. They overlap with the first set.
     write_past(db, data, "snapshot2025", changes="changes2025")
-    result["recent"] = summarise(score(db, data), ("listed",)) | {"order": order_test(db)}
+    result["recent"] = summarise(score(db), ("listed",)) | {"order": order_test(db)}
     result["groups"] = {}
     for name, part in table.groupby("group"):
         cases = part[part.corrected]
