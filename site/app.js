@@ -68,7 +68,7 @@ async function route(moved) {
   views[view].shown?.();
   const before = $('main').dataset.view;
   $('main').dataset.view = view;
-  if (moved && before !== view && !(linked === 'page' && land())) {
+  if (moved && before !== view && !(linked === 'page' && query && land())) {
     scrollTo(0, linked ? 0 : places.get(view) ?? 0);
     $('main').focus({ preventScroll: true });
   }

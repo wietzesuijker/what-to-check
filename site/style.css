@@ -275,5 +275,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
   h1, h2, h3 { break-after: avoid; }
   tr, .tile { break-inside: avoid; }
   .groups, .tiles { flex-wrap: wrap; overflow: visible; }
+  .filters .groups label { flex: none; }
+  .plate::after { display: none; }
   .record { position: static; max-height: none; overflow: visible; }
 }
