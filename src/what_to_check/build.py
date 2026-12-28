@@ -150,8 +150,8 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     The order ignores other sources: in the test on renamed records their absence said little.
     """
     rows = db.sql("""
-        SELECT c.*, s.square, p.photo, p.licence, e.sources, e.dataset, e.last_year AS seen,
-          o.life_stage
+        SELECT c.* REPLACE (s.province AS province), s.square, p.photo, p.licence, e.sources,
+          e.dataset, e.last_year AS seen, o.life_stage
         FROM candidates c ANTI JOIN held USING (species, x, y)
         JOIN squares s USING (x, y) JOIN photo p USING (id)
         LEFT JOIN near_elsewhere e USING (species, x, y) JOIN occurrence o USING (id)

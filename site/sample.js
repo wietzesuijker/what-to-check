@@ -21,7 +21,7 @@ function save(next) {
   try { localStorage.setItem(key(), JSON.stringify(next)); } catch { /* kept in memory instead */ }
 }
 
-// The name typed after 'another species', in quotes because it can hold a comma.
+// The name typed after 'another species', in quotes because it can hold a comma. Signs that start a formula are left out when it is saved.
 const other = (given, id) => (given[id] === 'wrong' && given.names?.[id] ? `"${given.names[id].replaceAll('"', '""')}"` : '');
 
 function download() {
@@ -55,8 +55,8 @@ function draw(focus) {
   const hint = el('p', { class: 'note', hidden: Boolean(given[id]) }, t('lookFirst'));
   const otherName = given[id] === 'wrong' && el('form', { class: 'other', onsubmit: (event) => { event.preventDefault(); go(position + 1); } },
     el('label', { for: 'other' }, t('otherName')),
-    el('input', { id: 'other', maxlength: 100, autocomplete: 'off', value: given.names?.[id] ?? '', oninput: ({ target }) => { const now = answers(); save({ ...now, names: { ...now.names, [id]: target.value.trim() } }); } }),
-    el('button', {}, t('goOn')));
+    el('input', { id: 'other', maxlength: 100, autocomplete: 'off', value: given.names?.[id] ?? '', oninput: ({ target }) => { const now = answers(); save({ ...now, names: { ...now.names, [id]: target.value.replace(/^[\s=+@-]+/, '').trim() } }); } }),
+    position < records.length - 1 && el('button', {}, t('goOn')));
   const clear = el('button', { type: 'button', class: 'quiet', disabled: !count, onclick: () => {
     if (!sure) { sure = true; clear.textContent = t('clearSure'); return; }
     save({}); position = 0; draw(true);
