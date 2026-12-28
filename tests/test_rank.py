@@ -33,6 +33,7 @@ def test_a_table_without_photos_stays_empty(tmp_path):
         ("name,sure\na,1\n", "newer, newer_sure"),
         ("name;newer;newer_sure\na;b;0.5\n", "commas"),
         ("name,newer,newer_sure\na,b,0.5\na,b,0.5,c\n", "Cannot read"),
+        ("name,newer,newer_sure\na,b,0.5,c\na,b,0.5\n", "Cannot read"),
         ("name,newer,newer_sure\na,b,0.5\na,b,95\n", "Row 2"),
         ("name,newer,newer_sure\na,b,\n", "Row 1"),
         ("name,newer,newer_sure\na,,0.5\n", "Row 1"),
