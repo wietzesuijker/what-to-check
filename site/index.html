@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' https://observation.org https://medialib.naturalis.nl; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://api.pdok.nl https://get.geojs.io https://ipwho.is; img-src 'self' https://observation.org https://medialib.naturalis.nl; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Waar keurde op Waarneming.nl nog geen kenner de soort goed? Een kaart en een lijst voor kenners.">
 <title>Wat eerst nakijken?</title>
@@ -72,6 +72,20 @@
       <fieldset><legend data-t="know"></legend><div id="groups" class="groups"></div></fieldset>
       <label><span data-t="list"></span><select name="list"></select></label>
       <label><span data-t="province"></span><select name="province"></select></label>
+      <div class="place-filter">
+        <label for="place-input"><span data-t="nearLabel"></span></label>
+        <div class="place-row">
+          <div class="combo">
+            <input type="search" id="place-input" name="place" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-list" autocomplete="off" data-t-placeholder="placePlaceholder">
+            <ul id="place-list" class="suggestions" role="listbox" hidden></ul>
+          </div>
+          <button type="button" id="locate-me" aria-pressed="false">
+            <svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg>
+            <span id="locate-label" data-t="nearYou"></span>
+          </button>
+        </div>
+      </div>
+      <label id="radius-field" hidden><span data-t="radius"></span><select name="km"></select></label>
       <button type="button" class="link" id="more-filters" aria-expanded="false" data-t="moreFilters"></button>
       <label class="extra"><span data-t="order"></span><select name="order"></select></label>
       <label class="extra"><span data-t="search"></span><input type="search" name="species" list="species-names" autocomplete="off"></label>
@@ -80,6 +94,7 @@
       <label class="tick extra"><input type="checkbox" name="alone"><span data-t="onlyAlone"></span></label>
       <label class="tick extra"><input type="checkbox" name="museum"><span data-t="onlyMuseum"></span></label>
     </form>
+    <p id="near-note" class="note" role="status"></p>
     <p id="gone" class="note" role="status"></p>
     <div class="steps">
       <p id="progress"></p>

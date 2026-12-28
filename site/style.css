@@ -58,10 +58,27 @@ button.link:focus-visible { outline: 3px solid var(--action); outline-offset: 2p
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.25rem; margin-bottom: 1.5rem; }
 .filters label { display: grid; grid-template-columns: minmax(0, 1fr); max-width: min(17rem, 100%); gap: .15rem; font-size: 1rem; color: var(--soft); }
 .filters select, .filters input[type=search] { font-size: 1.125rem; color: var(--ink); min-width: min(12rem, 100%); }
+::placeholder { color: var(--soft); opacity: 1; }
 /* Safari ignores the height of its own dropdowns, so the arrow is drawn here. */
 .filters select { width: 100%; text-overflow: ellipsis; appearance: none; padding-right: 2.2rem; background: conic-gradient(from -45deg at 50% 100%, var(--ink) 90deg, transparent 0) right .8rem center / .8rem .4rem no-repeat, var(--page); }
 .filters .tick { max-width: 100%; display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--ink); }
 .tick input { width: 1.2rem; height: 1.2rem; margin: 0; }
+.place-filter { display: grid; gap: .15rem; min-width: 0; }
+.place-filter > label { display: block; max-width: none; font-size: 1rem; color: var(--soft); }
+.place-row { display: flex; flex-wrap: nowrap; gap: .5rem; align-items: stretch; }
+.combo { position: relative; flex: 1 1 15rem; width: 15rem; max-width: 100%; min-width: min(12rem, 100%); }
+.combo input[type=search] { width: 100%; min-width: 0; }
+.suggestions { position: absolute; left: 0; min-width: 100%; width: max-content; max-width: min(26rem, calc(100vw - 2rem)); top: calc(100% + 4px); z-index: 4; background: var(--page); border: 1px solid var(--soft); border-radius: 4px; box-shadow: 0 4px 14px rgb(var(--shade) / .25); max-height: 16rem; overflow-y: auto; }
+.suggestions li { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .55rem .8rem; cursor: pointer; font-size: 1.05rem; line-height: 1.3; }
+.suggestions li + li { border-top: 1px solid var(--line); }
+.suggestions li:hover, .suggestions li[aria-selected=true] { background: var(--sheet); }
+.place-type { color: var(--soft); font-size: .9rem; white-space: nowrap; }
+#locate-me { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; white-space: nowrap; }
+#locate-me .ico { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+#locate-me[aria-pressed=true] { background: var(--action); color: var(--on-action); border-color: var(--action); }
+#near-note { margin: -.5rem 0 1rem; max-width: 44rem; }
+#near-note:empty { display: none; }
+.dist { font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 
 .map-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
 figure { margin: 0; position: relative; }
@@ -253,8 +270,12 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
   #map circle { r: 4px; }
   #map .north { transform: translate(-60px, -26px); }
   .map-layout, .judge { grid-template-columns: minmax(0, 1fr); }
-  .filters label:not(.tick) { flex: 1 1 100%; max-width: none; }
-  #check-filters > label:has([name=province]) { flex: 1 1 7.5rem; }
+  .filters label:not(.tick), .place-filter { flex: 1 1 100%; max-width: none; }
+  .place-row { flex-wrap: wrap; }
+  .combo { flex: 1 1 12rem; width: auto; }
+  .suggestions { right: 0; width: auto; max-width: none; }
+  #locate-me { flex: 0 1 auto; }
+  #check-filters > label:has([name=province]), #radius-field { flex: 1 1 7.5rem; }
   .filters input[type=search] { width: 100%; }
   .groups, .tiles { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -1rem; padding: .3rem 1rem .6rem; scroll-padding-inline: 1rem; }
   .board { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -285,9 +306,11 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
   .filters select { appearance: auto; background: Field; }
   .button { border: 1px solid; }
   .groups input:checked + span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .suggestions li[aria-selected=true] { background: Highlight; color: HighlightText; }
+  .suggestions li[aria-selected=true] .place-type { color: HighlightText; }
 }
 @media print {
-  .top nav, #language, .contents { display: none; }
+  .top nav, #language, .contents, #locate-me, .suggestions { display: none; }
   .prose { display: block; }
   .bar span, .key, #map path { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   h1, h2, h3 { break-after: avoid; }
