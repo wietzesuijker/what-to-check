@@ -126,6 +126,15 @@ figcaption { margin-top: 1rem; color: var(--soft); font-size: 1rem; }
 .rank button.link { padding-block: .55rem; text-align: left; }
 .rank span { text-align: right; color: var(--soft); }
 .square-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.field-today { display: grid; gap: .75rem; }
+.field-action { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.field-list { display: grid; gap: .6rem; padding-top: .25rem; }
+.field-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; margin-top: .2rem; }
+.spark { flex: none; width: 6.75rem; height: 1.5rem; overflow: visible; }
+.spark .here { fill: var(--here); stroke: var(--page); stroke-width: 1; }
+.spark .today { stroke: var(--here); stroke-width: 1.5; fill: none; }
+.spark .axis { stroke: var(--soft); stroke-width: .8; }
+.subhead { font-size: 1.125rem; font-weight: 700; color: var(--soft); margin-top: .75rem; }
 .evidence { display: grid; grid-template-columns: min(6.5rem, 40%) minmax(0, 1fr); gap: 1.25rem; align-items: end; width: 100%; min-height: 10.25rem; }
 .evidence > p { grid-area: 1 / 1 / 2 / -1; align-self: start; }
 .evidence:not(:has(figure))::after { content: ''; grid-area: 1 / 2; aspect-ratio: 180 / 94; margin-bottom: 1.5rem; }

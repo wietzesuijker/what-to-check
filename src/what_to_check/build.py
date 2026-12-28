@@ -14,6 +14,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from what_to_check.field_season import species_seasons
 from what_to_check.names import view_elsewhere
 from what_to_check.places import read_places
 from what_to_check.references import build_references_json
@@ -60,6 +61,10 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     """Per group: species known per square, and each species resting on automatic approval."""
     summary, by_square, found = {}, [], []
     totals_all: dict[int, list[int]] = {}
+    lone_names = [
+        r[0] for r in db.sql("SELECT DISTINCT species FROM cells WHERE expert = 0").fetchall()
+    ]
+    seasons = species_seasons(db, lone_names)
     for (group,) in db.sql('SELECT DISTINCT "group" FROM cells ORDER BY 1').fetchall():
         mine = db.execute(
             """SELECT c.*, s.square, coalesce(f.far, false) AS far,
@@ -79,6 +84,7 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
             out / "g" / f"{group}.json",
             {
                 "species": species_rows(species),
+                "season": [seasons.get(name, "") for name in species.species],
                 "totals": [[int(s), int(n), int(listed.get(s, 0))] for s, n in totals.items()],
                 "lone": [
                     [number[r.species], int(r.square), int(r.auto_photo), int(r.auto_no_photo)]
@@ -370,6 +376,7 @@ def main(data: Path, out: Path, archive: str) -> None:
             "training": json.loads((data / "training.json").read_text()),
             "caution": json.loads((data / "caution.json").read_text()),
             "revisit": json.loads((data / "revisit.json").read_text()),
+            "field_season": json.loads((data / "field_season.json").read_text()),
             "photo_test": json.loads((data / "photo_test.json").read_text()),
             "rarity": json.loads((data / "rarity.json").read_text()),
             **(
