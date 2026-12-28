@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import duckdb
@@ -24,7 +25,7 @@ from what_to_check.status import connect
 
 PER_SPECIES = 500
 MOSTLY = 0.5
-SELDOM = 0.1
+BANDS = (-1, 0.1, 0.5, 0.7, 1)
 
 
 def caught(
@@ -76,17 +77,20 @@ def report(
     """
     renamed = renamed[renamed.species.isin(table.was)]
     mostly = set(automatic.index[automatic > MOSTLY])
-    seldom = set(automatic.index[automatic <= SELDOM])
 
     def within(species: set) -> dict:
         real = renamed[renamed.species.isin(species)]
         return summarise(table[table.was.isin(species)], real.listed)
 
+    def band(low: float, high: float) -> dict:
+        species = set(automatic.index[(automatic > low) & (automatic <= high)])
+        part = round(float(listed.species.isin(species).mean()), 4)
+        return {"from": max(low, 0), "to": high, "list": part, **within(species)}
+
     return {
         "all": summarise(table, renamed.listed),
         "mostly": within(mostly),
-        "seldom": int(renamed[renamed.species.isin(seldom)].listed.sum()),
-        "list": round(float(listed.species.isin(mostly).mean()), 4),
+        "bands": [band(low, high) for low, high in pairwise(BANDS)],
         "nearest": round(float((listed[listed.far].squares == 2).mean()), 4),
     }
 
