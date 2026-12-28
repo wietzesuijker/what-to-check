@@ -133,8 +133,8 @@ export function init(loaded) {
     // A redraw fetches photos and Safari limits address changes, so typing a name waits for a pause.
     typing = setTimeout(() => { draw(); keep(); }, event.target.name === 'species' ? 300 : 0);
   });
-  // Leaving the field at once still keeps the name.
-  $('check-filters').addEventListener('change', keep);
+  // Leaving the field at once still keeps the name. Its clear button sends no change event.
+  $('check-filters').addEventListener('focusout', keep);
   $('more-filters').addEventListener('click', () => allFilters(!$('check-filters').classList.contains('all')));
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
   $('more').addEventListener('click', () => {
