@@ -136,14 +136,15 @@ def usable(data: Path, root: Path) -> pd.DataFrame:
     return d
 
 
-def again(root: Path, second: Path) -> None:
-    """The records that were not in the first sample, to draw a second one from."""
-    second.mkdir(exist_ok=True)
+def again(earlier: list[Path], new: Path) -> None:
+    """The records that were in no earlier sample, to draw a new one from."""
+    root = earlier[0]
+    new.mkdir(exist_ok=True)
     for name in ("names", "places", "days"):
-        shutil.copy(root / f"{name}.parquet", second)
+        shutil.copy(root / f"{name}.parquet", new)
     records = pd.read_parquet(root / "records.parquet")
-    used = pd.read_parquet(root / "sample.parquet").key
-    records[~records.key.isin(used)].to_parquet(second / "records.parquet")
+    used = pd.concat([pd.read_parquet(r / "sample.parquet").key for r in earlier])
+    records[~records.key.isin(used)].to_parquet(new / "records.parquet")
 
 
 def fetch(data: Path, root: Path) -> None:
@@ -172,13 +173,13 @@ def fetch(data: Path, root: Path) -> None:
     d.to_parquet(root / "sample.parquet")
 
 
-def guess(root: Path) -> None:
+def guess(root: Path, name: str = "bioclip-2.5-vith14", file: str = "guess") -> None:
     """The model's first choice among all species names, and its confidence."""
     import open_clip
     import torch
     from PIL import Image
 
-    hub = "hf-hub:imageomics/bioclip-2.5-vith14"
+    hub = f"hf-hub:imageomics/{name}"
     model, _, prepare = open_clip.create_model_and_transforms(hub)
     model, words = model.eval().half().to("mps"), open_clip.get_tokenizer(hub)
     names = sorted(pd.read_parquet(root / "names.parquet").species)
@@ -202,7 +203,7 @@ def guess(root: Path) -> None:
             sure, which = score.softmax(-1).max(-1)
             chosen = [names[i] for i in which.tolist()]
             rows += zip(part, sure.tolist(), chosen, strict=True)
-    pd.DataFrame(rows, columns=["key", "p1", "s1"]).to_parquet(root / "guess.parquet")
+    pd.DataFrame(rows, columns=["key", "p1", "s1"]).to_parquet(root / f"{file}.parquet")
 
 
 def flags(d: pd.DataFrame, places: pd.DataFrame, days: pd.DataFrame) -> np.ndarray:
@@ -397,7 +398,7 @@ if __name__ == "__main__":
     elif step in ("collect", "guess"):
         {"collect": collect, "guess": guess}[step](root)
     elif step == "again":
-        again(root, second)
+        again([root], second)
     elif step == "fetch2":
         fetch(data, second)
     elif step == "guess2":
