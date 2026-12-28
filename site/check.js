@@ -13,6 +13,8 @@ const form = () => $('check-filters').elements;
 let meta, data, typing;
 // The filtered list, one row of records per species and square, and the place of the visitor in it.
 let rows = [], first = 0, chosen = 0;
+// The address names the record once the visitor has moved, so a reload or a shared link opens it.
+let moved = false, noting;
 
 const KEY = 'seen';
 // Record number to 'looked' or 'opened', kept in this browser.
@@ -69,6 +71,7 @@ function draw(kept) {
   rows = most ? route(records, meta.squares) : bySpot(records);
   const find = (test) => rows.findIndex(([[id]]) => test(id));
   chosen = find((id) => id === kept);
+  moved = moved && chosen >= 0;
   if (chosen < 0) chosen = Math.max(0, find((id) => !seen[id]));
   // Every record in this list is on the Red List already.
   form().red.parentElement.hidden = gap;
@@ -144,6 +147,7 @@ function pick(index) {
   $('tiles').children[chosen - first].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   // Near the end of the tiles the sticky record can stick out above the screen.
   if ($('record-name').getBoundingClientRect().top < 0) $('record-name').scrollIntoView({ block: 'nearest' });
+  note();
 }
 
 function step(by) {
@@ -156,6 +160,7 @@ function step(by) {
 function turn(by) {
   chosen = first + by * SIZE;
   batch();
+  note();
 }
 
 // Most filters fold away, so the first photos are in sight.
@@ -168,7 +173,14 @@ const START = { list: 'unusual', group: 'all', order: 'far', province: 'all', sp
 function keep() {
   const params = Object.keys(START).map((name) => [name, form()[name].value]).filter(([name, value]) => value !== START[name]);
   for (const name of TICKS) if (form()[name].checked) params.push([name, '1']);
+  if (moved && rows.length) params.push(['record', rows[chosen][0][0]]);
   remember('nakijken', params);
+}
+// Safari limits address changes, so stepping fast waits for a pause.
+function note() {
+  moved = true;
+  clearTimeout(noting);
+  noting = setTimeout(keep, 300);
 }
 
 export function init(loaded) {
@@ -186,7 +198,7 @@ export function init(loaded) {
   $('more').addEventListener('click', () => turn(1));
   $('back').addEventListener('click', () => turn(-1));
   $('next').addEventListener('click', () => step(1));
-  $('open').addEventListener('click', () => { mark(rows[chosen], 'opened'); progress(); });
+  $('open').addEventListener('click', () => { mark(rows[chosen], 'opened'); progress(); moved = true; keep(); });
   document.addEventListener('keydown', (event) => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!by || $('view-nakijken').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('input, select, summary')) return;
@@ -216,6 +228,8 @@ export async function show(query) {
   }
   for (const name of TICKS) form()[name].checked = query.has(name);
   if (['order', 'province', 'species', ...TICKS].some((name) => query.has(name))) allFilters(true);
-  draw(rows[chosen]?.[0][0]);
+  const linked = Number(query.get('record'));
+  moved ||= Boolean(linked);
+  draw(linked || rows[chosen]?.[0][0]);
   keep();
 }

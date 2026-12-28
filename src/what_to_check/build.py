@@ -127,7 +127,8 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
 
 def turns(rows: pd.DataFrame) -> np.ndarray:
     """When each record comes up: 0 for the first unusual square of a threatened or invasive
-    species, then 1, up to ``LEAD`` for all that follow.
+    species, then 1, up to ``LEAD`` for all that follow. Squares outside every province come last:
+    common migrants at sea are far from any approval, but seldom a mistake in need of an expert.
 
     ``rows`` is in order. Taking turns keeps one species from filling the first cards.
     """
@@ -135,7 +136,8 @@ def turns(rows: pd.DataFrame) -> np.ndarray:
     spots = rows.loc[unusual, ["species", "x", "y"]].drop_duplicates()
     spots["turn"] = spots.groupby("species").cumcount()
     turn = rows[["species", "x", "y"]].merge(spots, how="left").turn
-    return turn.where(unusual.to_numpy() & (turn < LEAD), LEAD).to_numpy()
+    turn = turn.where(unusual.to_numpy() & (turn < LEAD), LEAD)
+    return turn.where(rows.province.notna().to_numpy(), LEAD + 1).to_numpy()
 
 
 def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
@@ -238,7 +240,8 @@ def write_sources(db: duckdb.DuckDBPyConnection, out: Path) -> None:
         WITH used AS (SELECT DISTINCT e.dataset
             FROM elsewhere e JOIN cells c ON c.species = e.species AND c.expert = 0
               AND e.x BETWEEN c.x - 1 AND c.x + 1 AND e.y BETWEEN c.y - 1 AND c.y + 1)
-        SELECT dataset, title, doi, license FROM datasets JOIN used USING (dataset)
+        SELECT dataset, title, regexp_extract(doi, '^[^+]*[^+.]') AS doi, license
+        FROM datasets JOIN used USING (dataset)
         ORDER BY lower(title), dataset
     """).fetchall()
     dump(out / "sources.json", rows)
