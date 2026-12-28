@@ -7,8 +7,9 @@ import { common, groupName, placeName, tags, title } from './names.js';
 // One real record from the top of the list, told as a story, and then the way to your own group.
 export async function opening(told, meta) {
   const box = document.getElementById('opening');
-  // The map works without the story.
-  const story = told && await load('opening').catch(() => null);
+  // The map works without the story, so a slow file holds it up for three seconds at most.
+  const late = new Promise((done) => { setTimeout(done, 3000); });
+  const story = told && await Promise.race([load('opening').catch(() => {}), late]);
   box.hidden = !story;
   if (!story) return;
   const { species, evidence: [squares, days], record: [id, , square, year, day, km, , photo], licence, groups } = story;
