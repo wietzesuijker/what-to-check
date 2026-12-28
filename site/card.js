@@ -11,7 +11,7 @@ function frame(source, alt, failed, seen = () => {}) {
   const show = (retried) => {
     const image = el('img', { alt, loading: 'lazy' });
     image.addEventListener('load', () => {
-      // The slot takes the shape of the photo, so the mounts hold its corners.
+      // The slot takes the shape of the photo.
       stage.style.setProperty('--r', image.naturalWidth / image.naturalHeight);
       slot.classList.add('filled');
       slot.replaceChildren(image);
