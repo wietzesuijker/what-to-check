@@ -22,6 +22,7 @@ function translate() {
   document.documentElement.lang = lang();
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll('[data-t-label]')) node.setAttribute('aria-label', t(node.dataset.tLabel));
+  for (const node of document.querySelectorAll('[data-t-placeholder]')) node.setAttribute('placeholder', t(node.dataset.tPlaceholder));
   if (meta) $('archive').textContent = t('archive', isoDate(meta.archive));
   $('language').textContent = t('other');
   $('language').lang = lang() === 'nl' ? 'en' : 'nl';

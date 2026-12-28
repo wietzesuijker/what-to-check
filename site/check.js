@@ -4,6 +4,8 @@ import { detail, state, tile } from './card.js';
 import { route, spread } from './cover.js';
 import { GAP, OFF_SEASON } from './evidence.js';
 import { once } from './tables.js';
+import { DEFAULT_RADIUS, RADII, formatNearParam, nextRadius, parseNearParam, shareLabel, squareDistanceKm } from './locate.js';
+import { createNear } from './near.js';
 import { common, groupName, placeName, recordUrl, title } from './names.js';
 
 const SIZE = 12;
@@ -17,26 +19,63 @@ let rows = [], first = 0, chosen = 0;
 // The address names the record once the visitor has moved, so a reload or a shared link opens it.
 let moved = false, noting, written;
 // The record a link asked for, as long as the list lacks it and the visitor has not moved on.
-let missing;
+let missing, distCache = null;
 
 const KEY = 'seen';
 // Record number to 'looked' or 'opened', kept in this browser.
 const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 let seen = stored();
-const mark = ([[id]], state) => {
+const mark = ([[id]], status) => {
   // A second tab may have added records since.
   seen = { ...seen, ...stored() };
-  if (seen[id] !== 'opened') seen[id] = state;
+  if (seen[id] !== 'opened') seen[id] = status;
   try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* kept in memory instead */ }
 };
 
-const inList = ([, , , , , km, flags], list = form().list.value) => (list === 'gap' ? flags & GAP : km || flags & OFF_SEASON);
+const near = createNear({
+  getMeta: () => meta,
+  isHidden: () => $('view-nakijken').hidden,
+  isProvinceAll: () => form().province.value === 'all',
+  onApply: () => {
+    distCache = null; moved = false;
+    form().province.value = 'all';
+    setOwn('province', 'all');
+    if (!form().km.value) form().km.value = String(DEFAULT_RADIUS);
+    syncOrderOptions();
+    form().order.value = 'near';
+    draw(); keep();
+  },
+  onClear: ({ redraw }) => {
+    distCache = null;
+    if (form().order.value === 'near') form().order.value = 'far';
+    if (redraw) { moved = false; draw(); keep(); }
+  },
+});
 
-function filtered(list = form().list.value) {
+const inList = ([, , , , , km, flags], list = form().list.value) => (list === 'gap' ? flags & GAP : km || flags & OFF_SEASON);
+const shortLocation = () => { const loc = near.current(); return loc?.town || loc?.label || ''; };
+const maxKm = () => (!near.current() || form().km.value === 'all' ? Infinity : Number(form().km.value || DEFAULT_RADIUS));
+
+function distOf(square) {
+  const loc = near.current();
+  if (!loc) return null;
+  if (!distCache) distCache = new Map();
+  if (!distCache.has(square)) distCache.set(square, squareDistanceKm(loc.lat, loc.lon, meta.squares[square]));
+  return distCache.get(square);
+}
+
+function awayText(square) {
+  const away = distOf(square);
+  if (away === null) return null;
+  return away === 0 ? t('sameSpot') : t('awayFrom', num(Math.max(1, Math.round(away))), shortLocation());
+}
+
+function filtered(list = form().list.value, { useRadius = true } = {}) {
   const { group, province, species, red, alone, museum } = form();
   const gap = list === 'gap';
   const wanted = species.value.trim().toLowerCase();
-  const rows = data.records.filter((record) => {
+  const limit = useRadius ? maxKm() : Infinity;
+  let found = data.records.filter((record) => {
     const [, index, square, , , , , , , , sources] = record;
     const names = data.species[index];
     return inList(record, list)
@@ -44,10 +83,13 @@ function filtered(list = form().list.value) {
       && (province.value === 'all' || meta.squares[square][2] === Number(province.value))
       && (!red.checked || names[2]) && (!alone.checked || !sources)
       && (!museum.checked || data.specimens[`${index},${square}`])
-      && (!wanted || names[0].toLowerCase().includes(wanted) || names[1]?.toLowerCase().includes(wanted));
+      && (!wanted || names[0].toLowerCase().includes(wanted) || names[1]?.toLowerCase().includes(wanted))
+      && (limit === Infinity || distOf(square) <= limit);
   });
   const rank = (row) => SEVERITY.indexOf(data.species[row[1]][2]);
-  return gap ? rows.sort((a, b) => rank(a) - rank(b)) : rows;
+  if (gap) found = found.sort((a, b) => rank(a) - rank(b));
+  if (near.current() && form().order.value === 'near') found = [...found].sort((a, b) => distOf(a[2]) - distOf(b[2]));
+  return found;
 }
 
 // One card per species and square, so a much visited spot does not fill the list.
@@ -61,14 +103,14 @@ function bySpot(records) {
 }
 
 // Different species on every page, with the squares at sea still last.
-function varied(rows) {
+function varied(items) {
   const atSea = ([[, , square]]) => meta.squares[square][2] < 0;
-  return [...spread(rows.filter((row) => !atSea(row)), SIZE), ...spread(rows.filter(atSea), SIZE)];
+  return [...spread(items.filter((row) => !atSea(row)), SIZE), ...spread(items.filter(atSea), SIZE)];
 }
 
-function sortedMost(rows) {
-  const first = rows.slice(0, 100);
-  return t('sortedMost', num(first.length), num(first.flat().length));
+function sortedMost(items) {
+  const firstBatch = items.slice(0, 100);
+  return t('sortedMost', num(firstBatch.length), num(firstBatch.flat().length));
 }
 
 const reasons = (km, flags) => [km && t('farShort', num(km)), flags & OFF_SEASON && t('seasonShort'), flags & GAP && t('gapShort')]
@@ -76,13 +118,16 @@ const reasons = (km, flags) => [km && t('farShort', num(km)), flags & OFF_SEASON
 
 // The list as it stands, one line per record, to work through in a spreadsheet.
 function download() {
+  const loc = near.current();
+  const cols = loc ? [...t('listColumns'), t('awayCol', shortLocation())] : t('listColumns');
   const lines = rows.flat().map(([id, index, square, year, day, km, flags, , , , sources]) => {
     const [latin, dutch, red] = data.species[index];
-    return [recordUrl(id), latin, dutch, groupName(data.groups[index]), new Date(Date.UTC(year, 0, day)).toISOString().slice(0, 10),
+    const base = [recordUrl(id), latin, dutch, groupName(data.groups[index]), new Date(Date.UTC(year, 0, day)).toISOString().slice(0, 10),
       placeName(meta.squares[square], meta), reasons(km, flags), km || '', red && t('red')[red], sources ?? 0];
+    return loc ? [...base, Math.round(distOf(square))] : base;
   });
   // A Dutch spreadsheet splits on semicolons, and needs the mark at the start to read accents.
-  save(`${t('listFile')}-${meta.archive}.csv`, `\ufeff${csv([t('listColumns'), ...lines], lang() === 'nl' ? ';' : ',')}`);
+  save(`${t('listFile')}-${meta.archive}.csv`, `\ufeff${csv([cols, ...lines], lang() === 'nl' ? ';' : ',')}`);
 }
 
 function miss(id) {
@@ -90,13 +135,27 @@ function miss(id) {
   $('gone').textContent = id ? t('gone') : '';
 }
 
+function syncOrderOptions() {
+  const gap = form().list.value === 'gap', loc = near.current();
+  const choices = gap
+    ? (loc ? [['near', t('orderNear')], ['far', t('orderSeverity')]] : [['far', t('orderSeverity')]])
+    : [...(loc ? [['near', t('orderNear')]] : []), ['far', t('orderFar')], ['most', t('orderMost')]];
+  options(form().order, choices);
+  if (form().order.selectedIndex === -1) form().order.value = loc ? 'near' : 'far';
+  form().order.parentElement.hidden = gap && !loc;
+}
+
 // A new list starts at the first record the visitor has not looked at, a list shown again at the same record.
 function draw(kept) {
   clearTimeout(typing);
+  syncOrderOptions();
+  near.sync();
+  const loc = near.current();
   const records = filtered();
   const gap = form().list.value === 'gap';
+  const nearOrder = Boolean(loc) && form().order.value === 'near';
   const most = !gap && form().order.value === 'most';
-  rows = most ? route(records, meta.squares) : varied(bySpot(records));
+  rows = most ? route(records, meta.squares) : nearOrder ? bySpot(records) : varied(bySpot(records));
   const wanted = missing || kept;
   chosen = rows.findIndex((row) => row.some(([id]) => id === wanted));
   moved = chosen >= 0 && (moved || wanted === missing);
@@ -104,13 +163,16 @@ function draw(kept) {
   if (chosen < 0) chosen = Math.max(0, rows.findIndex(([[id]]) => !seen[id]));
   // Every record in this list is on the Red List already.
   form().red.parentElement.hidden = gap;
-  form().order.parentElement.hidden = gap;
+  $('radius-field').hidden = !loc;
   // A group without records in this list is no choice, unless it is the one chosen.
   const there = new Set(data.records.filter((record) => inList(record)).map((record) => data.groups[record[1]]));
   for (const { value, checked, parentElement } of form().group) parentElement.hidden = value !== 'all' && !checked && !there.has(value);
   $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
+  const sortNote = most ? sortedMost(rows)
+    : nearOrder ? t(gap ? 'sortedNearGap' : 'sortedNear', shortLocation())
+    : t(gap ? 'sortedGap' : 'sorted');
   $('check-count').replaceChildren(el('b', {}, most ? t('foundMost', num(records.length)) : t('found', num(records.length), num(rows.length))),
-    rows.length ? ` ${most ? sortedMost(rows) : t(gap ? 'sortedGap' : 'sorted')}` : '');
+    rows.length ? ` ${sortNote}` : '');
   $('take').hidden = !rows.length;
   // The draw left every Red List species in.
   $('held-back').hidden = gap || form().red.checked;
@@ -138,7 +200,7 @@ function batch() {
   const used = document.activeElement;
   first = chosen - chosen % SIZE;
   // Picking can scroll another tile under the pointer, where a double click would pick that one too.
-  $('tiles').replaceChildren(...rows.slice(first, last()).map((row, i) => tile(row, data, (event) => event.detail > 1 || pick(first + i))));
+  $('tiles').replaceChildren(...rows.slice(first, last()).map((row, i) => tile(row, data, (event) => event.detail > 1 || pick(first + i), awayText(row[0][2]))));
   $('board').hidden = !rows.length;
   $('back').hidden = !first;
   $('back').textContent = t('previousBatch');
@@ -156,7 +218,9 @@ function record() {
     const held = $('record').contains(document.activeElement);
     $('record-name').replaceChildren(...title(data.species[row[0][1]]));
     $('open').href = recordUrl(row[0][0]);
-    $('record-body').replaceChildren(...detail(row, { data, meta, clears: form().list.value !== 'gap' && form().order.value === 'most' }));
+    $('record-body').replaceChildren(...detail(row, {
+      data, meta, clears: form().list.value !== 'gap' && form().order.value === 'most', awayLabel: awayText(row[0][2]),
+    }));
     $('next').hidden = chosen === rows.length - 1;
     $('record').scrollTop = 0;
     // The link or button in use can be gone in the next record.
@@ -165,21 +229,44 @@ function record() {
   progress();
 }
 
-// An empty list names the filters behind it, and says when the other list does have records.
+// An empty list names the filters behind it, offers wider distance when a radius hides hits, and checks the other list.
 function empty() {
-  const { group, province, species, list } = form();
+  const { group, province, species, list, km } = form();
+  const loc = near.current();
   const ticks = TICKS.filter((name) => form()[name].checked && !form()[name].parentElement.hidden);
-  const active = [group.value !== 'all' && groupName(group.value), province.value !== 'all' && meta.provinces[province.value],
-    species.value.trim() && `“${species.value.trim()}”`, ...ticks.map((name) => form()[name].parentElement.textContent)].filter(Boolean);
+  const parts = [
+    group.value !== 'all' && groupName(group.value),
+    loc && `${shortLocation()} (${km.selectedOptions[0]?.textContent ?? ''})`,
+    province.value !== 'all' && meta.provinces[province.value],
+    species.value.trim() && `“${species.value.trim()}”`,
+    ...ticks.map((name) => form()[name].parentElement.textContent),
+  ].filter(Boolean);
+  const widen = [];
+  if (loc && maxKm() < Infinity) {
+    const outside = filtered(list.value, { useRadius: false });
+    if (outside.length) {
+      const nearest = Math.min(...outside.map((row) => distOf(row[2])));
+      const wider = nextRadius(nearest);
+      widen.push(`${t('nearestAt', num(Math.max(1, Math.round(nearest))))} `,
+        el('button', { type: 'button', class: 'link', onclick: () => { km.value = String(wider); draw(); keep(); } },
+          wider === 'all' ? t('widenAll') : t('widenTo', num(wider))), '. ');
+    }
+  }
   const other = [...list.options].find((option) => !option.selected);
   const there = bySpot(filtered(other.value)).length;
   const params = Object.keys(START).filter((name) => name !== 'order').map((name) => [name, name === 'list' ? other.value : form()[name].value]);
-  return [`${t('empty', active.join(', '))} `,
+  if (loc) {
+    params.push(['near', formatNearParam(loc.lat, loc.lon)]);
+    if (shareLabel(loc)) params.push(['place', shareLabel(loc)]);
+    if (km.value && km.value !== String(DEFAULT_RADIUS)) params.push(['km', km.value]);
+  }
+  return [`${t('empty', parts.join(', '))} `, ...widen,
     ...(there ? [el('a', { href: `#nakijken?${new URLSearchParams([...params, ...ticks.map((name) => [name, '1'])])}`, onclick: () => $('check-filters').focus() }, t('emptyOther', num(there), other.text)), '. '] : []),
     el('button', { type: 'button', class: 'link', onclick: clearFilters }, t('clearFilters'))];
 }
 
 function clearFilters() {
+  near.clear({ redraw: false });
   for (const name of ['order', 'province', 'species']) form()[name].value = START[name];
   for (const name of TICKS) form()[name].checked = false;
   const all = $('groups').querySelector('input');
@@ -189,9 +276,9 @@ function clearFilters() {
 }
 
 function progress() {
-  const shown = rows.slice(first, last());
-  for (const [i, node] of [...$('tiles').children].entries()) state(node, seen[shown[i][0][0]], first + i === chosen);
-  if (rows.length) $('progress').textContent = t('looking', ...[shown, rows].flatMap((list) => [list.filter(([[id]]) => seen[id]).length, list.length]));
+  const page = rows.slice(first, last());
+  for (const [i, node] of [...$('tiles').children].entries()) state(node, seen[page[i][0][0]], first + i === chosen);
+  if (rows.length) $('progress').textContent = t('looking', ...[page, rows].flatMap((list) => [list.filter(([[id]]) => seen[id]).length, list.length]));
   else $('progress').replaceChildren(...empty());
   $('current').textContent = [$('progress').textContent, rows.length ? common(data.species[rows[chosen][0][1]]) : ''].join(' ');
 }
@@ -238,15 +325,22 @@ function carry(group) {
 
 const START = { list: 'unusual', group: 'all', order: 'far', province: 'all', species: '' };
 function keep() {
-  const params = Object.keys(START).map((name) => [name, form()[name].value]).filter(([name, value]) => value !== START[name]);
+  const loc = near.current(), defaultOrder = loc ? 'near' : 'far';
+  const params = Object.keys(START)
+    .map((name) => [name, form()[name].value])
+    .filter(([name, value]) => value !== (name === 'order' ? defaultOrder : START[name]));
+  if (loc) {
+    params.push(['near', formatNearParam(loc.lat, loc.lon)]);
+    if (shareLabel(loc)) params.push(['place', shareLabel(loc)]);
+    if (form().km.value && form().km.value !== String(DEFAULT_RADIUS)) params.push(['km', form().km.value]);
+  }
   for (const name of TICKS) if (form()[name].checked) params.push([name, '1']);
   if (moved && rows.length) params.push(['record', rows[chosen][0][0]]);
   if (remember('nakijken', params)) written = moved && rows[chosen]?.[0][0];
 }
 // Safari limits address changes, so stepping fast waits for a pause.
 function note() {
-  moved = true;
-  miss();
+  moved = true; miss();
   clearTimeout(noting);
   noting = setTimeout(keep, 300);
 }
@@ -259,7 +353,9 @@ export function init(loaded) {
   if (/^(#nakijken)?$/.test(location.hash) && performance.getEntriesByType('navigation')[0]?.type === 'navigate') history.replaceState(null, '', menu('nakijken').hash || '#nakijken');
   const [view, query] = location.hash.split('?');
   carry((view === '#nakijken' ? new URLSearchParams(query) : mine).get('group') ?? 'all');
+  near.bind();
   $('check-filters').addEventListener('input', (event) => {
+    if (event.target.name === 'place') return;
     clearTimeout(typing);
     // A redraw fetches photos and Safari limits address changes, so typing a name waits for a pause.
     if (OWN.includes(event.target.name)) for (const name of OWN) setOwn(name, form()[name].value);
@@ -267,7 +363,7 @@ export function init(loaded) {
     typing = setTimeout(() => { draw(); keep(); }, event.target.name === 'species' ? 300 : 0);
   });
   // Leaving the field at once still keeps the name. Its clear button sends no change event.
-  $('check-filters').addEventListener('focusout', keep);
+  $('check-filters').addEventListener('focusout', (event) => { if (event.target.name !== 'place') keep(); });
   $('more-filters').addEventListener('click', () => allFilters(!$('check-filters').classList.contains('all')));
   $('check-filters').addEventListener('submit', (event) => event.preventDefault());
   $('more').addEventListener('click', () => turn(1));
@@ -287,18 +383,27 @@ export function init(loaded) {
 
 export async function show(query) {
   data = await load('check');
+  if (!meta.places.length) load('places').then((list) => { meta.places = list; }, () => {});
   const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().list, [['unusual', t('listUnusual')], ['gap', t('listGap')]]);
-  options(form().order, [['far', t('orderFar')], ['most', t('orderMost')]]);
   const wanted = query.get('group');
   $('groups').replaceChildren(...['all', ...groups].map((name) => el('label', {},
     el('input', { type: 'radio', name: 'group', value: name, checked: name === (groups.includes(wanted) ? wanted : 'all') }), el('span', {}, groupName(name)))));
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
+  options(form().km, [...RADII.map((r) => [String(r), t('withinKm', num(r))]), ['all', t('allCountry')]]);
   $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
+  const loc = near.restore(parseNearParam(query.get('near')), query.get('place')?.trim() || '');
+  distCache = null;
+  const kmParam = query.get('km');
+  form().km.value = loc && (kmParam === 'all' || RADII.includes(Number(kmParam))) ? kmParam : String(DEFAULT_RADIUS);
+  form().list.value = query.get('list') ?? START.list;
+  if (form().list.selectedIndex === -1) form().list.value = START.list;
+  syncOrderOptions();
   for (const [name, value] of Object.entries(START)) {
-    if (name === 'group') continue;
-    form()[name].value = query.get(name) ?? value;
-    if (form()[name].selectedIndex === -1) form()[name].value = value;
+    if (name === 'group' || name === 'list') continue;
+    const fallback = name === 'order' && loc ? 'near' : value;
+    form()[name].value = query.get(name) ?? fallback;
+    if (form()[name].selectedIndex === -1) form()[name].value = fallback;
   }
   for (const name of TICKS) form()[name].checked = query.has(name);
   if (['order', 'species', ...TICKS].some((name) => query.has(name))) allFilters(true);
@@ -307,4 +412,5 @@ export async function show(query) {
   if (asked && asked !== written) missing = asked;
   draw(rows[chosen]?.[0][0]);
   keep();
+  near.maybeHintIp();
 }

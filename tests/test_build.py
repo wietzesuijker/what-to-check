@@ -197,7 +197,11 @@ def test_page_texts_exist_in_both_languages():
     texts = (site / "i18n.js").read_text()
     dutch, english = texts.split("const en = {")
     keys = [set(re.findall(r"(?:^  |, )(\w+): ", part, re.M)) for part in (dutch, english)]
-    used = set(re.findall(r"data-t(?:-label)?=\"(\w+)\"", (site / "index.html").read_text()))
+    used = set(
+        re.findall(
+            r"data-t(?:-(?:label|placeholder))?=\"(\w+)\"", (site / "index.html").read_text()
+        )
+    )
     for script in site.glob("*.js"):
         used |= set(re.findall(r"\bt\('(\w+)'", script.read_text()))
     assert not used - keys[0] and not used - keys[1]
