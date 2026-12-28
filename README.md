@@ -17,7 +17,7 @@ A record that stands out is worth checking. It is not necessarily wrong, and it 
 
 ## Does it point at the right records?
 
-**Names that changed later.** Records that stand out were later given another species name 2.8 times as often as other records of the same species. Bulk name changes are not counted. Experts may also look harder at unusual places, which would explain part of this. On German records the same rules gave a weaker result: 2.0 times as often. Part of that goes with the region. A new name nearly always comes with an expert's approval. So this does not show how many mistakes remain among automatic approvals.
+**Names that changed later.** Records that stand out were later given another species name 2.8 times as often as other records of the same species. Bulk name changes are not counted. Experts may also look harder at unusual places, which would explain part of this. On German records the same rules gave a weaker result: 2.0 times as often. Part of that link comes from differences between regions, and within one region it is weaker still. A new name nearly always comes with an expert's approval. So this does not show how many mistakes remain among automatic approvals.
 
 **A test with photo recognition.** BioCLIP 2.5 is a public AI model that names the species in a photo. It was shown 60,000 Dutch iNaturalist photos taken after its release. Sometimes it was almost certain of a name. If the species was unusual for that place, about 1 in 10 of those names were mistakes. Otherwise it was fewer than 1 in 100. Part of that gap is because the model was slightly less sure of the unusual ones. The place still adds a little to what the model's own confidence tells you. It misses most mistakes, because those are in places that look normal.
 
