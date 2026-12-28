@@ -1,0 +1,107 @@
+import { el } from './dom.js';
+import { lang } from './i18n.js';
+import { fold, table } from './tables.js';
+
+// Every test whose requirement was written down before it ran: question, requirement, outcome.
+const dutch = {
+  passed: [
+    ['Komen verwisselingen door een fotomodel vaker voor op een opvallende plek of datum?', 'Ondergrens boven 2 keer', '2,5 keer (2,2–2,9)'],
+    ['Vindt een fotomodel met afstand erbij meer fouten?', '2 punten meer bij 5% nakijken, ondergrens boven 0', '2,9 punten (0,6–5,3)'],
+    ['Is een opvallende naam ook vanaf 99% zekerheid vaker fout?', 'Ondergrens boven 5 keer', '13,2 keer (8,5–19,3)'],
+    ['Herkent een nieuwer fotomodel namen die met een lijkende soort zijn verwisseld?', '40% daarvan, ondergrens boven 25%', '96%. Die toets was te makkelijk, want deze foto’s hadden nog geen ander model misleid'],
+    ['Wijst een nieuwer fotomodel aan wat je het eerst nakijkt?', '35% van de fouten bij 1% nakijken, ondergrens boven 25%', '50,0% (40,8–58,9)'],
+    ['Helpen aangepaste kopieën van de foto?', '33% van de fouten bij 5% nakijken, en 10 punten winst', '40,5%, 25,0 punten winst'],
+    ['Helpen afstand en aantal waarnemingen daar nog bij?', '28% van de fouten bij 1% nakijken, en winst boven 0', '37,1%, 17,2 punten winst'],
+    ['Werkt de regel van de lijst ook in Duitsland?', 'Ondergrens boven 1,5 keer', '1,99 keer (1,73–2,28)'],
+    ['Zet de volgorde van de lijst daar latere naamswijzigingen vooraan?', '10 keer zoveel als bij toeval in de eerste 1.000', '17 tegen 0,9'],
+    ['Zegt het seizoen meer dan de afstand?', 'In twee andere perioden een hogere verhouding', '9,4 tegen 2,6 en 6,9 tegen 2,5'],
+    ['Lijken soorten zeldzamer zonder automatische goedkeuring, als maar één jaar telt?', 'In 2024 en in 2026 10% van de soorten een klasse lager, en 3 keer het aandeel bij tien jaar', '12,8% en 22,3%, tegen 0,9% bij tien jaar'],
+    ['Verdwijnt dat verschil als tien jaar telt?', 'Minder dan 2% van de soorten', '0,9%. Dat 77 soorten een klasse zakken, was al bekend toen de eis werd opgeschreven'],
+    ['Liggen er museumexemplaren van soorten op de lijst uit dezelfde omgeving?', '200 vondsten met zo’n exemplaar, waarvan 100 met een exemplaar van Naturalis, en 1,5 keer zoveel als verwacht', '494, 254 en 2,3 keer. Gewogen naar het aantal waarnemingen per vak 1,3 keer'],
+    ['Zijn er genoeg met een foto?', '100 vondsten met een foto uit Naturalis', '197'],
+    ['Keurt een model met afstand en aantal minder fouten goed?', '25% minder fouten, ondergrens boven 10%', '39,7% minder, maar het laat zeldzame soorten vallen. Niet aangeraden'],
+    ['Keurt een kenner na een eerste foto in 2024 of 2025 iets goed op die plek?', 'Bij de helft, ook aan de ondergrens', '58,4% (56,2–60,6). Dat blijkt vooral het gewone aandeel bij foto’s. De tabel hierboven telt elk jaar apart en komt lager uit'],
+  ],
+  failed: [
+    ['Slaat een nieuwer fotomodel alarm bij fouten waar een ouder model zeker van was?', '40% van de fouten', '26%'],
+    ['Is met minder controles een foutpercentage te schatten?', 'Marge 20% smaller', '8 tot 31% breder'],
+    ['Kan een kenner eerder stoppen met de steekproef?', 'Uitsluitsel in 80% van de gevallen', 'Ongeveer 50%'],
+    ['Zet de volgorde van de lijst fouten van een fotomodel vooraan?', 'Zeker beter dan afstand alleen', '18 tegen 4 van de eerste 25, marge vanaf 0,0'],
+    ['Is een geleerde volgorde beter?', '1,5 keer zoveel naamswijzigingen', '9 tegen 10 in de eerste 1.000'],
+    ['Helpt het te weten welke soort beter bij plek en datum past?', '22 naamswijzigingen in de eerste 1.000', '15'],
+    ['Voorspellen eerdere naamswijzigingen welke soorten controle nodig hebben?', '50% van de latere wijzigingen', '37% (25–50)'],
+    ['Helpt een seizoen per levensstadium?', '20 aangewezen naamswijzigingen', '13, daarna 4'],
+    ['Zijn insecten ver van hun enige waardplant verdacht?', '20 naamswijzigingen die de afstand niet al aanwijst', '1'],
+    ['Worden moeilijke nachtvlinders met foto vaak automatisch goedgekeurd?', '5.000 waarnemingen met foto', '0. Op naam van een soortpaar of groep ongeveer 15.000'],
+    ['Krijgen foto’s van soortparen die kenners openlaten automatisch een soortnaam?', '1.000 waarnemingen met foto', '0'],
+    ['Zijn er veel meer gebieden dan bij toeval waar een soort alleen automatisch bekend is?', '2 keer zoveel als bij toeval', '1,95 keer'],
+    ['Zijn er soorten met minder dan 50 door kenners goedgekeurde foto’s en minstens tien keer zoveel automatische?', '100 soorten', '0'],
+    ['Zijn nieuwe soorten eerder gezien dan gedacht?', '10 uitheemse of invasieve soorten', '2'],
+    ['Lijken soorten ook met tien jaar aan waarnemingen zeldzamer zonder automatische goedkeuring?', '100 soorten', '77'],
+    ['Is dat met weinig controles op te lossen?', '50 soorten met 1.000 goedkeuringen', '44 soorten met 1.450'],
+    ['Begint het seizoen later zonder kenners?', '2 dagen', '1,3 dag'],
+    ['Mist minstens drie kwart van de downloads van GBIF de status van goedkeuring?', 'Ondergrens 75%', '74,7% (72,8–76,4)'],
+  ],
+};
+
+const english = {
+  passed: [
+    ['Are mix-ups by a photo model more common at an unusual place or date?', 'Lower limit above 2 times', '2.5 times (2.2–2.9)'],
+    ['Does a photo model find more mistakes with distance added?', '2 points more at 5% checked, lower limit above 0', '2.9 points (0.6–5.3)'],
+    ['Is an unusual name also wrong more often from 99% confidence?', 'Lower limit above 5 times', '13.2 times (8.5–19.3)'],
+    ['Does a newer photo model notice names swapped with a look-alike?', '40% of them, lower limit above 25%', '96%. That test was too easy, as these photos had not fooled another model first'],
+    ['Does a newer photo model show what to check first?', '35% of the mistakes at 1% checked, lower limit above 25%', '50.0% (40.8–58.9)'],
+    ['Do altered copies of the photo help?', '33% of the mistakes at 5% checked, and a gain of 10 points', '40.5%, a gain of 25.0 points'],
+    ['Do distance and number of records add to that?', '28% of the mistakes at 1% checked, and a gain above 0', '37.1%, a gain of 17.2 points'],
+    ['Does the rule of the list also work in Germany?', 'Lower limit above 1.5 times', '1.99 times (1.73–2.28)'],
+    ['Does the order of the list put later name changes first there?', '10 times as many as by chance in the first 1,000', '17 against 0.9'],
+    ['Does the season say more than the distance?', 'A higher ratio in two other periods', '9.4 against 2.6 and 6.9 against 2.5'],
+    ['Do species look rarer without automatic approval when only one year counts?', 'In 2024 and in 2026, 10% of the species a class lower, and 3 times the share with ten years', '12.8% and 22.3%, against 0.9% with ten years'],
+    ['Does that difference disappear when ten years count?', 'Under 2% of the species', '0.9%. That 77 species fall a class was already known when the requirement was written'],
+    ['Are there museum specimens of listed species from the same area?', '200 finds with such a specimen, 100 of them with one from Naturalis, and 1.5 times as many as expected', '494, 254 and 2.3 times. Weighted by the number of records per square 1.3 times'],
+    ['Do enough of them have a photo?', '100 finds with a photo from Naturalis', '197'],
+    ['Does a model approve fewer mistakes with distance and number?', '25% fewer mistakes, lower limit above 10%', '39.7% fewer, but it drops rare species. Not advised'],
+    ['Does an expert approve something at a place after a first photo in 2024 or 2025?', 'At half of them, also at the lower limit', '58.4% (56.2–60.6). That turns out to be mostly the usual share for photos. The table above counts each year apart and comes out lower'],
+  ],
+  failed: [
+    ['Does a newer photo model raise the alarm at mistakes an older one was sure of?', '40% of the mistakes', '26%'],
+    ['Can an error rate be estimated from fewer checks?', 'Margin 20% narrower', '8 to 31% wider'],
+    ['Can an expert stop the sample early?', 'An answer in 80% of cases', 'About 50%'],
+    ['Does the order of the list put mistakes of a photo model first?', 'Certainly better than distance alone', '18 against 4 of the first 25, margin from 0.0'],
+    ['Is a learned order better?', '1.5 times as many name changes', '9 against 10 in the first 1,000'],
+    ['Does it help to know which species fits the place and date better?', '22 name changes in the first 1,000', '15'],
+    ['Do earlier name changes show which species need a check?', '50% of the later changes', '37% (25–50)'],
+    ['Does a season for each life stage help?', '20 name changes pointed out', '13, then 4'],
+    ['Are insects far from their only host plant suspect?', '20 name changes that distance does not already point out', '1'],
+    ['Are hard moths with a photo often approved automatically?', '5,000 records with a photo', '0. Under the name of a species pair or group about 15,000'],
+    ['Do photos of species pairs that experts leave open get a species name automatically?', '1,000 records with a photo', '0'],
+    ['Are there far more areas than by chance where a species is known only automatically?', '2 times as many as by chance', '1.95 times'],
+    ['Are there species with under 50 expert-approved photos and at least ten times as many automatic ones?', '100 species', '0'],
+    ['Were new species seen earlier than thought?', '10 alien or invasive species', '2'],
+    ['Do species also look rarer with ten years of records without automatic approval?', '100 species', '77'],
+    ['Can few checks settle that?', '50 species with 1,000 approvals', '44 species with 1,450'],
+    ['Does the season start later without experts?', '2 days', '1.3 days'],
+    ['Do at least three quarters of downloads from GBIF lack the approval status?', 'Lower limit 75%', '74.7% (72.8–76.4)'],
+  ],
+};
+
+export function bars() {
+  const nl = lang() === 'nl';
+  const { passed, failed } = nl ? dutch : english;
+  const head = nl ? ['Vraag', 'Eis vooraf', 'Uitkomst'] : ['Question', 'Requirement beforehand', 'Outcome'];
+  const list = (title, rows) => fold(`${title} (${rows.length})`, table(head, rows, 'tested narrow'));
+  return [
+    el('h2', { id: 'toetsen' }, nl ? 'Alle toetsen met een eis vooraf' : 'All tests with a requirement beforehand'),
+    el('p', {}, nl
+      ? 'Bij veel vragen is eerst opgeschreven welke uitkomst goed genoeg was, en daarna pas gemeten. Meer toetsen zakten dan er slaagden. Wat zakte, kwam meestal niet op de site. Wie alleen de rest van deze pagina leest, ziet dus een te gunstig beeld.'
+      : 'For many questions, the outcome that would be good enough was written down first and measured only then. More tests failed than passed. What failed mostly stayed off the site, so the rest of this page alone gives too bright a picture.'),
+    el('p', {}, nl
+      ? 'De eisen zijn vooraf niet openbaar gemaakt. Van buitenaf is dus niet te controleren dat ze er eerst waren. Een toets die slaagt, zegt ook niet meer dan de vraag die erbij staat.'
+      : 'The requirements were not made public beforehand, so nobody outside can check that they came first. A test that passes also says no more than the question beside it.'),
+    list(nl ? 'Geslaagd' : 'Passed', passed),
+    list(nl ? 'Gezakt' : 'Failed', failed),
+    el('p', {}, nl
+      ? 'Twee toetsen tellen niet mee, en de loting loopt nog tot 2028. Bij de nagespeelde verwisselingen is de eis beoordeeld met een verkeerde verdeling van soorten, en daarna niet opnieuw. Meer afwisseling in de lijst bleek al bereikt. Andere ideeën vielen af zonder eis vooraf.'
+      : 'Two tests are not counted, and the random draw runs until 2028. For the simulated mix-ups, the requirement was judged with a wrong division of species, and not again afterwards. More variety in the list turned out to be there already. Other ideas were dropped without a requirement beforehand.'),
+  ];
+}
