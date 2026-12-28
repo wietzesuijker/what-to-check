@@ -17,6 +17,10 @@ helps if the whole 95% interval of the difference in settled finds lies above ze
 archive by 1 July 2028, or if a record of the trial has a status there other than `Approved |
 Automated` or one starting with `Approved | Expert`, the trial ends undecided. Earlier looks, and
 approval alone, are for information only.
+
+SHA-256 of the frozen start file, data/trial.parquet:
+3e06ae55f1c8f5d1d52852206959f58fca88097b1e501ef283f355d793be076f
+
 Run as: python -m what_to_check.trial start data
         python -m what_to_check.trial result data/trial.parquet data/obs/occurrence.parquet
 """
