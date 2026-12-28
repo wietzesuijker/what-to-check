@@ -10,7 +10,7 @@ It is an independent project, not made or endorsed by Naturalis or Observation.o
 
 - **Kaart** (map): see where a species is known only from automatic approvals.
 - **Nakijken** (check): browse records that stand out, with their photo. The species is far from where experts have confirmed it, or it is the wrong time of year. A second list has Red List species that no expert has confirmed in that place. Some have an old herbarium sheet from the same area beside them.
-- **Steekproef** (sample): judge a set of photos and help measure how often automatic approval is right. Nobody knows that yet, as far as I could find.
+- **Steekproef** (sample): judge a set of photos and help measure how often automatic approval is right. No published figure was found.
 - **Methode** (method): read how it works, with all numbers, sources and limits.
 
 A record that stands out is worth checking. It is not necessarily wrong, and it can be a great find. Vulnerable species whose locations are kept secret are left out.
@@ -19,7 +19,7 @@ A record that stands out is worth checking. It is not necessarily wrong, and it 
 
 **Names that changed later.** Records that stand out were later given another species name 2.8 times as often as other records of the same species. Bulk name changes are not counted. Experts may also look harder at unusual places, which would explain part of this.
 
-**A test with photo recognition.** BioCLIP 2.5 is a public AI model that names the species in a photo. I showed it 60,000 Dutch iNaturalist photos taken after its release. Sometimes it was almost certain of a name. If the species was unusual for that place, about 1 in 10 of those names were mistakes. Otherwise it was fewer than 1 in 100. Part of that gap is because the model was slightly less sure of the unusual ones. The place still adds a little to what the model's own confidence tells you. It misses most mistakes, because those are in places that look normal.
+**A test with photo recognition.** BioCLIP 2.5 is a public AI model that names the species in a photo. It was shown 60,000 Dutch iNaturalist photos taken after its release. Sometimes it was almost certain of a name. If the species was unusual for that place, about 1 in 10 of those names were mistakes. Otherwise it was fewer than 1 in 100. Part of that gap is because the model was slightly less sure of the unusual ones. The place still adds a little to what the model's own confidence tells you. It misses most mistakes, because those are in places that look normal.
 
 **Does the list help experts?** That is being tested. A random 728 finds are kept off the list, to compare in 2028 with those that are on it. The rules were fixed beforehand and are in [trial.py](src/what_to_check/trial.py).
 
@@ -44,7 +44,7 @@ Needs uv, `unzip` and a 7.6 GB download. The archive is read as a stream and nev
 # Download the archive (7.6 GB) from https://doi.org/10.15468/5nilie to data/raw/obs.zip first.
 uv run python -m what_to_check.ingest data/raw/obs.zip data/obs
 uv run python -m what_to_check.lists data/lists data/taxa.parquet
-# Older snapshots of the archive on GBIF. They show which species got a newer name, so that vulnerable species stay protected under it.
+# Older snapshots of the archive on GBIF. They show which species got a newer name, so that it keeps the protection, Dutch name and Red List status of the older one.
 for year in 2022 2023 2025; do uv run python -m what_to_check.snapshot $year-10-01 data/snapshot$year.parquet; done
 uv run python -m what_to_check.renamed data
 uv run python -m what_to_check.status data/obs data/taxa.parquet data/cells.parquet
@@ -58,7 +58,7 @@ uv run python -m what_to_check.trial start data
 uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet data/audit.parquet data/photos.parquet
 
 # Which records got another name after each snapshot, and whether the rules pointed at them.
-# Which names that only GBIF uses belong to which of our species.
+# Which names that only GBIF uses belong to which species in the archive.
 uv run python -m what_to_check.names data
 uv run python -m what_to_check.compare data/snapshot2023.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes.parquet
 uv run python -m what_to_check.compare data/snapshot2022.parquet data/snapshot2023.parquet data/taxa.parquet data/changes2022to2023.parquet
