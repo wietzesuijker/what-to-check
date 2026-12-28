@@ -221,13 +221,15 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .tested td { white-space: nowrap; }
 .tested.narrow td { white-space: normal; }
 .sureness caption { text-align: left; padding-bottom: .75rem; }
-.sureness .plot { width: 50%; min-width: 6rem; padding: 0 1rem 0 .5rem; color: var(--soft); }
+.sureness .plot { width: 42%; min-width: 6rem; padding: 0 1rem 0 .5rem; color: var(--soft); }
 .sureness thead .plot { vertical-align: bottom; }
 .sureness .plot span:last-child { float: right; }
 .sureness svg { overflow: visible; vertical-align: middle; }
 .sureness .plot svg { display: block; width: 100%; }
 .sureness tbody > tr > * { vertical-align: middle; }
 .sureness tbody th { white-space: nowrap; }
+.sureness td span { color: var(--soft); }
+@media (max-width: 52rem) { .sureness tbody td span { display: block; } }
 .sureness th svg { margin-right: .4rem; vertical-align: -1px; }
 .sureness .axis { stroke: var(--line); }
 .sureness .range { stroke: var(--here); stroke-width: 3; }
