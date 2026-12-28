@@ -28,20 +28,24 @@ def test_pairs_weigh_by_their_renames():
 
 def test_the_report_splits_species_by_their_share_of_automatic_approvals():
     table = pd.DataFrame(
-        [("a", 1, 0.0), ("b", 1, 0.5), ("c", 2, 1.0)], columns=["was", "n", "caught"]
+        [("a", 1, 0.0), ("b", 1, 0.5), ("c", 2, 1.0), ("e", 1, 0.0)],
+        columns=["was", "n", "caught"],
     )
     renamed = pd.DataFrame(
-        [("a", False), ("b", True), ("c", True), ("shielded", True)], columns=["species", "listed"]
+        [("a", False), ("b", True), ("c", True), ("e", False), ("shielded", True)],
+        columns=["species", "listed"],
     )
-    automatic = pd.Series([0.6, 0.3, 0.1, 0.9], index=["a", "b", "c", "shielded"])
+    automatic = pd.Series([0.6, 0.3, 0.0, 0.9, 0.9], index=["a", "b", "c", "e", "shielded"])
     listed = pd.DataFrame(
         [("a", True, 2), ("a", True, 4), ("c", False, 0), ("d", True, 2)],
         columns=["species", "far", "squares"],
     )
     got = swaps.report(table, renamed, automatic, listed)
-    assert [got["all"][k] for k in ("renames", "seen")] == [3, 2]
-    assert [got["mostly"][k] for k in ("renames", "seen")] == [1, 0]
-    assert (got["seldom"], got["list"], got["nearest"]) == (1, 0.5, 0.6667)
+    assert [got["all"][k] for k in ("renames", "seen")] == [4, 2]
+    assert [got["mostly"][k] for k in ("renames", "seen")] == [2, 0]
+    bands = [(b["to"], b["renames"], b["seen"], b["list"]) for b in got["bands"]]
+    assert bands == [(0.1, 1, 1, 0.25), (0.5, 1, 1, 0), (0.7, 1, 0, 0.5), (1, 1, 0, 0)]
+    assert got["nearest"] == 0.6667
 
 
 def test_only_records_with_a_photo_count_for_the_share():
@@ -50,7 +54,8 @@ def test_only_records_with_a_photo_count_for_the_share():
         CREATE TABLE records AS SELECT * FROM (VALUES
           ('a', true, false, 1), ('a', true, false, 2), ('a', false, true, 1),
           ('a', false, true, 0), ('a', false, true, 0), ('a', false, true, 0),
-          ('b', false, true, 1), ('b', true, false, 0)
+          ('b', false, true, 1), ('b', true, false, 0), ('b', false, false, 1),
+          ('a', false, false, 1)
         ) AS t(species, automatic, expert, photos)
     """)
     assert swaps.shares(db).round(4).to_dict() == {"a": 0.6667, "b": 0.0}
