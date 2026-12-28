@@ -31,3 +31,13 @@ export const gap = ({ if_flagged: [share, low, high], otherwise: [rest] }) => {
   node.append(svg('line', { x1: '0%', x2: '100%', y1: 12, y2: 12, class: 'axis' }), svg('line', { x1: at(low), x2: at(high), y1: 12, y2: 12, class: 'range' }), dot({ cx: at(rest), cy: 12, class: 'rest' }), dot({ cx: at(share), cy: 12, class: 'odd' }));
   return node;
 };
+export const fold = (summary, ...nodes) => el('details', {}, el('summary', {}, summary), nodes);
+export function years(head, rows) {
+  return scroll(el('table', {},
+    el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
+    el('tbody', {}, rows.map(([year, all, auto]) => {
+      const bar = el('span');
+      bar.style.width = `${(100 * auto) / all}%`;
+      return el('tr', { title: `${num(auto)} / ${num(all)}` }, el('td', {}, String(year)), el('td', { class: 'bar' }, bar), el('td', {}, pct(auto / all)));
+    }))));
+}
