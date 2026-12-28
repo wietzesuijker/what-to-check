@@ -36,6 +36,13 @@ export function remember(view, params) {
   document.querySelector(`.top nav a[href^="#${view}"]`).setAttribute('href', hash);
   return true;
 }
+const quoted = (value) => { const text = String(value ?? ''); return /[",;\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text; };
+export const csv = (rows, separator = ',') => `${rows.map((row) => row.map(quoted).join(separator)).join('\n')}\n`;
+export function save(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 export function options(select, entries) {
   const chosen = select.value;
   select.replaceChildren(...entries.map(([value, text]) => el('option', { value }, text)));

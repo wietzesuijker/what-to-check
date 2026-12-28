@@ -1,9 +1,9 @@
-import { load, el, options, remember } from './dom.js';
+import { csv, load, el, options, remember, save } from './dom.js';
 import { lang, num, t } from './i18n.js';
 import { detail, state, tile } from './card.js';
 import { route } from './cover.js';
 import { GAP, OFF_SEASON } from './evidence.js';
-import { common, groupName, recordUrl, title } from './names.js';
+import { common, groupName, placeName, recordUrl, title } from './names.js';
 
 const SIZE = 12;
 const TICKS = ['red', 'alone', 'museum'];
@@ -64,6 +64,17 @@ function sortedMost(rows) {
   return t('sortedMost', num(first.length), num(first.flat().length));
 }
 
+// The list as it stands, one line per record, to work through in a spreadsheet.
+function download() {
+  const lines = rows.flat().map(([id, index, square, year, day, km, flags, , , , sources]) => {
+    const [latin, dutch, red] = data.species[index];
+    return [recordUrl(id), latin, dutch, groupName(data.groups[index]), new Date(Date.UTC(year, 0, day)).toISOString().slice(0, 10),
+      placeName(meta.squares[square], meta), km || '', t(flags & OFF_SEASON ? 'yes' : 'no'), red, sources ?? 0];
+  });
+  // A Dutch spreadsheet splits on semicolons, and needs the mark at the start to read accents.
+  save(`${t('listFile')}-${meta.archive}.csv`, `\ufeff${csv([t('listColumns'), ...lines], lang() === 'nl' ? ';' : ',')}`);
+}
+
 function miss(id) {
   missing = id;
   $('gone').textContent = id ? t('gone') : '';
@@ -90,6 +101,7 @@ function draw(kept) {
   $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
   $('check-count').replaceChildren(el('b', {}, most ? t('foundMost', num(records.length)) : t('found', num(records.length), num(rows.length))),
     rows.length ? ` ${most ? sortedMost(rows) : t(gap ? 'sortedGap' : 'sorted')}` : '');
+  $('take').hidden = !rows.length;
   // The draw left every Red List species in.
   $('held-back').hidden = gap || form().red.checked;
   $('held-back').replaceChildren(`${t('heldBack', num(meta.checks.held[0]))} `, el('a', { href: '#methode?loting' }, t('heldBackWhy')), '.');
@@ -207,6 +219,7 @@ export function init(loaded) {
   $('more').addEventListener('click', () => turn(1));
   $('back').addEventListener('click', () => turn(-1));
   $('next').addEventListener('click', () => step(1));
+  $('take').addEventListener('click', download);
   $('open').addEventListener('click', () => { mark(rows[chosen], 'opened'); progress(); moved = true; miss(); keep(); });
   document.addEventListener('keydown', (event) => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
