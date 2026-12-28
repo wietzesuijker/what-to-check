@@ -1,6 +1,7 @@
-import { el, load, svg } from './dom.js';
+import { el, load } from './dom.js';
 import { isoDate, lang, num, pct, t } from './i18n.js';
 import { common, groupName } from './names.js';
+import { gap, legend, of, once, points, ratio, scroll, share, table } from './tables.js';
 
 let meta, sources, headings = [];
 const link = (href, text) => el('a', { href, rel: 'noopener' }, text);
@@ -11,6 +12,7 @@ const ul = (...items) => el('ul', {}, items.map((item) => el('li', {}, item)));
 const ARCHIVE = 'https://doi.org/10.15468/5nilie';
 const INAT = 'https://doi.org/10.15468/ab3s5x';
 const BIOCLIP = 'https://huggingface.co/imageomics/bioclip-2.5-vith14';
+const OLDER = 'https://huggingface.co/imageomics/bioclip-2';
 const ABOUT = 'https://www.gbif.org/dataset/8a863029-f435-446a-821e-275f4f641165#methodology';
 
 function facts() {
@@ -24,49 +26,25 @@ function facts() {
     archive: isoDate(meta.archive) };
 }
 
-const once = (n, digits = 1) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const ratio = ([, , ...values], digits) => { const [value, low, high] = values.map((n) => once(n, digits)); return `${value} (${low}–${high})`; };
-// Safari does not let the keyboard scroll a wide table, so a table that does not fit can take the focus.
-const fits = new ResizeObserver((entries) => entries.forEach(({ target }) => { const box = target.closest('.scroll'); box.tabIndex = box.scrollWidth > box.clientWidth ? 0 : -1; }));
-const scroll = (table) => {
-  const box = el('div', { class: 'scroll', role: 'group', 'aria-label': [...table.tHead.querySelectorAll('th')].map((cell) => cell.textContent).join(', ') }, table);
-  fits.observe(box);
-  fits.observe(table);
-  return box;
-};
 // Share of the renamed records and of the others that each rule would have picked.
-const tested = (head, rows) => scroll(el('table', { class: 'tested' },
-  el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
-  el('tbody', {}, rows.map(([name, result]) => el('tr', {}, el('th', { scope: 'row' }, name), el('td', {}, pct(result[0])), el('td', {}, pct(result[1])), el('td', {}, ratio(result)))))));
+const tested = (head, rows) => table(head, rows.map(([name, result]) => [name, pct(result[0]), pct(result[1]), ratio(result)]));
 const testedRules = (names) => Object.entries(names).map(([rule, name]) => [name, meta.backtest.rules[rule]]);
-const ordered = (head) => scroll(el('table', { class: 'tested' },
-  el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
-  el('tbody', {}, meta.backtest.order_before.first.map(([n, listed, plain, chance]) => el('tr', {}, el('th', { scope: 'row' }, num(n)), el('td', {}, num(listed)), el('td', {}, num(plain)), el('td', {}, once(chance)))))));
-const farFinds = (head) => scroll(el('table', { class: 'tested' },
-  el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
-  el('tbody', {}, Object.entries(meta.caution).map(([year, row]) => el('tr', {}, el('th', { scope: 'row' }, year), el('td', {}, `${num(row.automatic)} ${lang() === 'nl' ? 'van' : 'of'} ${num(row.far)}`), el('td', {}, num(Math.round(row.expected))), el('td', {}, ratio([0, 0, ...row.ratio], 2)))))));
-const photoVisits = (head) => scroll(el('table', { class: 'tested' },
-  el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
-  el('tbody', {}, Object.entries(meta.revisit).map(([year, { photo: [n, share, low, high], plain, same }]) => el('tr', {}, el('th', { scope: 'row' }, year), el('td', {}, num(n)), el('td', {}, `${pct(share)} (${pct(low)}–${pct(high)})`), el('td', {}, pct(plain[1])), el('td', {}, `${pct(same[1])} / ${pct(same[2])}`))))));
-const dot = (props) => svg('circle', { r: 5, ...props });
-const legend = (kind) => { const node = svg('svg', { width: 14, height: 14, 'aria-hidden': 'true' }); node.append(dot({ cx: 7, cy: 7, class: kind })); return node; };
-const gap = ({ if_flagged: [share, low, high], otherwise: [rest] }) => {
-  const at = (value) => `${value * 100}%`;
-  const node = svg('svg', { height: 24, 'aria-hidden': 'true' });
-  node.append(svg('line', { x1: '0%', x2: '100%', y1: 12, y2: 12, class: 'axis' }), svg('line', { x1: at(low), x2: at(high), y1: 12, y2: 12, class: 'range' }), dot({ cx: at(rest), cy: 12, class: 'rest' }), dot({ cx: at(share), cy: 12, class: 'odd' }));
-  return node;
-};
+const ordered = (head) => table(head, meta.backtest.order_before.first.map(([n, listed, plain, chance]) => [num(n), num(listed), num(plain), once(chance)]));
+const farFinds = (head) => table(head, Object.entries(meta.caution).map(([year, row]) => [year, of(row.automatic, row.far), num(Math.round(row.expected)), ratio([0, 0, ...row.ratio], 2)]));
+const photoVisits = (head) => table(head, Object.entries(meta.revisit).map(([year, { photo: [n, ...photo], plain, same }]) => [year, num(n), share(photo), pct(plain[1]), `${pct(same[1])} / ${pct(same[2])}`]));
 const steps = ([sureness, odd, rest], caption) => scroll(el('table', { class: 'tested sureness' },
   el('caption', {}, caption),
   el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, sureness), el('td', { class: 'plot' }, el('span', {}, '0%'), el('span', {}, '100%')), el('th', { scope: 'col' }, legend('odd'), odd), el('th', { scope: 'col' }, legend('rest'), rest))),
   el('tbody', {}, meta.photo_test.steps.map((row, i, all) => el('tr', {}, el('th', { scope: 'row' }, i ? `${num(row.from * 100)}${all[i + 1] ? `–${num(all[i + 1].from * 100)}` : '–100'}%` : `0–${num(all[1].from * 100)}%`), el('td', { class: 'plot' }, gap(row)), el('td', {}, pct(row.if_flagged[0]), ' ', el('span', {}, `(${pct(row.if_flagged[1]).slice(0, -1)}–${pct(row.if_flagged[2]).slice(0, -1)})`)), el('td', {}, pct(row.otherwise[0])))))));
 const both = (of) => num(meta.photo_test.steps.reduce((sum, row) => sum + row[of], 0));
-const combined = (head) => scroll(el('table', { class: 'tested narrow' },
-  el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
-  el('tbody', {}, Object.entries(repeat().effort).map(([share, row]) => el('tr', {}, el('th', { scope: 'row' }, `${share * 100}%`), el('td', {}, pct(row.confidence[0])), el('td', {}, pct(row.combined[0])), el('td', {}, points(row.difference)))))));
+const combined = (head) => table(head, Object.entries(repeat().effort).map(([part, row]) => [`${part * 100}%`, pct(row.confidence[0]), pct(row.combined[0]), points(row.difference)]), 'tested narrow');
+const looks = (head) => table(head, meta.second_look.efforts.map((row) => [`${row.part * 100}%`, ...['own', 'newer', 'second'].map((order) => share(row[order].share))]), 'tested narrow');
+const looked = () => ({ ...meta.second_look, ...meta.second_look.efforts[0] });
+const plainly = () => ({ ...meta.second_look.without_misnamed, ...meta.second_look.without_misnamed.efforts[0] });
+const ahead = (order) => { const { second, gain, [order]: { share: [other] } } = looked(); return `${once((second.share[0] - other) * 100)} (${gain[order].map((x) => once(x * 100)).join('–')})`; };
+const unrepeated = () => ({ ...meta.second_look.without_repeated, ...meta.second_look.without_repeated.efforts[0] });
 const surest = () => Object.values(meta.photo_test.cuts).at(-1);
 const repeat = () => meta.photo_test.second;
-const points = (values) => ratio([0, 0, ...values.map((share) => share * 100)]);
 const sure = () => Object.values(meta.photo_test.cuts)[0];
 const newest = () => { const [year, row] = Object.entries(meta.revisit).at(-1); return { year, ...row }; };
 const first = () => meta.backtest.order.first[0];
@@ -74,10 +52,8 @@ const recent = () => meta.backtest.recent;
 const outOfSeason = ({ corrected, rules }) => num(Math.round(corrected * rules.off_season[0]));
 const mostly = () => meta.swaps.mostly;
 const unplaced = () => meta.swaps.all.renames - meta.swaps.bands.reduce((sum, row) => sum + row.renames, 0);
-const byShare = (head) => scroll(el('table', { class: 'tested' },
-  el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
-  el('tbody', {}, meta.swaps.bands.map((row) => el('tr', {}, el('th', { scope: 'row' }, `${num(row.from * 100)}–\u2060${num(row.to * 100)}%`), el('td', {}, pct(row.list)), el('td', {}, `${num(row.seen)} ${lang() === 'nl' ? 'van' : 'of'} ${num(row.renames)}`), el('td', {}, range(row)))))));
-const range = ({ caught: [value, low, high] }) => `${pct(value)} (${pct(low)}–${pct(high)})`;
+const byShare = (head) => table(head, meta.swaps.bands.map((row) => [`${num(row.from * 100)}–\u2060${num(row.to * 100)}%`, pct(row.list), of(row.seen, row.renames), share(row.caught)]));
+const range = ({ caught }) => share(caught);
 // The weighing was not chosen on these renames.
 const unseen = () => meta.backtest.order_before.first[0];
 const batches = () => meta.backtest.batches;
@@ -101,9 +77,6 @@ function newcomers(head, speciesHead, summary) {
   const when = [...new Set(groups.map(([, year]) => year))].sort();
   const share = (name, year) => { const row = groups.find((g) => g[0] === name && g[1] === year); return row ? row[3] / row[2] : 0; };
   const names = [...new Set(groups.map(([name]) => name))].sort((a, b) => share(b, when.at(-1)) - share(a, when.at(-1)));
-  const table = (top, rows) => scroll(el('table', { class: 'tested' },
-    el('thead', {}, el('tr', {}, top.map((text) => el('th', { scope: 'col' }, text)))),
-    el('tbody', {}, rows.map(([first, ...cells]) => el('tr', {}, el('th', { scope: 'row' }, first), cells.map((cell) => el('td', {}, cell)))))));
   return el('details', {}, el('summary', {}, summary),
     table([head, ...when.map(String)], names.map((name) => [groupName(name), ...when.map((year) => pct(share(name, year)))])),
     table(speciesHead, species.map(([latin, dutchName, , all, lone]) => [common([latin, dutchName]), num(all), num(lone)])));
@@ -258,6 +231,15 @@ const dutch = (f) => [
     p(`Vooraf lag één toets vast, op de helft van de foto’s en vanaf ${pct(meta.photo_test.least)} zekerheid. In tien groepen van ongeveer gelijke zekerheid moest een opvallende naam samen meer dan twee keer zo vaak fout zijn, ook aan de onderkant van de marge. Dat werd ${ratio([0, 0, ...meta.photo_test.preset])}. Die groepen zijn grof. Met vijftig groepen is het ${ratio([0, 0, ...meta.photo_test.finer])}, en dan ligt de onderkant onder de twee. Bij alle namen vanaf 90% zekerheid is het met vijftig groepen ${ratio([0, 0, ...meta.photo_test.finer_sure])}. Soms kent het model een nieuwere naam niet, en dan telt een goede naam als fout. Zonder de ${num(meta.photo_test.misnamed)} soorten met minstens drie foto’s die het minstens de helft van de keren mis had, is de verhouding in de vaste toets ${ratio([0, 0, ...meta.photo_test.without_misnamed])}. Alle andere vergelijkingen op deze foto’s zijn daarna gekozen. Zeldzaamheid verklaart een deel, maar niet alles. Vanaf 90% zekerheid, binnen groepen soorten die ook in ongeveer evenveel vakken bekend zijn, is de verhouding ${ratio([0, 0, ...meta.photo_test.same_rarity])}. De marge houdt rekening met soorten die veel foto’s leveren, niet met waarnemers.`),
     p(`Omdat veel achteraf is gekozen, is een tweede steekproef getrokken uit de overige foto’s van dezelfde maanden. Vooraf lagen twee eisen vast. Bij 5% nakijkwerk moest de volgorde met afstand minstens 2 punten meer fouten vinden, met een marge boven nul. Het werden ${points(repeat().effort['0.05'].difference)} punten. En vanaf 99% zekerheid moest een opvallende naam meer dan vijf keer zo vaak fout zijn, ook aan de onderkant van de marge. Het werd ${ratio([0, 0, ...repeat().ratio])}: ${pct(repeat().sure.if_flagged[0])} tegen ${pct(repeat().sure.otherwise[0])}. Een groot deel daarvan komt doordat het model ook minder zeker was van opvallende namen. Binnen vijftig groepen van ongeveer gelijke zekerheid is de verhouding ${ratio([0, 0, ...repeat().same_confidence])}. Met daarbij alleen ongeveer even zeldzame soorten is ze ${ratio([0, 0, ...repeat().same_rarity])}. Die twee vergelijkingen zijn achteraf gekozen.`),
     p(`De regel vond in deze steekproef ${num(repeat().sure.flagged)} opvallende namen vanaf 99% zekerheid, met ${num(Math.round(repeat().sure.rule_finds[0] * repeat().sure.wrong))} fouten. Bij evenveel van de minst zekere namen vanaf 99% zijn dat er ${num(Math.round(repeat().sure.doubt_finds[0] * repeat().sure.wrong))}. Hoe zwaar de afstand telt, is ingesteld op de eerste steekproef. De twee steekproeven staan niet helemaal los van elkaar: bij ${pct(repeat().repeated)} van de nieuwe foto’s zat dezelfde soort, van dezelfde dag en ongeveer dezelfde vierkante kilometer, al in de eerste. Zonder die foto’s is de winst bij 5% nakijkwerk ${points(repeat().without_repeated)} punten.`)),
+  h2('Wat kijk je het eerst na als er een nieuwer fotomodel is?', 'nieuwer-model'),
+  p(`Laat het nieuwe model de goedgekeurde foto’s opnieuw bekijken, en begin waar het een andere naam geeft. Neem daarna de namen waar het zelf het minst zeker van is. Ook dit is getoetst op iNaturalist, met `, link(OLDER, 'BioCLIP 2'), ` als ouder model en BioCLIP 2.5 als nieuwer. Het oudere model gaf ${num(looked().photos)} foto’s een naam. Was het minstens 90% zeker, dan telde de naam als goedgekeurd. Dat waren er ${num(looked().approved)}, met ${num(looked().wrong)} fouten.`),
+  p(`Wie 1% van die foto’s in deze volgorde bekijkt, ${num(looked().checked)} stuks, ziet ${num(looked().second.found)} van de ${num(looked().wrong)} fouten. Dat is ${pct(looked().second.found / looked().checked)} van de bekeken foto’s, tegen ${pct(looked().wrong / looked().approved)} bij een willekeurige keuze.`),
+  looks(['Bekeken', 'Twijfel ouder model', 'Twijfel nieuwer model', 'Verschil eerst']),
+  p(`De tabel geeft het deel van de fouten dat elke volgorde vindt. De modellen verschilden bij ${num(looked().differ)} foto’s, met ${num(looked().wrong - looked().shared)} fouten. Bij ${num(looked().shared)} van de ${num(looked().wrong)} fouten gaven beide modellen dezelfde foute naam. Die komen niet door een verschil naar voren. De twee modellen hebben dezelfde makers en deels dezelfde trainingsfoto’s, en Observation.org gebruikt een ander model. Hoeveel dit daar oplevert is dus niet bekend.`),
+  fold('Zo is het nieuwere model getoetst',
+    p('Eerst komen de foto’s waarbij de modellen verschillen, met de namen waar het nieuwere model het zekerst van is bovenaan. Daarna volgen de andere foto’s, met de minst zekere naam van het nieuwere model bovenaan. Deze volgorde is gekozen op de twee eerdere steekproeven. Daarop was een andere regel al gezakt. Die wees alleen verschillen aan waarbij het nieuwere model minstens 90% zeker was, en vond 26% van de fouten waar 40% de eis was. Voor deze toets is een derde steekproef getrokken, zonder waarnemingen uit de eerste twee en van na het verschijnen van beide modellen.'),
+    p(`De eis lag vast voordat de foto’s waren opgehaald. Bij 1% nakijkwerk moest de volgorde minstens 35% van de fouten vinden, met de onderkant van de marge boven 25%. Ook moest ze beter zijn dan de twee andere volgordes, met een marge boven nul. Het verschil met het oudere model was ${ahead('own')} punten, met het nieuwere ${ahead('newer')} punten.`),
+    p(`Als goed telt de naam op iNaturalist, en ook die kan fout zijn. Soms geeft een model een oude naam voor dezelfde soort, en dan telt een goede naam als fout. Een vergelijking achteraf laat ${num(looked().misnamed)} soorten weg die het oudere model minstens de helft van de keren mis had, bij drie of meer foto’s. Dan vindt de volgorde bij 1% nog ${num(plainly().second.found)} van de ${num(plainly().wrong)} fouten. Zonder foto’s van een soort die op dezelfde dag en plek al in een eerdere steekproef zat, zijn het er ${num(unrepeated().second.found)} van de ${num(unrepeated().wrong)}. De marges houden rekening met soorten, niet met waarnemers.`)),
   h2('Helpt deze lijst? Een loting moet het uitwijzen', 'loting'),
   p(`Kenners bekijken ongewone waarnemingen ook zonder deze site. Daarom besloot het lot welke vondsten hier staan. Van de ${num(meta.checks.held[1])} gewone vondsten in de lijst worden er ${num(meta.checks.held[0])} achtergehouden. Een vondst is hier een soort in een vak. Later wordt vergeleken welk deel is afgehandeld: goedgekeurd door een kenner, of uit het archief verdwenen. Is dat aandeel bij de getoonde vondsten duidelijk groter (het hele interval van 95% ligt boven nul), dan is de lijst de waarschijnlijkste verklaring.`),
   p('Soorten op de Rode Lijst, invasieve soorten en waarnemingen in de steekproef doen niet mee aan de loting. Daarvan is door de proef niets weggelaten. De achtergehouden vondsten blijven gewoon te vinden op Waarneming.nl. Op de kaart telt hun vak ook mee, maar zonder link naar de waarneming.'),
@@ -436,6 +418,15 @@ const english = (f) => [
     p(`One test was fixed beforehand, on half of the photos and from ${pct(meta.photo_test.least)} confidence. Within ten groups of about equal confidence, taken together, an unusual name had to be a mistake more than twice as often, also at the lower end of the margin. The result was ${ratio([0, 0, ...meta.photo_test.preset])}. Those groups are coarse. With fifty groups it is ${ratio([0, 0, ...meta.photo_test.finer])}, and then the lower end is below two. For all names from 90% confidence it is ${ratio([0, 0, ...meta.photo_test.finer_sure])} with fifty groups. Sometimes the model does not know a newer name, and then a right name counts as a mistake. Without the ${num(meta.photo_test.misnamed)} species with at least three photos that it got wrong at least half of the time, the ratio in the fixed test is ${ratio([0, 0, ...meta.photo_test.without_misnamed])}. All other comparisons on these photos were chosen afterwards. Rarity explains part of it, but not all. From 90% confidence, within groups of species that are also known from about as many squares, the ratio is ${ratio([0, 0, ...meta.photo_test.same_rarity])}. The margin allows for species that supply many photos, not for observers.`),
     p(`Because much of this was chosen afterwards, a second sample was drawn from the remaining photos of the same months. Two requirements were fixed beforehand. With 5% checked, the order with distance had to find at least 2 points more of the mistakes, with a margin above zero. It was ${points(repeat().effort['0.05'].difference)} points. And from 99% confidence, an unusual name had to be a mistake more than five times as often, also at the lower end of the margin. It was ${ratio([0, 0, ...repeat().ratio])}: ${pct(repeat().sure.if_flagged[0])} against ${pct(repeat().sure.otherwise[0])}. Much of that is because the model was also less sure of unusual names. Within fifty groups of about equal confidence, the ratio is ${ratio([0, 0, ...repeat().same_confidence])}. With only about equally rare species as well, it is ${ratio([0, 0, ...repeat().same_rarity])}. Those two comparisons were chosen afterwards.`),
     p(`In this sample the rule found ${num(repeat().sure.flagged)} unusual names from 99% confidence, with ${num(Math.round(repeat().sure.rule_finds[0] * repeat().sure.wrong))} mistakes. The same number of the least certain names from 99% holds ${num(Math.round(repeat().sure.doubt_finds[0] * repeat().sure.wrong))}. The weight of the distance was set on the first sample. The two samples are not fully separate: for ${pct(repeat().repeated)} of the new photos, the same species on the same day in about the same square kilometre was already in the first. Without those photos, the gain with 5% checked is ${points(repeat().without_repeated)} points.`)),
+  h2('What do you check first when there is a newer photo model?', 'nieuwer-model'),
+  p(`Let the new model look at the approved photos again, and start where it gives another name. Then take the names it is least sure of itself. This too was tested on iNaturalist, with `, link(OLDER, 'BioCLIP 2'), ` as the older model and BioCLIP 2.5 as the newer one. The older model named ${num(looked().photos)} photos. If it was at least 90% sure, the name counted as approved. That gave ${num(looked().approved)} names, with ${num(looked().wrong)} mistakes.`),
+  p(`Anyone who checks 1% of those photos in this order, ${num(looked().checked)} of them, sees ${num(looked().second.found)} of the ${num(looked().wrong)} mistakes. That is ${pct(looked().second.found / looked().checked)} of the photos checked, against ${pct(looked().wrong / looked().approved)} in a random pick.`),
+  looks(['Checked', 'Older model’s doubt', 'Newer model’s doubt', 'Differences first']),
+  p(`The table gives the share of the mistakes that each order finds. The models differed on ${num(looked().differ)} photos, with ${num(looked().wrong - looked().shared)} mistakes. In ${num(looked().shared)} of the ${num(looked().wrong)} mistakes both models gave the same wrong name. No difference brings those forward. The two models have the same makers and share some training photos, and Observation.org uses another model. So how much this would find there is not known.`),
+  fold('How the newer model was tested',
+    p('First come the photos where the models differ, with the names the newer model is surest of on top. The other photos follow, with the newer model’s least certain name on top. This order was chosen on the two earlier samples. Another rule had already failed on those. It only pointed at differences where the newer model was at least 90% sure, and found 26% of the mistakes where 40% was required. For this test a third sample was drawn, without records from the first two and from after the release of both models.'),
+    p(`The requirement was fixed before the photos were fetched. With 1% checked, the order had to find at least 35% of the mistakes, with the lower end of the margin above 25%. It also had to beat both other orders, with a margin above zero. The difference with the older model was ${ahead('own')} points, with the newer ${ahead('newer')} points.`),
+    p(`The name on iNaturalist counts as right, and that can be wrong too. Sometimes a model gives an old name for the same species, and then a good name counts as a mistake. A comparison made afterwards leaves out ${num(looked().misnamed)} species that the older model had wrong at least half the time, with three or more photos. The order then still finds ${num(plainly().second.found)} of the ${num(plainly().wrong)} mistakes at 1%. Without photos of a species that an earlier sample already had from the same day and place, it finds ${num(unrepeated().second.found)} of the ${num(unrepeated().wrong)}. The margins allow for species, not for observers.`)),
   h2('Does this list help? A random draw will tell', 'loting'),
   p(`Experts look at unusual records without this site too. So chance decided which finds appear here. Of the ${num(meta.checks.held[1])} ordinary finds on the list, ${num(meta.checks.held[0])} are held back. A find here is a species in a square. Later the two parts are compared on the share of finds that has been settled: approved by an expert, or gone from the archive. If that share is clearly larger among the finds shown (the whole 95% interval is above zero), the list is the most likely explanation.`),
   p('Red List species, invasive species and records in the sample take no part in the draw. The trial leaves none of those out. The finds held back can still be found on Waarneming.nl. Their squares also count on the map, but without a link to the record.'),
