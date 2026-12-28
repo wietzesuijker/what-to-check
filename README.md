@@ -44,6 +44,9 @@ Needs uv, `unzip` and a 7.6 GB download. The archive is read as a stream and nev
 # Download the archive (7.6 GB) from https://doi.org/10.15468/5nilie to data/raw/obs.zip first.
 uv run python -m what_to_check.ingest data/raw/obs.zip data/obs
 uv run python -m what_to_check.lists data/lists data/taxa.parquet
+# Older snapshots of the archive on GBIF. They show which species got a newer name, so that vulnerable species stay protected under it.
+for year in 2022 2023 2025; do uv run python -m what_to_check.snapshot $year-10-01 data/snapshot$year.parquet; done
+uv run python -m what_to_check.renamed data
 uv run python -m what_to_check.status data/obs data/taxa.parquet data/cells.parquet
 uv run python -m what_to_check.risk data/obs data/taxa.parquet data/cells.parquet data/candidates.parquet
 uv run python -m what_to_check.elsewhere 2026-12-01 data/elsewhere.parquet
@@ -53,7 +56,6 @@ uv run python -m what_to_check.trial start data
 uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet data/audit.parquet data/photos.parquet
 
 # Which records got another name after each snapshot, and whether the rules pointed at them.
-for year in 2022 2023 2025; do uv run python -m what_to_check.snapshot $year-10-01 data/snapshot$year.parquet; done
 uv run python -m what_to_check.compare data/snapshot2023.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes.parquet
 uv run python -m what_to_check.compare data/snapshot2022.parquet data/snapshot2023.parquet data/taxa.parquet data/changes2022to2023.parquet
 uv run python -m what_to_check.compare data/snapshot2025.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes2025.parquet
