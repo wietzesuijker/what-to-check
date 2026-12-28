@@ -29,11 +29,12 @@ export const undelta = (steps) => { let at = 0; return steps.map((step) => (at +
 // Keeps the choices of a view in the address and in its menu link, without a new history step.
 export function remember(view, params) {
   // A slow view may finish after the visitor has left it.
-  if ((location.hash.slice(1).split('?')[0] || 'nakijken') !== view) return;
+  if ((location.hash.slice(1).split('?')[0] || 'nakijken') !== view) return false;
   const query = String(new URLSearchParams(params));
   const hash = `#${view}${query ? `?${query}` : ''}`;
   history.replaceState(null, '', hash);
   document.querySelector(`.top nav a[href^="#${view}"]`).setAttribute('href', hash);
+  return true;
 }
 export function options(select, entries) {
   const chosen = select.value;

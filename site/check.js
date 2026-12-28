@@ -14,7 +14,7 @@ let meta, data, typing;
 // The filtered list, one row of records per species and square, and the place of the visitor in it.
 let rows = [], first = 0, chosen = 0;
 // The address names the record once the visitor has moved, so a reload or a shared link opens it.
-let moved = false, noting;
+let moved = false, noting, written;
 
 const KEY = 'seen';
 // Record number to 'looked' or 'opened', kept in this browser.
@@ -69,10 +69,10 @@ function draw(kept) {
   const gap = form().list.value === 'gap';
   const most = !gap && form().order.value === 'most';
   rows = most ? route(records, meta.squares) : bySpot(records);
-  const find = (test) => rows.findIndex(([[id]]) => test(id));
-  chosen = find((id) => id === kept);
+  chosen = rows.findIndex((row) => row.some(([id]) => id === kept));
   moved = moved && chosen >= 0;
-  if (chosen < 0) chosen = Math.max(0, find((id) => !seen[id]));
+  $('gone').hidden = true;
+  if (chosen < 0) chosen = Math.max(0, rows.findIndex(([[id]]) => !seen[id]));
   // Every record in this list is on the Red List already.
   form().red.parentElement.hidden = gap;
   form().order.parentElement.hidden = gap;
@@ -174,7 +174,7 @@ function keep() {
   const params = Object.keys(START).map((name) => [name, form()[name].value]).filter(([name, value]) => value !== START[name]);
   for (const name of TICKS) if (form()[name].checked) params.push([name, '1']);
   if (moved && rows.length) params.push(['record', rows[chosen][0][0]]);
-  remember('nakijken', params);
+  if (remember('nakijken', params)) written = moved && rows[chosen]?.[0][0];
 }
 // Safari limits address changes, so stepping fast waits for a pause.
 function note() {
@@ -228,8 +228,11 @@ export async function show(query) {
   }
   for (const name of TICKS) form()[name].checked = query.has(name);
   if (['order', 'province', 'species', ...TICKS].some((name) => query.has(name))) allFilters(true);
-  const linked = Number(query.get('record'));
+  const asked = Number(query.get('record'));
+  // The visitor can have moved on since the address was last written.
+  const linked = asked !== written && asked;
   moved ||= Boolean(linked);
   draw(linked || rows[chosen]?.[0][0]);
+  $('gone').hidden = !linked || moved;
   keep();
 }
