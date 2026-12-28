@@ -1,7 +1,7 @@
 import { csv, load, el, options, remember, save } from './dom.js';
 import { lang, num, t } from './i18n.js';
 import { detail, state, tile } from './card.js';
-import { route } from './cover.js';
+import { route, spread } from './cover.js';
 import { GAP, OFF_SEASON } from './evidence.js';
 import { common, groupName, placeName, recordUrl, title } from './names.js';
 
@@ -59,6 +59,12 @@ function bySpot(records) {
   return [...spots.values()];
 }
 
+// Different species on every page, with the squares at sea still last.
+function varied(rows) {
+  const atSea = ([[, , square]]) => meta.squares[square][2] < 0;
+  return [...spread(rows.filter((row) => !atSea(row)), SIZE), ...spread(rows.filter(atSea), SIZE)];
+}
+
 function sortedMost(rows) {
   const first = rows.slice(0, 100);
   return t('sortedMost', num(first.length), num(first.flat().length));
@@ -89,7 +95,7 @@ function draw(kept) {
   const records = filtered();
   const gap = form().list.value === 'gap';
   const most = !gap && form().order.value === 'most';
-  rows = most ? route(records, meta.squares) : bySpot(records);
+  rows = most ? route(records, meta.squares) : gap ? bySpot(records) : varied(bySpot(records));
   const wanted = missing || kept;
   chosen = rows.findIndex((row) => row.some(([id]) => id === wanted));
   moved = chosen >= 0 && (moved || wanted === missing);

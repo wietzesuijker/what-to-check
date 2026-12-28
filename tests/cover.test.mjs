@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { route } from '../site/cover.js';
+import { route, spread } from '../site/cover.js';
 
 const squares = [[0, 0], [1, 0], [2, 0], [9, 9], [2, 1]];
 const record = (id, species, square, flags = 0) => [id, species, square, 2024, 1, 10, flags];
@@ -17,3 +17,10 @@ test('a record out of season is only cleared by its own approval', () => {
 });
 
 test('an empty list gives an empty route', () => assert.deepEqual(route([], squares), []));
+
+test('a page shows each species once, and repeats only to fill it', () => {
+  const groups = [...'aaabacb'].map((name, i) => [[i, name]]);
+  const pages = spread(groups, 3);
+  assert.deepEqual(pages.map(([[i]]) => i), [0, 3, 5, 1, 6, 2, 4]);
+  assert.deepEqual(spread([], 3), []);
+});

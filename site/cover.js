@@ -27,3 +27,18 @@ export function route(records, squares) {
   const at = new Map(records.map((record, i) => [record, i]));
   return groups.sort((a, b) => b.length - a.length || at.get(a[0]) - at.get(b[0]));
 }
+
+// The same groups in pages where each species shows once. A repeat waits for the next page, unless too few species are left to fill this one.
+export function spread(groups, size) {
+  const out = [];
+  for (let left = groups; left.length;) {
+    const names = new Set(), page = [], rest = [];
+    for (const group of left) {
+      const name = group[0][INDEX];
+      if (page.length < size && !names.has(name)) { names.add(name); page.push(group); } else rest.push(group);
+    }
+    out.push(...page, ...rest.splice(0, size - page.length));
+    left = rest;
+  }
+  return out;
+}

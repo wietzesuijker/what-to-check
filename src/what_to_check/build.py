@@ -127,8 +127,10 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
 
 def turns(rows: pd.DataFrame) -> np.ndarray:
     """When each record comes up: 0 for the first unusual square of a threatened or invasive
-    species, then 1, up to ``LEAD`` for all that follow. Squares outside every province come last:
-    common migrants at sea are far from any approval, but seldom a mistake in need of an expert.
+    species, then 1 and so on. ``LEAD`` is for records outside the season, a stronger sign of a
+    later rename than distance in the backtest, and ``LEAD + 1`` for the rest. Squares outside
+    every province come last: common migrants at sea are far from any approval, but seldom a
+    mistake.
 
     ``rows`` is in order. Taking turns keeps one species from filling the first cards.
     """
@@ -136,16 +138,17 @@ def turns(rows: pd.DataFrame) -> np.ndarray:
     spots = rows.loc[unusual, ["species", "x", "y"]].drop_duplicates()
     spots["turn"] = spots.groupby("species").cumcount()
     turn = rows[["species", "x", "y"]].merge(spots, how="left").turn
-    turn = turn.where(unusual.to_numpy() & (turn < LEAD), LEAD)
-    return turn.where(rows.province.notna().to_numpy(), LEAD + 1).to_numpy()
+    rest = np.where(rows.off_season, LEAD, LEAD + 1)
+    turn = turn.where(unusual.to_numpy() & (turn < LEAD), rest)
+    return turn.where(rows.province.notna().to_numpy(), LEAD + 2).to_numpy()
 
 
 def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     """The unusual records, and those that could confirm a Red List species in its square.
 
-    A few squares of each threatened or invasive species come first, in turn, then the most remote,
-    weighed by how well experts know the species: a far find says more if there are many
-    records to be far from.
+    A few squares of each threatened or invasive species come first, in turn, then those
+    outside the season, then the most remote, weighed by how well experts know the species: a far
+    find says more if there are many records to be far from.
     Finds held back for the trial are left out, here and in the links on the map.
     The order ignores other sources: in the test on renamed records their absence said little.
     """
