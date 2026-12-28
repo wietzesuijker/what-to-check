@@ -17,7 +17,7 @@ A record that stands out is worth checking. It is not necessarily wrong, and it 
 
 ## Does it point at the right records?
 
-**Names that changed later.** Records that stand out were later given another species name 2.8 times as often as other records of the same species. Bulk name changes are not counted. Experts may also look harder at unusual places, which would explain part of this.
+**Names that changed later.** Records that stand out were later given another species name 2.8 times as often as other records of the same species. Bulk name changes are not counted. Experts may also look harder at unusual places, which would explain part of this. The same rules also worked on German records, though less strongly (2.0 times). A new name nearly always comes with an expert's approval. So this does not show how many mistakes remain among automatic approvals.
 
 **A test with photo recognition.** BioCLIP 2.5 is a public AI model that names the species in a photo. It was shown 60,000 Dutch iNaturalist photos taken after its release. Sometimes it was almost certain of a name. If the species was unusual for that place, about 1 in 10 of those names were mistakes. Otherwise it was fewer than 1 in 100. Part of that gap is because the model was slightly less sure of the unusual ones. The place still adds a little to what the model's own confidence tells you. It misses most mistakes, because those are in places that look normal.
 
@@ -64,6 +64,8 @@ uv run python -m what_to_check.compare data/snapshot2023.parquet data/obs/occurr
 uv run python -m what_to_check.compare data/snapshot2022.parquet data/snapshot2023.parquet data/taxa.parquet data/changes2022to2023.parquet
 uv run python -m what_to_check.compare data/snapshot2025.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes2025.parquet
 uv run python -m what_to_check.backtest data
+# The same test on German records.
+uv run python -m what_to_check.abroad DE data/raw/obs.zip data
 
 # What became of records that were automatic in files researchers requested from GBIF.
 uv run python -m what_to_check.followup collect data/followup

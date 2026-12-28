@@ -21,7 +21,7 @@ RECORDS = f"""
       verbatimscientificname AS name, year::SMALLINT AS year,
       list_contains(mediatype, 'StillImage') AS photo
     FROM read_parquet(?)
-    WHERE countrycode = 'NL' AND datasetkey = '{OBSERVATION_ORG}'
+    WHERE countrycode = '{{country}}' AND datasetkey = '{OBSERVATION_ORG}'
 """
 SCHEMA = pa.schema(
     [
@@ -34,17 +34,17 @@ SCHEMA = pa.schema(
 )
 
 
-def main(month: str, out: Path) -> None:
+def main(month: str, out: Path, country: str = "NL") -> None:
     db = connect()
     urls = snapshot_files(db, month)
     rows = 0
     with ThreadPoolExecutor(WORKERS) as pool, pq.ParquetWriter(out, SCHEMA) as writer:
-        for part in pool.map(partial(read_file, db, RECORDS), urls):
+        for part in pool.map(partial(read_file, db, RECORDS.format(country=country)), urls):
             if len(part):
                 writer.write_table(pa.Table.from_pandas(part, SCHEMA, preserve_index=False))
                 rows += len(part)
     if not rows:
-        raise ValueError("no Dutch records found, the snapshot may have changed its codes")
+        raise ValueError(f"no records found for {country}, the snapshot may have changed its codes")
     print(len(urls), "files;", rows, "records")
 
 

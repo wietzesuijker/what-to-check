@@ -139,21 +139,22 @@ def score(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     return table
 
 
+def in_order(table: pd.DataFrame, by: str = "weighed") -> pd.DataFrame:
+    # The only record of a species has no distance. The list has no such records either.
+    table = table[np.isfinite(table.km)].assign(weighed=lambda t: t.km * np.log1p(t.known))
+    return table.sort_values([by, "id"], ascending=[False, True])
+
+
 def found_first(table: pd.DataFrame, everything: int, corrected: int) -> list[list]:
     """Corrected records among the first ones, in the order of the list, by distance and at random.
 
     The list weighs the distance by the number of known records of the species, as in ``build``.
     """
-    # The only record of a species has no distance. The list has no such records either.
-    table = table[np.isfinite(table.km)].assign(weighed=lambda t: t.km * np.log1p(t.known))
-    listed, plain = (
-        table.sort_values([by, "id"], ascending=[False, True]).corrected.cumsum().to_numpy()
-        for by in ("weighed", "km")
-    )
+    listed, plain = (in_order(table, by).corrected.cumsum().to_numpy() for by in ("weighed", "km"))
     return [
         [n, int(listed[n - 1]), int(plain[n - 1]), round(n * corrected / everything, 1)]
         for n in FIRST
-        if n <= len(table)
+        if n <= len(listed)
     ]
 
 
@@ -171,7 +172,16 @@ def order_test(db: duckdb.DuckDBPyConnection) -> dict:
     table = distances(rows, spots)
     table["known"] = table.species.map(spots.groupby("species").visits.sum())
     first = found_first(table, everything, corrected)
-    return {"records": everything, "corrected": corrected, "first": first}
+    # Renames come with an expert's approval, so this says little about records without one.
+    unjudged = db.sql(f"{counts} AND NOT expert").fetchall()[0]
+    judged = int(in_order(table).head(FIRST[0]).expert.sum())
+    return {
+        "records": everything,
+        "corrected": corrected,
+        "first": first,
+        "judged": judged,
+        "unjudged": unjudged,
+    }
 
 
 def company(db: duckdb.DuckDBPyConnection, table: pd.DataFrame) -> dict:
