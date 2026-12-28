@@ -435,8 +435,8 @@ export async function show(query) {
   // Whoever arrives with a choice wants the map at once. Later choices leave the page in place.
   if ($('view-kaart').hidden) told = !String(query);
   await opening(told, meta);
-  // A story that comes too late would push the map away on the next choice.
-  told &&= !$('opening').hidden;
+  // After a failed load the story waits for the next visit, or it would push the map away on the next choice.
+  told = !$('opening').hidden;
   const wanted = query.get('group');
   form().group.value = meta.groups[wanted] ? wanted : 'all';
   form().measure.value = query.get('measure') === 'share' ? 'share' : 'count';
