@@ -44,12 +44,13 @@ function sheet([unit, year], name) {
 }
 
 // What the visitor sees at a glance: the photo, the name and why it stands out.
-export function tile([[, index, , year, day, km, flags, photo]], data, pick) {
+export function tile([[, index, , year, day, km, flags, photo]], data, pick, awayLabel) {
   const name = common(data.species[index]);
   return el('li', { class: 'tile' },
     frame(photoUrl(photo), '', t('photoFailed')),
     el('button', { type: 'button', onclick: pick }, name),
     el('p', { class: 'tags' }, tags(data.species[index])),
+    awayLabel ? el('p', { class: 'dist' }, awayLabel) : null,
     el('p', {}, flags & OFF_SEASON ? `${date(year, day)}. ${t('seasonShort')}` : km ? t('farShort', num(km)) : t('gapShort')),
     el('p', { class: 'state' }));
 }
@@ -71,7 +72,7 @@ function evidence(draw) {
 }
 
 // Everything needed to weigh one record: the photo beside where and when experts approved the species.
-export function detail([record, ...others], { data, meta, clears }) {
+export function detail([record, ...others], { data, meta, clears, awayLabel }) {
   const [id, index, square, year, day, km, flags, photo, licence, stage, sources, source, seen] = record;
   const species = data.species[index];
   const name = common(species);
@@ -87,6 +88,7 @@ export function detail([record, ...others], { data, meta, clears }) {
     plate(photo, data.licences[licence], name, id),
     el('div', { class: 'caption' },
       el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta)}.`,
+        awayLabel ? [' ', el('span', { class: 'dist' }, `${awayLabel}.`)] : '',
         stageName && stageName !== 'unknown' ? ` ${t('stage')}: ${t('stages')[stageName] ?? stageName}.` : ''),
       el('p', { class: 'tags' }, tags(species)),
       el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),
