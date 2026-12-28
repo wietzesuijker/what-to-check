@@ -28,8 +28,12 @@ def read_answers(path: Path) -> pd.DataFrame:
     table = pd.read_csv(StringIO(text), sep=";" if ";" in header else ",", dtype={"archive": str})
     if "archive" not in table:
         raise ValueError(f"{path.name} is not a file with answers from the site")
-    dutch = r"^(\d{2})-(\d{2})-(\d{4})$"
-    return table.assign(archive=table.archive.str.replace(dutch, r"\3-\2-\1", regex=True))
+    dutch = r"^(\d{1,2})-(\d{1,2})-(\d{4})$"
+    return table.assign(
+        archive=table.archive.str.replace(
+            dutch, lambda date: f"{date[3]}-{date[2]:0>2}-{date[1]:0>2}", regex=True
+        )
+    )
 
 
 def score(audit: pd.DataFrame, files: list[pd.DataFrame]) -> pd.DataFrame:

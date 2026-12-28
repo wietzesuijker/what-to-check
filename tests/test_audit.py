@@ -91,7 +91,7 @@ def test_score_also_gives_the_rate_if_every_unclear_record_were_wrong():
 
 @pytest.mark.parametrize(
     "separator,encoding,archive",
-    [(",", "utf-8", "2026-12-22"), (";", "cp1252", "22-12-2026"), (";", "utf-8-sig", "2026-12-22")],
+    [(",", "utf-8", "2027-01-05"), (";", "cp1252", "05-01-2027"), (";", "utf-8-sig", "5-1-2027")],
 )
 def test_answers_are_read_the_same_after_dutch_excel_saved_them(
     tmp_path, separator, encoding, archive
@@ -102,5 +102,5 @@ def test_answers_are_read_the_same_after_dutch_excel_saved_them(
     path = tmp_path / "answers.csv"
     path.write_text("\n".join(separator.join(line) for line in (header, row)), encoding=encoding)
     (read,) = read_answers(path).to_dict("records")
-    assert (read["id"], read["answer"], read["archive"]) == (1, "wrong", "2026-12-22")
+    assert (read["id"], read["answer"], read["archive"]) == (1, "wrong", "2027-01-05")
     assert read["other"] == "Reuzenzandbij, geïnd"
