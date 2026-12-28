@@ -13,7 +13,7 @@ ROWS = [
 ]
 
 
-def run(tmp_path, monkeypatch, rows):
+def run(tmp_path, monkeypatch, rows, country="NL"):
     part, out = tmp_path / "part", tmp_path / "out.parquet"
     db = duckdb.connect()
     db.execute("CREATE TABLE t (occurrenceid TEXT, countrycode TEXT, datasetkey TEXT, m TEXT[])")
@@ -22,7 +22,7 @@ def run(tmp_path, monkeypatch, rows):
         'Aa bb L.' AS verbatimscientificname, 2020 AS year FROM t) TO '{part}' (FORMAT parquet)""")
     monkeypatch.setattr(snapshot, "connect", lambda: db)
     monkeypatch.setattr(snapshot, "snapshot_files", lambda db, month: [str(part)])
-    snapshot.main("2023-10-01", out)
+    snapshot.main("2023-10-01", out, country)
     return pq.read_table(out).to_pylist()
 
 
@@ -34,6 +34,10 @@ def test_keeps_the_supplied_name_of_dutch_observation_org_records(tmp_path, monk
     ]
 
 
+def test_can_read_another_country(tmp_path, monkeypatch):
+    assert [r["id"] for r in run(tmp_path, monkeypatch, ROWS, "BE")] == [14]
+
+
 def test_a_month_without_the_dataset_is_an_error(tmp_path, monkeypatch):
-    with pytest.raises(ValueError, match="no Dutch records"):
+    with pytest.raises(ValueError, match="no records found for NL"):
         run(tmp_path, monkeypatch, ROWS[2:])

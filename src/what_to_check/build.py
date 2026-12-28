@@ -125,23 +125,23 @@ def write_groups(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, dict]:
     return summary
 
 
-def leads(rows: pd.DataFrame) -> np.ndarray:
-    """The first ``LEAD`` unusual squares of each threatened or invasive species.
+def turns(rows: pd.DataFrame) -> np.ndarray:
+    """When each record comes up: 0 for the first unusual square of a threatened or invasive
+    species, then 1, up to ``LEAD`` for all that follow.
 
-    ``rows`` is in order. Without the limit one species can fill the first cards of its group.
+    ``rows`` is in order. Taking turns keeps one species from filling the first cards.
     """
-    listed = rows[(rows.red_list.notna() | rows.invasive) & (rows.far | rows.off_season)]
-    spots = listed.drop_duplicates(["species", "x", "y"])
-    first = spots[spots.groupby("species").cumcount() < LEAD]
-    keys = pd.MultiIndex.from_frame(first[["species", "x", "y"]])
-    unusual = rows.index.isin(listed.index)
-    return unusual & pd.MultiIndex.from_frame(rows[["species", "x", "y"]]).isin(keys)
+    unusual = (rows.red_list.notna() | rows.invasive) & (rows.far | rows.off_season)
+    spots = rows.loc[unusual, ["species", "x", "y"]].drop_duplicates()
+    spots["turn"] = spots.groupby("species").cumcount()
+    turn = rows[["species", "x", "y"]].merge(spots, how="left").turn
+    return turn.where(unusual.to_numpy() & (turn < LEAD), LEAD).to_numpy()
 
 
 def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     """The unusual records, and those that could confirm a Red List species in its square.
 
-    A few squares of each threatened or invasive species come first, then the most remote,
+    A few squares of each threatened or invasive species come first, in turn, then the most remote,
     weighed by how well experts know the species: a far find says more if there are many
     records to be far from.
     Finds held back for the trial are left out, here and in the links on the map.
@@ -156,8 +156,7 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
         WHERE far OR off_season OR gap
         ORDER BY far DESC, km * ln(1 + known) DESC, id
     """).df()
-    lead = leads(rows)
-    rows = pd.concat([rows[lead], rows[~lead]], ignore_index=True)
+    rows = rows.iloc[turns(rows).argsort(kind="stable")].reset_index(drop=True)
     species = rows.drop_duplicates("species").reset_index(drop=True)
     number = {name: i for i, name in enumerate(species.species)}
     sources = sorted(rows.dataset.dropna().unique())
@@ -345,6 +344,7 @@ def main(data: Path, out: Path, archive: str) -> None:
             "groups": groups,
             "audit": audit,
             "backtest": json.loads((data / "backtest.json").read_text()),
+            "abroad": json.loads((data / "abroad.json").read_text()),
             "followup": json.loads((data / "followup.json").read_text()),
             "training": json.loads((data / "training.json").read_text()),
             "caution": json.loads((data / "caution.json").read_text()),
