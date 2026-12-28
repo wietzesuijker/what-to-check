@@ -8,7 +8,6 @@ import { common, groupName, recordUrl, title } from './names.js';
 const SIZE = 12;
 const TICKS = ['red', 'alone', 'museum'];
 const SEVERITY = ['CR', 'EN', 'VU', 'NT', 'RE', 'REW'];
-const NARROW = matchMedia('(max-width: 52rem)');
 const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
 let meta, data, evidence, typing;
@@ -17,9 +16,11 @@ let rows = [], first = 0, chosen = 0;
 
 const KEY = 'seen';
 // Record number to 'looked' or 'opened', kept in this browser.
-let seen = {};
-try { seen = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* storage is off */ }
+const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
+let seen = stored();
 const mark = ([[id]], state) => {
+  // A second tab may have added records since.
+  seen = { ...seen, ...stored() };
   if (seen[id] !== 'opened') seen[id] = state;
   try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* kept in memory instead */ }
 };
@@ -86,6 +87,13 @@ function draw(kept) {
 
 const last = () => Math.min(first + SIZE, rows.length);
 
+// On a phone the groups and the photos are rows to swipe. A hidden view has no sizes, so this runs once it shows too.
+const inSight = (strip, node) => { if (node) strip.scrollLeft += node.getBoundingClientRect().left - strip.getBoundingClientRect().left - 16; };
+export function shown() {
+  inSight($('tiles'), $('tiles').children[chosen - first]);
+  inSight($('groups'), $('groups').querySelector(':checked')?.parentElement);
+}
+
 // Twelve photos at a time. Only a new batch builds its tiles again, so photos stay when the visitor picks one.
 function batch() {
   first = chosen - chosen % SIZE;
@@ -96,15 +104,20 @@ function batch() {
   $('more').hidden = last() >= rows.length;
   $('more').textContent = t('nextBatch', num(Math.min(SIZE, rows.length - last())));
   record();
+  inSight($('tiles'), $('tiles').children[chosen - first]);
 }
 
 function record() {
   if (rows.length) {
     const row = rows[chosen];
+    const held = $('record').contains(document.activeElement);
     $('record-name').replaceChildren(...title(data.species[row[0][1]]));
     $('open').href = recordUrl(row[0][0]);
     $('record-body').replaceChildren(...detail(row, { data, evidence, meta, clears: form().list.value !== 'gap' && form().order.value === 'most' }));
     $('next').hidden = chosen === rows.length - 1;
+    $('record').scrollTop = 0;
+    // The link or button in use can be gone in the next record.
+    if (held && !document.activeElement.offsetParent) $('record-name').focus({ preventScroll: true });
   }
   progress();
 }
@@ -113,6 +126,7 @@ function progress() {
   const shown = rows.slice(first, last());
   for (const [i, node] of [...$('tiles').children].entries()) state(node, seen[shown[i][0][0]], first + i === chosen);
   $('progress').textContent = rows.length ? t('looking', shown.filter(([[id]]) => seen[id]).length, shown.length, num(rows.length)) : t('empty');
+  $('current').textContent = [$('progress').textContent, rows.length ? common(data.species[rows[chosen][0][1]]) : ''].join(' ');
 }
 
 function pick(index) {
@@ -169,8 +183,9 @@ export function init(loaded) {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!by || $('view-nakijken').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('input, select, summary')) return;
     event.preventDefault();
+    const fromTile = event.target.closest('.tiles');
     step(by);
-    if (event.target.closest('.tiles')) $('tiles').children[chosen - first].querySelector('button').focus();
+    if (fromTile) $('tiles').children[chosen - first].querySelector(':scope > button').focus();
   });
 }
 

@@ -8,8 +8,8 @@ It is an independent project, not made or endorsed by Naturalis or Observation.o
 
 ## What you can do there
 
+- **Nakijken** (check): the site opens here. Pick a group you know, go through the photos twelve at a time, compare each find with where and when experts confirmed the species, and open the record. The species is far from where experts have confirmed it, or it is an unusual time of year. A second list has Red List species that no expert has confirmed in that place. Some have an old herbarium sheet from the same area beside them.
 - **Kaart** (map): see where a species is known only from automatic approvals.
-- **Nakijken** (check): browse records that stand out, with their photo. The species is far from where experts have confirmed it, or it is the wrong time of year. A second list has Red List species that no expert has confirmed in that place. Some have an old herbarium sheet from the same area beside them.
 - **Steekproef** (sample): judge a set of photos and help measure how often automatic approval is right. No published figure was found.
 - **Methode** (method): read how it works, with all numbers, sources and limits.
 
