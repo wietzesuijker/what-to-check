@@ -320,6 +320,8 @@ def main(data: Path, out: Path, archive: str) -> None:
     """)
     squares = square_table(db)
     db.register("squares", squares)
+    # Built beside the old data, which stays in place when a step fails.
+    final, out = out, out.with_name(f"{out.name}.new")
     shutil.rmtree(out, ignore_errors=True)
     groups = write_groups(db, out)
     checks = write_check(db, out)
@@ -367,6 +369,8 @@ def main(data: Path, out: Path, archive: str) -> None:
             ],
         },
     )
+    shutil.rmtree(final, ignore_errors=True)
+    out.rename(final)
 
 
 if __name__ == "__main__":
