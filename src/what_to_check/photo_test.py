@@ -173,8 +173,8 @@ def fetch(data: Path, root: Path) -> None:
     d.to_parquet(root / "sample.parquet")
 
 
-def guess(root: Path, name: str = "bioclip-2.5-vith14", file: str = "guess") -> None:
-    """The model's first choice among all species names, and its confidence."""
+def namer(root: Path, name: str):
+    """All species names, a loader for one photo, and the model's probability of every name."""
     import open_clip
     import torch
     from PIL import Image
@@ -183,24 +183,34 @@ def guess(root: Path, name: str = "bioclip-2.5-vith14", file: str = "guess") -> 
     model, _, prepare = open_clip.create_model_and_transforms(hub)
     model, words = model.eval().half().to("mps"), open_clip.get_tokenizer(hub)
     names = sorted(pd.read_parquet(root / "names.parquet").species)
-    sample = pd.read_parquet(root / "sample.parquet")
-    keys = sample[sample.ok].key.tolist()
 
     def unit(x):
         return torch.nn.functional.normalize(x.float(), dim=-1)
 
-    def photo(key: int):
-        return prepare(Image.open(root / "img" / f"{key}.jpg").convert("RGB"))
+    def photo(key: int, change=lambda image: image):
+        return prepare(change(Image.open(root / "img" / f"{key}.jpg").convert("RGB")))
 
-    rows = []
-    with torch.inference_mode(), ThreadPoolExecutor(8) as pool:
+    with torch.inference_mode():
         text = [[f"a photo of {n}." for n in names[i : i + 256]] for i in range(0, len(names), 256)]
         text = torch.cat([unit(model.encode_text(words(part).to("mps"))) for part in text])
+
+    def chances(images: list):
+        with torch.inference_mode():
+            seen = unit(model.encode_image(torch.stack(images).half().to("mps")))
+            return (model.logit_scale.exp().float() * seen @ text.T).softmax(-1)
+
+    return names, photo, chances
+
+
+def guess(root: Path, name: str = "bioclip-2.5-vith14", file: str = "guess") -> None:
+    """The model's first choice among all species names, and its confidence."""
+    names, photo, chances = namer(root, name)
+    sample = pd.read_parquet(root / "sample.parquet")
+    keys, rows = sample[sample.ok].key.tolist(), []
+    with ThreadPoolExecutor(8) as pool:
         for at in range(0, len(keys), 64):
             part = keys[at : at + 64]
-            images = torch.stack(list(pool.map(photo, part))).half().to("mps")
-            score = model.logit_scale.exp().float() * unit(model.encode_image(images)) @ text.T
-            sure, which = score.softmax(-1).max(-1)
+            sure, which = chances(list(pool.map(photo, part))).max(-1)
             chosen = [names[i] for i in which.tolist()]
             rows += zip(part, sure.tolist(), chosen, strict=True)
     pd.DataFrame(rows, columns=["key", "p1", "s1"]).to_parquet(root / f"{file}.parquet")
