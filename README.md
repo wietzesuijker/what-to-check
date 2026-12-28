@@ -44,7 +44,7 @@ Needs uv, `unzip` and a 7.6 GB download. The archive is read as a stream and nev
 # Download the archive (7.6 GB) from https://doi.org/10.15468/5nilie to data/raw/obs.zip first.
 uv run python -m what_to_check.ingest data/raw/obs.zip data/obs
 uv run python -m what_to_check.lists data/lists data/taxa.parquet
-# Older snapshots of the archive on GBIF. They show which species got a newer name, so that it keeps the protection, Dutch name and Red List status of the older one.
+# Older snapshots of the archive on GBIF. They show which species got a newer name, so that the newer name keeps the protection, Dutch name and Red List status of the older one.
 for year in 2022 2023 2025; do uv run python -m what_to_check.snapshot $year-10-01 data/snapshot$year.parquet; done
 uv run python -m what_to_check.renamed data
 uv run python -m what_to_check.status data/obs data/taxa.parquet data/cells.parquet
