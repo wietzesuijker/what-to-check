@@ -350,6 +350,7 @@ def main(data: Path, out: Path, archive: str) -> None:
             "groups": groups,
             "audit": audit,
             "backtest": json.loads((data / "backtest.json").read_text()),
+            "swaps": json.loads((data / "swaps.json").read_text()),
             "abroad": json.loads((data / "abroad.json").read_text()),
             "followup": json.loads((data / "followup.json").read_text()),
             "training": json.loads((data / "training.json").read_text()),

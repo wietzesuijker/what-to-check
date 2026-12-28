@@ -19,6 +19,8 @@ LEVELS = {"validator": True, "good": True, "some": False}
 def score(audit: pd.DataFrame, files: list[pd.DataFrame]) -> pd.DataFrame:
     """One row per group. ``files`` holds the downloaded answers, one table per person.
 
+    ``unsure_wrong`` is the rate if every record without an agreed answer were wrong.
+
     Only answers of people who validate the group or know it well count.
     """
     answers = pd.concat(files, ignore_index=True)
@@ -35,7 +37,9 @@ def score(audit: pd.DataFrame, files: list[pd.DataFrame]) -> pd.DataFrame:
     for group, mine in rows.groupby("group"):
         sizes = {"high": int(mine.size_high.iloc[0]), "rest": int(mine.size_rest.iloc[0])}
         drawn = int((audit.group == group).sum())
-        result.append({"group": group, "drawn": drawn, **estimate(mine, sizes)})
+        worst = estimate(mine.replace({"answer": {"unsure": "wrong"}}), sizes)["rate"]
+        row = {"group": group, "drawn": drawn, **estimate(mine, sizes), "unsure_wrong": worst}
+        result.append(row)
     return pd.DataFrame(result)
 
 

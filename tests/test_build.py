@@ -80,6 +80,7 @@ def example(data: Path, shielded: str | None = None) -> None:
     with zipfile.ZipFile(data / "lists/cities500.zip", "w") as z:
         z.writestr("cities500.txt", "")
     (data / "backtest.json").write_text("{}")
+    (data / "swaps.json").write_text("{}")
     (data / "abroad.json").write_text("{}")
     (data / "training.json").write_text("{}")
     (data / "caution.json").write_text("{}")
