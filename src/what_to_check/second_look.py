@@ -8,14 +8,20 @@ This order was chosen on the two samples of photo_test.py. Fixed before the phot
 were fetched: with 1% of the approved photos checked it must find at least 35% of the mistakes, with
 the lower end of the 95% interval above 25%, and more than the older model's own doubt and than the
 newer model's doubt, both with an interval above zero.
-Run as: python -m what_to_check.second_look <step> data, with the steps fetch, older, newer and
-result in that order. The steps older and newer also need torch and open_clip.
+
+Without a newer model, BioCLIP 2 can look again itself, at two altered copies of each photo. The
+names it is least sure of on those copies come first. This too was chosen on the first two samples.
+Fixed before the copies of the third were scored: with 5% checked it must find at least 33% of the
+mistakes and at least 10 points more than the model's own doubt, with an interval above zero.
+Run as: python -m what_to_check.second_look <step> data, with the steps fetch, older, altered, newer
+and result in that order. The steps older, altered and newer also need torch and open_clip.
 """
 
 from __future__ import annotations
 
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -25,16 +31,18 @@ from what_to_check import photo_test
 
 APPROVED = 0.9
 EFFORTS = (0.01, 0.05)
+MIDDLE = 0.75
 DRAWS = 2000
 SEED = 1
 SEEN = ["truth", "lon", "lat", "date"]
 
 
 def orders(d: pd.DataFrame) -> dict[str, np.ndarray]:
-    """Three orders in which to check approved names: row numbers, the first to check on top."""
+    """Four orders in which to check approved names: row numbers, the first to check on top."""
     differs = (d.given != d.newer).to_numpy()
     return {
         "own": np.argsort(d.sure.to_numpy(), kind="stable"),
+        "altered": np.argsort(d.altered.to_numpy(), kind="stable"),
         "newer": np.argsort(d.newer_sure.to_numpy(), kind="stable"),
         "second": np.lexsort((np.where(differs, -d.newer_sure, d.newer_sure), ~differs)),
     }
@@ -69,6 +77,7 @@ def report(d: pd.DataFrame) -> dict:
                 "share": [float(found.sum() / wrong.sum()), *ends(shares[name])],
             }
         gain = {name: ends(shares["second"] - shares[name]) for name in ("own", "newer")}
+        gain["altered"] = ends(shares["altered"] - shares["own"])
         efforts.append({"part": part, "checked": n, **row, "gain": gain})
     return {
         "photos": photos,
@@ -87,6 +96,32 @@ def misnamed(d: pd.DataFrame) -> pd.Series:
     return (wrong.transform("mean") >= 0.5) & (wrong.transform("size") >= 3)
 
 
+def mirror(image):
+    return image.transpose(0)  # FLIP_LEFT_RIGHT in PIL
+
+
+def middle(image):
+    """The square in the middle of a photo, with 75% of its shorter side."""
+    side = round(min(image.size) * MIDDLE)
+    x, y = (image.width - side) // 2, (image.height - side) // 2
+    return image.crop((x, y, x + side, y + side))
+
+
+def alter(root: Path) -> None:
+    """How sure BioCLIP 2 stays of its approved names on a mirrored copy and on the middle."""
+    names, photo, chances = photo_test.namer(root, "bioclip-2")
+    at = {name: i for i, name in enumerate(names)}
+    d = pd.read_parquet(root / "older.parquet").query("p1 >= @APPROVED")
+    copies, sure = (mirror, middle), []
+    with ThreadPoolExecutor(8) as pool:
+        for start in range(0, len(d), 32):
+            part = d.iloc[start : start + 32]
+            images = [im for c in copies for im in pool.map(photo, part.key, [c] * len(part))]
+            found = chances(images).reshape(len(copies), len(part), -1).mean(0)
+            sure += found[range(len(part)), [at[name] for name in part.s1]].tolist()
+    d[["key"]].assign(altered=sure).to_parquet(root / "altered.parquet")
+
+
 def load(root: Path) -> pd.DataFrame:
     def named(file: str, name: str, sure: str) -> pd.DataFrame:
         d = pd.read_parquet(root / f"{file}.parquet", columns=["key", "s1", "p1"])
@@ -95,7 +130,8 @@ def load(root: Path) -> pd.DataFrame:
     sample = pd.read_parquet(root / "sample.parquet", columns=["key", *SEEN])
     sample["day"] = pd.to_datetime(sample.date.str[:10]).dt.day_of_year
     older, newer = named("older", "given", "sure"), named("guess", "newer", "newer_sure")
-    return sample.merge(older, on="key").merge(newer, on="key")
+    altered = pd.read_parquet(root / "altered.parquet")
+    return sample.merge(older, on="key").merge(newer, on="key").merge(altered, on="key", how="left")
 
 
 if __name__ == "__main__":
@@ -106,6 +142,8 @@ if __name__ == "__main__":
         photo_test.fetch(data, third)
     elif step == "older":
         photo_test.guess(third, "bioclip-2", "older")
+    elif step == "altered":
+        alter(third)
     elif step == "newer":
         photo_test.guess(third)
     elif step == "result":
