@@ -51,7 +51,7 @@ export function tile([[, index, , year, day, km, flags, photo]], data, pick, awa
     el('button', { type: 'button', onclick: pick }, name),
     el('p', { class: 'tags' }, tags(data.species[index])),
     awayLabel ? el('p', { class: 'dist' }, awayLabel) : null,
-    el('p', {}, flags & OFF_SEASON ? `${date(year, day)}. ${t('seasonShort')}` : km ? t('farShort', num(km)) : t('gapShort')),
+    el('p', { class: 'tile-reason' }, flags & OFF_SEASON ? `${date(year, day)}. ${t('seasonShort')}` : km ? t('farShort', num(km)) : t('gapShort')),
     el('p', { class: 'state' }));
 }
 

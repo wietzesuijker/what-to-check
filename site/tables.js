@@ -1,5 +1,6 @@
-import { el, svg } from './dom.js';
-import { lang, num, pct } from './i18n.js';
+import { csv, el, load, save, svg } from './dom.js';
+import { lang, num, pct, t } from './i18n.js';
+import { groupName } from './names.js';
 
 export const once = (n, digits = 1) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const ratio = ([, , ...values], digits) => { const [value, low, high] = values.map((n) => once(n, digits)); return `${value} (${low}–${high})`; };
@@ -40,4 +41,28 @@ export function years(head, rows) {
       bar.style.width = `${(100 * auto) / all}%`;
       return el('tr', { title: `${num(auto)} / ${num(all)}` }, el('td', {}, String(year)), el('td', { class: 'bar' }, bar), el('td', {}, pct(auto / all)));
     }))));
+}
+
+// Every species of a map square that passes the filters, one line each, for a spreadsheet.
+// No links to records: a missing link would point out the finds that the trial holds back.
+export function squareCsvButton({ square, wanted, meta, only, fits }) {
+  const status = el('span', { role: 'status', class: 'note' });
+  let busy = false;
+  const take = async () => {
+    if (busy) return;
+    busy = true;
+    const active = only();
+    status.textContent = ` ${t('loading')}`;
+    let files;
+    try { files = await Promise.all(wanted.map((name) => load(`g/${name}`))); } catch { status.textContent = ` ${t('failed')}`; return; } finally { busy = false; }
+    status.textContent = '';
+    const lines = files.flatMap((file, i) => file.lone.filter((row) => row[1] === square && fits(row, file, (name) => active.includes(name))).map(([index, , photo, noPhoto, flags, , year]) => {
+      const [latin, dutch, red] = file.species[index];
+      return [latin, dutch, groupName(wanted[i]), red && (t('red')[red] ?? red), photo, noPhoto, year, flags & 1 ? t('yes') : '', flags & 2 ? t('yes') : ''];
+    }));
+    const [x, y] = meta.squares[square];
+    const chosen = [...(wanted.length === 1 ? [groupName(wanted[0])] : []), ...active.map((name) => t('only')[name])].map((name) => `-${name.toLowerCase().replaceAll(' ', '-')}`).join('');
+    save(`${t('squareFile')}-${(y / 20).toFixed(2)}-${(x / 20).toFixed(2)}${chosen}-${meta.archive}.csv`, `\ufeff${csv([t('squareColumns'), ...lines], lang() === 'nl' ? ';' : ',')}`);
+  };
+  return el('p', {}, el('button', { type: 'button', class: 'link', onclick: take }, t('takeSquare')), status);
 }
