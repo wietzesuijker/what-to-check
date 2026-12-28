@@ -155,10 +155,13 @@ def test_listed_species_take_turns_for_a_few_squares():
     rows = rows.assign(invasive=rows.species == "c", far=rows.x != 2, off_season=False)
     rows["province"] = "Utrecht"
     # Two records in one square count once, and the ordinary record at 2 does not count.
-    assert build.turns(rows).tolist() == [0, 0, 3, 1, 2, 3, 0]
+    assert build.turns(rows).tolist() == [0, 0, 4, 1, 2, 4, 0]
+    # Out of season comes before far, but does not overtake a threatened species.
+    rows.loc[rows.x == 5, "off_season"] = True
+    assert build.turns(rows).tolist() == [0, 0, 4, 1, 2, 3, 0]
     # The first square lies at sea.
     rows.loc[rows.x == 1, "province"] = None
-    assert build.turns(rows).tolist()[:2] == [4, 4]
+    assert build.turns(rows).tolist()[:2] == [5, 5]
 
 
 def test_a_find_held_back_for_the_trial_is_linked_nowhere(tmp_path):

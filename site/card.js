@@ -44,12 +44,12 @@ function sheet([unit, year], name) {
 }
 
 // What the visitor sees at a glance: the photo, the name and why it stands out.
-export function tile([[, index, , , , km, flags, photo]], data, pick) {
+export function tile([[, index, , year, day, km, flags, photo]], data, pick) {
   const name = common(data.species[index]);
   return el('li', { class: 'tile' },
     frame(photoUrl(photo), '', t('photoFailed')),
     el('button', { type: 'button', onclick: pick }, name),
-    el('p', {}, km ? t('farShort', num(km)) : t(flags & OFF_SEASON ? 'seasonShort' : 'gapShort')),
+    el('p', {}, flags & OFF_SEASON ? `${date(year, day)}. ${t('seasonShort')}` : km ? t('farShort', num(km)) : t('gapShort')),
     el('p', { class: 'state' }));
 }
 
