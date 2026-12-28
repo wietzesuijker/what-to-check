@@ -79,3 +79,11 @@ def test_score_joins_the_downloaded_answers_to_the_sample():
         score(audit, [mine.drop(columns="level")])
     with pytest.raises(ValueError, match="knows the group"):
         score(audit, [novice])
+
+
+def test_score_also_gives_the_rate_if_every_unclear_record_were_wrong():
+    audit = pd.DataFrame({"id": [1, 2], "group": "bees", "stratum": "rest"})
+    audit = audit.assign(size_high=0, size_rest=100)
+    mine = pd.DataFrame({"id": [1, 2], "answer": ["unsure", "correct"], "archive": "2026-12-22"})
+    (row,) = score(audit, [mine.assign(level="good")]).to_dict("records")
+    assert (row["rate"], row["unsure_wrong"]) == (0, 0.5)

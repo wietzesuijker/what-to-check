@@ -141,19 +141,29 @@ def score(db: duckdb.DuckDBPyConnection) -> pd.DataFrame:
 
 
 def in_order(table: pd.DataFrame, by: str = "weighed") -> pd.DataFrame:
-    # The only record of a species has no distance. The list has no such records either.
-    table = table[np.isfinite(table.km)].assign(weighed=lambda t: t.km * np.log1p(t.known))
+    # The list has no only records of a species, which have no distance, nor any this near.
+    table = table[np.isfinite(table.km) & (table.squares >= 2)]
+    table = table.assign(weighed=lambda t: t.km * np.log1p(t.known))
     return table.sort_values([by, "id"], ascending=[False, True])
 
 
-def found_first(table: pd.DataFrame, everything: int, corrected: int) -> list[list]:
+def found_first(table: pd.DataFrame) -> list[list]:
     """Corrected records among the first ones, in the order of the list, by distance and at random.
+
+    All three draw from the records far enough for the list. A random draw from everything would
+    credit the order with what the rule itself does.
 
     The list weighs the distance by the number of known records of the species, as in ``build``.
     """
     listed, plain = (in_order(table, by).corrected.cumsum().to_numpy() for by in ("weighed", "km"))
+    far = in_order(table).corrected.mean()
     return [
-        [n, int(listed[n - 1]), int(plain[n - 1]), round(n * corrected / everything, 1)]
+        [
+            n,
+            int(listed[n - 1]),
+            int(plain[n - 1]),
+            round(float(n * far), 1),
+        ]
         for n in FIRST
         if n <= len(listed)
     ]
@@ -172,7 +182,7 @@ def order_test(db: duckdb.DuckDBPyConnection) -> dict:
     spots = db.sql("SELECT * FROM spots").df()
     table = distances(rows, spots)
     table["known"] = table.species.map(spots.groupby("species").visits.sum())
-    first = found_first(table, everything, corrected)
+    first = found_first(table)
     # Renames come with an expert's approval, so this says little about records without one.
     unjudged = db.sql(f"{counts} AND NOT expert").fetchall()[0]
     judged = int(in_order(table).head(FIRST[0]).expert.sum())
