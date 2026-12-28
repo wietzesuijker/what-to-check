@@ -14,6 +14,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
+photo = ["torch==2.16.0", "open_clip_torch==4.3.0"]
 
 [build-system]
 requires = ["hatchling"]
