@@ -3,7 +3,11 @@ import { lang, num, pct } from './i18n.js';
 
 export const once = (n, digits = 1) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const ratio = ([, , ...values], digits) => { const [value, low, high] = values.map((n) => once(n, digits)); return `${value} (${low}–${high})`; };
-export const points = (values) => ratio([0, 0, ...values.map((share) => share * 100)]);
+// A dash between figures below zero reads as a minus.
+export const points = (values) => {
+  const [value, low, high] = values.map((share) => once(share * 100).replace('-', '−'));
+  return `${value} (${low} ${lang() === 'nl' ? 'tot' : 'to'} ${high})`;
+};
 // Safari does not let the keyboard scroll a wide table, so a table that does not fit can take the focus.
 const fits = new ResizeObserver((entries) => entries.forEach(({ target }) => { const box = target.closest('.scroll'); box.tabIndex = box.scrollWidth > box.clientWidth ? 0 : -1; }));
 export const scroll = (table) => {
