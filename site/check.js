@@ -64,12 +64,15 @@ function sortedMost(rows) {
   return t('sortedMost', num(first.length), num(first.flat().length));
 }
 
+const reasons = (km, flags) => [km && t('farShort', num(km)), flags & OFF_SEASON && t('seasonShort'), flags & GAP && t('gapShort')]
+  .filter(Boolean).join('. ').replaceAll('\u00a0', ' ');
+
 // The list as it stands, one line per record, to work through in a spreadsheet.
 function download() {
   const lines = rows.flat().map(([id, index, square, year, day, km, flags, , , , sources]) => {
     const [latin, dutch, red] = data.species[index];
     return [recordUrl(id), latin, dutch, groupName(data.groups[index]), new Date(Date.UTC(year, 0, day)).toISOString().slice(0, 10),
-      placeName(meta.squares[square], meta), km || '', t(flags & OFF_SEASON ? 'yes' : 'no'), red, sources ?? 0];
+      placeName(meta.squares[square], meta), reasons(km, flags), km || '', red && t('red')[red], sources ?? 0];
   });
   // A Dutch spreadsheet splits on semicolons, and needs the mark at the start to read accents.
   save(`${t('listFile')}-${meta.archive}.csv`, `\ufeff${csv([t('listColumns'), ...lines], lang() === 'nl' ? ';' : ',')}`);

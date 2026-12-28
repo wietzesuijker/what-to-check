@@ -150,6 +150,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .record .key-line { margin: 0; }
 .button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .35rem 1rem; border-radius: 4px; background: var(--action); color: var(--on-action); font-weight: 700; text-decoration: none; }
 .about { display: grid; gap: .9rem; margin-top: 3rem; }
+#take { justify-self: start; }
 .caption details { margin: 0; font-size: 1.05rem; }
 .caption details ul { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .caption { display: grid; align-content: start; justify-items: start; gap: .55rem; }
