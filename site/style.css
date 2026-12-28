@@ -100,8 +100,8 @@ figcaption { margin-top: 1rem; color: var(--soft); font-size: 1rem; }
 .rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(min(4.5rem, 20%), auto); gap: 1rem; align-items: baseline; border-bottom: 1px solid var(--line); font-variant-numeric: lining-nums tabular-nums; }
 .rank span { text-align: right; color: var(--soft); }
 .evidence { display: grid; grid-template-columns: min(6.5rem, 40%) minmax(0, 1fr); gap: 1.25rem; align-items: end; width: 100%; min-height: 10.25rem; }
-.evidence > p { grid-column: 1 / -1; align-self: start; }
-.evidence:empty::after { content: ''; grid-column: 2; aspect-ratio: 180 / 94; margin-bottom: 1.5rem; }
+.evidence > p { grid-area: 1 / 1 / 2 / -1; align-self: start; }
+.evidence:not(:has(figure))::after { content: ''; grid-area: 1 / 2; aspect-ratio: 180 / 94; margin-bottom: 1.5rem; }
 .mini { display: block; width: 100%; overflow: visible; }
 .evidence figcaption { overflow-wrap: anywhere; margin-top: .35rem; line-height: 1.2; font-size: .95rem; }
 .mini .here { fill: var(--here); stroke: var(--page); stroke-width: 2; }
