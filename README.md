@@ -17,16 +17,16 @@ A record that stands out is worth checking. It is not necessarily wrong, and it 
 
 ## Which approved names to check first?
 
-When a newer photo model comes out, let it look again at the photos that were already approved. Check first the ones where it gives another name, then the ones it is least sure of. This was tested with two public AI models, BioCLIP 2 and the newer BioCLIP 2.5, on Dutch iNaturalist photos. Names the older model was at least 90% sure of stood in for approved names. There were 19,330, and 116 were wrong. An expert who checks only 1% of them finds:
+When a newer photo model comes out, let it look again at the photos that were already approved. Check first the ones where it gives another name, then the ones it is least sure of. This was tested with two public AI models, BioCLIP 2 and the newer BioCLIP 2.5, on Dutch iNaturalist photos. Names the older model was at least 90% sure of stood in for approved names. There were 19,330, and 150 were wrong. An expert who checks only 1% of them finds:
 
-| What to check first | Mistakes found, of 116 |
+| What to check first | Mistakes found, of 150 |
 | --- | --- |
 | Photos picked at random | about 1 |
-| Names the older model was least sure of | 4 |
-| Names the newer model is least sure of | 30 |
-| **Photos where the two models disagree, then the newer model's doubt** | **58** |
+| Names the older model was least sure of | 5 |
+| Names the newer model is least sure of | 32 |
+| **Photos where the two models disagree, then the newer model's doubt** | **59** |
 
-The two models make 68 of these mistakes together, so those never show up as a difference. This says nothing yet about the model of Observation.org, and the list on the site does not use it. [More about this test](https://wietzesuijker.github.io/what-to-check/#methode?nieuwer-model), also on what to do without a newer model.
+The two models make 102 of these mistakes together, so those never show up as a difference. This says nothing yet about the model of Observation.org, and the list on the site does not use it. [More about this test](https://wietzesuijker.github.io/what-to-check/#methode?nieuwer-model), also on what to do without a newer model.
 
 To try it on your own names, make a CSV with the columns `name`, `newer` and `newer_sure` (from 0 to 1) and run:
 

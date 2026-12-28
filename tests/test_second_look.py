@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from what_to_check import photo_test
+from what_to_check.photo_test import read_sample
 from what_to_check.second_look import alter, load, middle, misnamed, orders, report
 
 
@@ -130,15 +131,30 @@ def test_a_species_is_misnamed_from_three_photos_and_half_of_them_wrong():
 
 
 def test_the_older_model_gives_the_approved_name(tmp_path):
+    root = tmp_path / "photo_test"
+    root.mkdir()
     seen = {"key": [1, 2], "truth": "a", "lon": 5.0, "lat": 52.0, "date": "2026-03-02T10:00"}
-    pd.DataFrame(seen).to_parquet(tmp_path / "sample.parquet")
+    pd.DataFrame(seen).assign(name=["Aus own", "X y"]).to_parquet(root / "sample.parquet")
+    pd.DataFrame({"name": ["Aus own"], "species": "c"}).to_parquet(tmp_path / "taxa.parquet")
+    pd.DataFrame({"species": ["a", "b", "c"]}).to_parquet(root / "names.parquet")
     for file, name, sure in (("older", "b", 0.95), ("guess", "a", 0.7)):
         d = pd.DataFrame({"key": [1, 2], "s1": [name, "new"], "p1": sure})
-        d.to_parquet(tmp_path / f"{file}.parquet")
-    pd.DataFrame({"key": [1, 2], "altered": 0.6}).to_parquet(tmp_path / "altered.parquet")
+        d.to_parquet(root / f"{file}.parquet")
+    pd.DataFrame({"key": [1, 2], "altered": 0.6}).to_parquet(root / "altered.parquet")
     places = pd.DataFrame({"species": ["b", "b", "a"], "x": [103, 109, 100], "y": 1041})
-    places.assign(n=[4, 3, 9]).to_parquet(tmp_path / "places.parquet")
-    row, unknown = load(tmp_path).itertuples()
+    places.assign(n=[4, 3, 9]).to_parquet(root / "places.parquet")
+    row, unknown = load(root).itertuples()
+    assert (row.truth, unknown.truth) == ("c", "a")
     assert (row.given, row.sure, row.newer, row.newer_sure, row.day) == ("b", 0.95, "a", 0.7, 61)
     assert (row.altered, row.squares_away, row.known) == (0.6, 3, 7)
     assert (unknown.squares_away, unknown.known) == (40, 0)
+
+
+def test_the_record_s_own_name_is_the_truth_where_the_archive_has_it(tmp_path):
+    root = tmp_path / "photo_test"
+    root.mkdir()
+    pd.DataFrame({"name": ["Aus old"], "species": "Aus new"}).to_parquet(tmp_path / "taxa.parquet")
+    pd.DataFrame({"species": ["Aus new", "Bus own"]}).to_parquet(root / "names.parquet")
+    names = ["Aus old L.", "Bus own", "Cus none"]
+    pd.DataFrame({"name": names, "truth": "drawn"}).to_parquet(root / "sample.parquet")
+    assert read_sample(root).truth.tolist() == ["Aus new", "Bus own", "drawn"]

@@ -157,7 +157,7 @@ def load(root: Path) -> pd.DataFrame:
         d = pd.read_parquet(root / f"{file}.parquet", columns=["key", "s1", "p1"])
         return d.rename(columns={"s1": name, "p1": sure})
 
-    sample = pd.read_parquet(root / "sample.parquet", columns=["key", *SEEN])
+    sample = photo_test.read_sample(root)[["key", *SEEN]]
     sample["day"] = pd.to_datetime(sample.date.str[:10]).dt.day_of_year
     older, newer = named("older", "given", "sure"), named("guess", "newer", "newer_sure")
     altered = pd.read_parquet(root / "altered.parquet")
@@ -205,8 +205,7 @@ if __name__ == "__main__":
         photo_test.guess(third)
     elif step == "result":
         d = load(third)
-        files = [root / "sample.parquet" for root in earlier]
-        first = pd.concat(pd.read_parquet(file, columns=SEEN) for file in files)
+        first = pd.concat(photo_test.read_sample(root)[SEEN] for root in earlier)
         first["day"] = pd.to_datetime(first.date.str[:10]).dt.day_of_year
         d["repeated"] = photo_test.repeated(d, first)
         taxa = pd.read_parquet(data / "taxa.parquet", columns=["name", "shielded"])

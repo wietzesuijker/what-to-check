@@ -9,7 +9,7 @@ def test_shared_records_translate_names_that_only_gbif_uses(tmp_path):
     shared = [
         ("Lysimachia maritima", "Glaux maritima", 95),
         ("Lysimachia maritima", "Samolus valerandi", 5),
-        ("Aglais io", "Vanessa atalanta", 50),  # we know this name ourselves
+        ("Aglais io", "Vanessa atalanta", 50),  # the register knows this name too
         ("Rara avis", "Aglais io", 19),  # too few records
         ("Mixta alba", "Aglais io", 90),  # split over two of our species
         ("Mixta alba", "Vanessa atalanta", 10),
@@ -28,23 +28,30 @@ def test_shared_records_translate_names_that_only_gbif_uses(tmp_path):
     db.register("records", pairs[["id", "ours"]].rename(columns={"ours": "species"}))
     write_names(db, tmp_path)
     found = duckdb.sql(f"SELECT * FROM '{tmp_path}/names.parquet'").fetchall()
-    assert found == [("Lysimachia maritima", "Glaux maritima", 95)]
+    assert found == [
+        ("Aglais io", "Vanessa atalanta", 50),
+        ("Lysimachia maritima", "Glaux maritima", 95),
+    ]
 
 
 def test_a_translated_record_also_counts_under_its_own_name(tmp_path):
-    pd.DataFrame({"species": ["Jackrogersella multiformis", "Aglais urticae"]}).to_parquet(
-        tmp_path / "elsewhere.parquet"
-    )
     pd.DataFrame(
-        {"gbif": ["Jackrogersella multiformis"], "species": ["Annulohypoxylon multiforme"]}
+        {"species": ["Jackrogersella multiformis", "Aglais urticae", "Cheilosia morio"]}
+    ).to_parquet(tmp_path / "elsewhere.parquet")
+    pd.DataFrame(
+        {
+            "gbif": ["Jackrogersella multiformis", "Cheilosia morio"],
+            "species": ["Annulohypoxylon multiforme", "Eristalis horticola"],
+        }
     ).to_parquet(tmp_path / "names.parquet")
-    pd.DataFrame({"name": ["Aglais urticae"], "species": ["Aglais urticae"]}).to_parquet(
-        tmp_path / "taxa.parquet"
-    )
+    pd.DataFrame({"name": ["Aglais urticae", "Cheilosia morio"]}).assign(
+        species=lambda d: d.name
+    ).to_parquet(tmp_path / "taxa.parquet")
     db = duckdb.connect()
     view_elsewhere(db, tmp_path)
     assert sorted(db.sql("FROM elsewhere").fetchall()) == [
         ("Aglais urticae",),
         ("Annulohypoxylon multiforme",),
+        ("Eristalis horticola",),
         ("Jackrogersella multiformis",),
     ]
