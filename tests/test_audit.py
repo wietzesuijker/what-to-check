@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from what_to_check.audit import draw, estimate, settle
-from what_to_check.score import score
+from what_to_check.score import read_answers, score
 
 
 def population(n=20_000):
@@ -87,3 +87,20 @@ def test_score_also_gives_the_rate_if_every_unclear_record_were_wrong():
     mine = pd.DataFrame({"id": [1, 2], "answer": ["unsure", "correct"], "archive": "2026-12-22"})
     (row,) = score(audit, [mine.assign(level="good")]).to_dict("records")
     assert (row["rate"], row["unsure_wrong"]) == (0, 0.5)
+
+
+@pytest.mark.parametrize(
+    "separator,encoding,archive",
+    [(",", "utf-8", "2026-12-22"), (";", "cp1252", "22-12-2026"), (";", "utf-8-sig", "2026-12-22")],
+)
+def test_answers_are_read_the_same_after_dutch_excel_saved_them(
+    tmp_path, separator, encoding, archive
+):
+    header = ["id", "group", "species", "answer", "archive", "level", "other"]
+    row = ["1", "bees", "Andrena barbilabris", "wrong", archive, "good", "Reuzenzandbij, geïnd"]
+    row[6] = f'"{row[6]}"'
+    path = tmp_path / "answers.csv"
+    path.write_text("\n".join(separator.join(line) for line in (header, row)), encoding=encoding)
+    (read,) = read_answers(path).to_dict("records")
+    assert (read["id"], read["answer"], read["archive"]) == (1, "wrong", "2026-12-22")
+    assert read["other"] == "Reuzenzandbij, geïnd"

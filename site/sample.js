@@ -26,7 +26,7 @@ const other = (given, id) => (given[id] === 'wrong' ? given.names?.[id] : '');
 function download() {
   const given = answers();
   const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, drawn, latin, given[id], meta.archive, given.level, other(given, id)]);
-  keep(`steekproef-${drawn}.csv`, csv([['id', 'group', 'species', 'answer', 'archive', 'level', 'other'], ...lines]));
+  keep(`steekproef-${drawn}.csv`, `\ufeff${csv([['id', 'group', 'species', 'answer', 'archive', 'level', 'other'], ...lines], lang() === 'nl' ? ';' : ',')}`);
 }
 
 function draw(focus) {
