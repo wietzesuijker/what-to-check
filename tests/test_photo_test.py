@@ -45,3 +45,23 @@ def test_the_least_confident_get_as_many_checks_as_the_rule():
     assert found["otherwise"][0] == pytest.approx(1 / 90)
     assert found["rule_finds"][0] == pytest.approx(0.75)
     assert found["doubt_finds"][0] == pytest.approx(0.25)
+
+
+def test_a_sure_suggestion_far_from_home_moves_up_in_the_combined_order(monkeypatch):
+    monkeypatch.setattr(photo_test, "EFFORTS", (0.1,))
+    d = pd.DataFrame({"s1": "a", "p1": [0.95, 0.9] + [0.99] * 8, "wrong": [True] + [False] * 9})
+    d["squares_away"] = [60] + [0] * 9
+    found = photo_test.effort(d)["0.1"]
+    assert (found["confidence"][0], found["combined"][0], found["difference"][0]) == (0, 1, 1)
+
+
+def test_confidence_alone_needs_more_photos_to_find_as_many_mistakes():
+    d = pd.DataFrame({"p1": [0.5, 0.6, 0.7, 0.8], "wrong": [True, False, True, False]})
+    assert photo_test.matching(d, 0.5) == 0.25
+    assert photo_test.matching(d, 1.0) == 0.75
+
+
+def test_a_photo_of_the_same_species_place_and_day_is_repeated():
+    first = pd.DataFrame({"truth": ["a"], "day": [80], "lon": [5.0], "lat": [52.0]})
+    d = pd.concat([first, first.assign(truth="b"), first.assign(day=81), first.assign(lat=52.1)])
+    assert photo_test.repeated(d, first).tolist() == [True, False, False, False]

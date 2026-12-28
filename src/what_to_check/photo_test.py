@@ -6,8 +6,13 @@ model suggests, against what experts had approved on Observation.org by the end 
 before the photos were fetched: the test passes if, within tenths by confidence, flagged suggestions
 are wrong more than twice as often, at the lower end of the 95% interval. All other comparisons came
 afterwards.
-Run as: python -m what_to_check.photo_test <step> data, with the steps collect, known, fetch, guess
-and result in that order. The step guess also needs torch and open_clip.
+
+A second sample then tested what came afterwards. Fixed before its photos were fetched: when experts
+look at 5% of the photos, the order by confidence and distance must find at least 2 points more of
+the mistakes than the order by confidence, with an interval above zero. And from 99% confidence,
+flagged suggestions must be wrong more than 5 times as often, at the lower end of the interval.
+Run as: python -m what_to_check.photo_test <step> data, with the steps collect, known, fetch, guess,
+again, fetch2, guess2 and result in that order. The guess steps also need torch and open_clip.
 """
 
 from __future__ import annotations
@@ -15,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -41,6 +47,11 @@ CUTS = (0.9, 0.99)
 FINER = 50
 # Edges, in squares with an expert's approval, of the bands that hold rarity equal.
 BANDS = (-1, 10, 30, 100, 300, 1000, 9999)
+# Logistic regression of a mistake on the logit of the confidence and on ln(1 + squares), fitted on
+# the first sample and frozen before the model named the photos of the second one.
+WEIGHTS = (-0.5018160505716233, 0.8624014652870123)
+FARTHEST = 60
+EFFORTS = (0.02, 0.05, 0.1, 0.2)
 
 
 def ask(url: str) -> dict:
@@ -121,6 +132,16 @@ def usable(data: Path, root: Path) -> pd.DataFrame:
     d["truth"] = name.map(taxa).fillna(name)
     d["named"] = d.truth.isin(pd.read_parquet(root / "names.parquet").species)
     return d
+
+
+def again(root: Path, second: Path) -> None:
+    """The records that were not in the first sample, to draw a second one from."""
+    second.mkdir(exist_ok=True)
+    for name in ("names", "places", "days"):
+        shutil.copy(root / f"{name}.parquet", second)
+    records = pd.read_parquet(root / "records.parquet")
+    used = pd.read_parquet(root / "sample.parquet").key
+    records[~records.key.isin(used)].to_parquet(second / "records.parquet")
 
 
 def fetch(data: Path, root: Path) -> None:
@@ -218,6 +239,17 @@ def equal(d: pd.DataFrame, stratum: np.ndarray) -> list[float]:
     return interval(counts, species, ratio)
 
 
+def parts(d: pd.DataFrame, n: int) -> np.ndarray:
+    """The suggestions in ``n`` groups of equal size, by confidence."""
+    return pd.qcut(d.p1.rank(method="first"), n, labels=False).to_numpy()
+
+
+def alike(d: pd.DataFrame) -> np.ndarray:
+    """Groups that hold both the confidence and the rarity of the suggested species equal."""
+    band = pd.cut(d.squares, BANDS, labels=False).to_numpy()
+    return pd.factorize(band * FINER + parts(d, FINER))[0]
+
+
 def checks(d: pd.DataFrame) -> dict:
     """What a check of the flagged suggestions finds, and one of as many least confident ones."""
     d = d.reset_index(drop=True)
@@ -239,16 +271,80 @@ def checks(d: pd.DataFrame) -> dict:
     }
 
 
-def result(data: Path, root: Path) -> dict:
+def effort(d: pd.DataFrame) -> dict:
+    """Share of the mistakes found by checking the first photos of two orders."""
+    sure = d.p1.clip(1e-6, 1 - 1e-6)
+    combined = WEIGHTS[0] * np.log(sure / (1 - sure)) + WEIGHTS[1] * np.log1p(d.squares_away)
+    wrong, species = d.wrong.to_numpy(), pd.factorize(d.s1)[0]
+    orders = [np.argsort(by.to_numpy(), kind="stable") for by in (d.p1, -combined)]
+    place = [np.argsort(order) for order in orders]
+    found = {}
+    for share in EFFORTS:
+        columns = [wrong, *(wrong & (at < int(share * len(d))) for at in place)]
+        counts = np.stack([np.bincount(species, c, species.max() + 1) for c in columns], 1)
+        found[str(share)] = {
+            "confidence": interval(counts, species, lambda c: c[1] / c[0]),
+            "combined": interval(counts, species, lambda c: c[2] / c[0]),
+            "difference": interval(counts, species, lambda c: (c[2] - c[1]) / c[0]),
+        }
+    return found
+
+
+def matching(d: pd.DataFrame, found: float) -> float:
+    """The share of the photos to check by confidence alone to find this share of the mistakes."""
+    wrong = d.sort_values("p1", kind="stable").wrong.to_numpy()
+    return float((np.argmax(wrong.cumsum() >= found * wrong.sum()) + 1) / len(d))
+
+
+def repeated(d: pd.DataFrame, first: pd.DataFrame) -> np.ndarray:
+    """Photos of a species seen within about a km on the same day in the first sample."""
+
+    def spot(t: pd.DataFrame) -> pd.MultiIndex:
+        x, y = (t.lon / 0.015).round(), (t.lat / 0.01).round()
+        return pd.MultiIndex.from_arrays([t.truth, t.day, x, y])
+
+    return spot(d).isin(spot(first))
+
+
+def confirm(root: Path, first: pd.DataFrame) -> dict:
+    """The second sample. ``effort``, ``sure`` and ``ratio`` were fixed before it was fetched."""
+    d = load(root)
+    sure = d[d.p1 >= CUTS[1]]
+    again = repeated(d, first)
+    share = effort(d)
+    return {
+        "photos": len(d),
+        "wrong": int(d.wrong.sum()),
+        "effort": share,
+        "matching": matching(d, share["0.05"]["combined"][0]),
+        "sure": checks(sure),
+        "ratio": equal(sure, np.zeros(len(sure), int)),
+        "same_confidence": equal(sure, parts(sure, FINER)),
+        "same_rarity": equal(sure, alike(sure)),
+        "repeated": float(again.mean()),
+        "without_repeated": effort(d[~again].reset_index(drop=True))["0.05"]["difference"],
+    }
+
+
+def load(root: Path) -> pd.DataFrame:
     d = pd.read_parquet(root / "sample.parquet").merge(pd.read_parquet(root / "guess.parquet"))
     places = pd.read_parquet(root / "places.parquet")
     d["x"], d["y"] = (np.floor(d[c] * 20 + 1e-6).astype(int) for c in ("lon", "lat"))
     d["day"] = pd.to_datetime(d.date.str[:10]).dt.day_of_year
     d["wrong"] = d.s1 != d.truth
-    days = pd.read_parquet(root / "days.parquet")
-    d["flag"] = flags(d, places, days)
+    d["flag"] = flags(d, places, pd.read_parquet(root / "days.parquet"))
+    squares = {s: g[["x", "y"]].to_numpy() for s, g in places.groupby("species")}
     d["squares"] = d.s1.map(places.groupby("species").size()).fillna(0)
+    d["squares_away"] = [
+        min(FARTHEST, np.abs(squares[s] - (x, y)).max(1).min()) if s in squares else FARTHEST
+        for s, x, y in zip(d.s1, d.x, d.y, strict=True)
+    ]
+    return d
 
+
+def result(data: Path, root: Path) -> dict:
+    d = load(root)
+    places, days = (pd.read_parquet(root / f"{name}.parquet") for name in ("places", "days"))
     half = np.array([int(hashlib.sha256(str(k).encode()).hexdigest(), 16) % 2 for k in d.key])
     first = d[half == 0].sort_values("p1", ascending=False)
     right = (1 - first.wrong).cumsum() / np.arange(1, len(first) + 1)
@@ -257,12 +353,7 @@ def result(data: Path, root: Path) -> dict:
     test = d[(half == 1) & (d.p1 >= least)]
     sure = d[d.p1 >= CUTS[0]]
 
-    def parts(rows: pd.DataFrame, n: int) -> np.ndarray:
-        return pd.qcut(rows.p1.rank(method="first"), n, labels=False).to_numpy()
-
     tenth = parts(test, 10)
-    band = pd.cut(sure.squares, BANDS, labels=False).to_numpy()
-    both = pd.factorize(band * FINER + parts(sure, FINER))[0]
     # The model may not know the name the archive uses for these.
     seen = d.groupby("truth").wrong.agg(["mean", "size"])
     misnamed = seen[(seen["mean"] >= 0.5) & (seen["size"] >= 3)].index
@@ -281,20 +372,26 @@ def result(data: Path, root: Path) -> dict:
         "season_alone": int((sure.flag & ~flags(sure, places, days[:0])).sum()),
         "misnamed": len(misnamed),
         "without_misnamed": equal(test[kept], tenth[kept]),
-        "same_rarity": equal(sure, both),
+        "same_rarity": equal(sure, alike(sure)),
         "cuts": {str(cut): checks(d[d.p1 >= cut]) for cut in CUTS},
     }
 
 
 if __name__ == "__main__":
     step, data = sys.argv[1], Path(sys.argv[2])
-    root = data / "photo_test"
+    root, second = data / "photo_test", data / "photo_test_2"
     if step in ("known", "fetch"):
         {"known": known, "fetch": fetch}[step](data, root)
     elif step in ("collect", "guess"):
         {"collect": collect, "guess": guess}[step](root)
+    elif step == "again":
+        again(root, second)
+    elif step == "fetch2":
+        fetch(data, second)
+    elif step == "guess2":
+        guess(second)
     elif step == "result":
-        found = result(data, root)
+        found = result(data, root) | {"second": confirm(second, load(root))}
         (data / "photo_test.json").write_text(json.dumps(found))
         print(json.dumps(found, indent=1))
     else:
