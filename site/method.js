@@ -26,24 +26,32 @@ function facts() {
 
 const once = (n, digits = 1) => n.toLocaleString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const ratio = ([, , ...values], digits) => { const [value, low, high] = values.map((n) => once(n, digits)); return `${value} (${low}–${high})`; };
+// Safari does not let the keyboard scroll a wide table, so a table that does not fit can take the focus.
+const fits = new ResizeObserver((entries) => entries.forEach(({ target }) => { const box = target.closest('.scroll'); box.tabIndex = box.scrollWidth > box.clientWidth ? 0 : -1; }));
+const scroll = (table) => {
+  const box = el('div', { class: 'scroll', role: 'group', 'aria-label': [...table.tHead.rows[0].cells].map((cell) => cell.textContent).join(', ') }, table);
+  fits.observe(box);
+  fits.observe(table);
+  return box;
+};
 // Share of the renamed records and of the others that each rule would have picked.
-const tested = (head, rows) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+const tested = (head, rows) => scroll(el('table', { class: 'tested' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, rows.map(([name, result]) => el('tr', {}, el('th', { scope: 'row' }, name), el('td', {}, pct(result[0])), el('td', {}, pct(result[1])), el('td', {}, ratio(result)))))));
 const testedRules = (names) => Object.entries(names).map(([rule, name]) => [name, meta.backtest.rules[rule]]);
-const ordered = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+const ordered = (head) => scroll(el('table', { class: 'tested' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, meta.backtest.order_before.first.map(([n, listed, plain, chance]) => el('tr', {}, el('th', { scope: 'row' }, num(n)), el('td', {}, num(listed)), el('td', {}, num(plain)), el('td', {}, once(chance)))))));
-const farFinds = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+const farFinds = (head) => scroll(el('table', { class: 'tested' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, Object.entries(meta.caution).map(([year, row]) => el('tr', {}, el('th', { scope: 'row' }, year), el('td', {}, `${num(row.automatic)} ${lang() === 'nl' ? 'van' : 'of'} ${num(row.far)}`), el('td', {}, num(Math.round(row.expected))), el('td', {}, ratio([0, 0, ...row.ratio], 2)))))));
-const photoVisits = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+const photoVisits = (head) => scroll(el('table', { class: 'tested' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, Object.entries(meta.revisit).map(([year, { photo: [n, share, low, high], plain, same }]) => el('tr', {}, el('th', { scope: 'row' }, year), el('td', {}, num(n)), el('td', {}, `${pct(share)} (${pct(low)}–${pct(high)})`), el('td', {}, pct(plain[1])), el('td', {}, `${pct(same[1])} / ${pct(same[2])}`))))));
-const suggested = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested narrow' },
+const suggested = (head) => scroll(el('table', { class: 'tested narrow' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, Object.entries(meta.photo_test.cuts).map(([cut, row]) => el('tr', {}, el('th', { scope: 'row' }, `${cut * 100}%`), el('td', {}, num(row.suggestions)), el('td', {}, `${pct(row.if_flagged[0])} (${pct(row.if_flagged[1])}–${pct(row.if_flagged[2])})`), el('td', {}, pct(row.otherwise[0])))))));
-const combined = (head) => el('div', { class: 'scroll' }, el('table', { class: 'tested narrow' },
+const combined = (head) => scroll(el('table', { class: 'tested narrow' },
   el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
   el('tbody', {}, Object.entries(repeat().effort).map(([share, row]) => el('tr', {}, el('th', { scope: 'row' }, `${share * 100}%`), el('td', {}, pct(row.confidence[0])), el('td', {}, pct(row.combined[0])), el('td', {}, points(row.difference)))))));
 const surest = () => Object.values(meta.photo_test.cuts).at(-1);
@@ -74,7 +82,7 @@ function newcomers(head, speciesHead, summary) {
   const when = [...new Set(groups.map(([, year]) => year))].sort();
   const share = (name, year) => { const row = groups.find((g) => g[0] === name && g[1] === year); return row ? row[3] / row[2] : 0; };
   const names = [...new Set(groups.map(([name]) => name))].sort((a, b) => share(b, when.at(-1)) - share(a, when.at(-1)));
-  const table = (top, rows) => el('div', { class: 'scroll' }, el('table', { class: 'tested' },
+  const table = (top, rows) => scroll(el('table', { class: 'tested' },
     el('thead', {}, el('tr', {}, top.map((text) => el('th', { scope: 'col' }, text)))),
     el('tbody', {}, rows.map(([first, ...cells]) => el('tr', {}, el('th', { scope: 'row' }, first), cells.map((cell) => el('td', {}, cell)))))));
   return el('details', {}, el('summary', {}, summary),
@@ -83,7 +91,7 @@ function newcomers(head, speciesHead, summary) {
 }
 
 function years(head, rows) {
-  return el('div', { class: 'scroll' }, el('table', {},
+  return scroll(el('table', {},
     el('thead', {}, el('tr', {}, head.map((text) => el('th', { scope: 'col' }, text)))),
     el('tbody', {}, rows.map(([year, all, auto]) => {
       const bar = el('span');
