@@ -35,16 +35,19 @@ export function squareDistanceKm(lat, lon, square) {
   return distanceKm(lat, lon, sLat, sLon);
 }
 
-export function nearestSquareKm(lat, lon, squares) {
-  let best = Infinity;
-  for (const square of squares) {
+export function nearestSquare(lat, lon, squares) {
+  let best = Infinity, index = -1;
+  for (let i = 0; i < squares.length; i++) {
+    const square = squares[i];
     if (square.length > 2 && square[2] < 0) continue;
     const d = squareDistanceKm(lat, lon, square);
-    if (d < best) best = d;
-    if (best === 0) return 0;
+    if (d < best) { best = d; index = i; }
+    if (best === 0) return { index, km: 0 };
   }
-  return best;
+  return { index, km: best };
 }
+
+export const nearestSquareKm = (lat, lon, squares) => nearestSquare(lat, lon, squares).km;
 
 export function parsePoint(wkt) {
   const match = /^POINT\(\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*\)$/.exec(String(wkt ?? '').trim());
@@ -275,4 +278,45 @@ export async function detectIpLocation(squares, places, { fetchImpl = globalThis
   };
   writeCache(storage, result);
   return result;
+}
+
+export async function detectDeviceLocation(squares, places, { geo = globalThis.navigator?.geolocation, timeoutMs = 7000 } = {}) {
+  if (!geo?.getCurrentPosition) return { ok: false, reason: 'unavailable' };
+  let coords;
+  try {
+    coords = await new Promise((resolve, reject) => {
+      geo.getCurrentPosition((pos) => resolve(pos?.coords), reject, {
+        enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 300000,
+      });
+    });
+  } catch (err) {
+    return { ok: false, reason: err?.code === 1 ? 'denied' : 'unavailable' };
+  }
+  const lat = Number(coords?.latitude), lon = Number(coords?.longitude);
+  if (!validCoords(lat, lon)) return { ok: false, reason: 'unavailable' };
+  const { index, km } = nearestSquare(lat, lon, squares);
+  const inside = km <= NL_BORDER_KM;
+  const town = inside ? nearestPlaceLabel(lat, lon, places) : '';
+  return {
+    ok: true,
+    inside,
+    square: inside ? index : -1,
+    lat,
+    lon,
+    label: town || formatNearParam(lat, lon),
+    town,
+    type: 'woonplaats',
+    source: 'gps',
+  };
+}
+
+export async function locateVisitor(squares, places, { preferDevice = true, allowIp = mayAutoLocate(), ...opts } = {}) {
+  if (preferDevice) {
+    const gps = await detectDeviceLocation(squares, places, opts);
+    if (gps.ok || gps.reason === 'denied') return gps;
+  }
+  if (!allowIp) return { ok: false, reason: 'unavailable' };
+  const ip = await detectIpLocation(squares, places, opts);
+  if (ip.ok && ip.inside) ip.square = nearestSquare(ip.lat, ip.lon, squares).index;
+  return ip;
 }
