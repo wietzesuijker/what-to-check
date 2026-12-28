@@ -10,9 +10,13 @@ const $ = (id) => document.getElementById(id);
 let meta, data, group, expert, picked = null, species = null, values = new Map(), at, frame, near = null;
 
 const form = () => $('map-filters').elements;
-const matches = (red, alone) => (!form().red.checked || red) && (!form().alone.checked || alone);
-const column = () => 2 + (form().red.checked ? 1 : 0) + (form().alone.checked ? 2 : 0);
-const fits = (row) => matches(data.species[row[0]][2], !(row[4] & 2));
+// The order in which the counts in g/all.json combine these filters.
+const TICKS = ['red', 'alone', 'nophoto'];
+const ticked = (name) => form()[name].checked;
+// The filters in words, behind a text that says what is counted.
+const kept = () => { const names = TICKS.filter(ticked).map((name) => t('only')[name]); return names.length ? ` (${names.join(', ')})` : ''; };
+const column = () => TICKS.reduce((n, name, i) => n + (ticked(name) << i), 2);
+const fits = ([index, , photo, , flags]) => (!ticked('red') || data.species[index][2]) && (!ticked('alone') || !(flags & 2)) && (!ticked('nophoto') || !photo);
 
 // One species has three states per square: approved by an expert, automatic only, or not reported.
 function computeSpecies() {
@@ -65,7 +69,7 @@ function legend({ cuts, low, high }) {
     return keyItem(`s${step(i, edges.length)}`, from === to ? show(from) : `${show(from)}–${show(to)}`);
   });
   $('legend').replaceChildren(
-    el('p', {}, t(share ? 'legendShare' : 'legendCount')),
+    el('p', {}, t(share ? 'legendShare' : 'legendCount') + kept()),
     el('ul', {}, keyItem('s0', t('none')), items),
   );
 }
@@ -184,10 +188,10 @@ function firstOf(size, rows, item, props) {
 }
 const button = (text, onclick) => el('button', { type: 'button', class: 'link', onclick }, text);
 
-function speciesItem([index, , photo, noPhoto, flags, newest]) {
+function speciesItem([index, , photo, noPhoto, flags, newest, year]) {
   const names = data.species[index];
   const counts = [photo && t('withPhoto', num(photo)), noPhoto && t('withoutPhoto', num(noPhoto))].filter(Boolean).join(', ');
-  const notes = [!photo && t('needsVisit'), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
+  const notes = [!photo && t('needsVisit', year), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
   return el('li', {},
     el('p', { class: 'species' }, title(names), ' ', tags(names)),
     el('p', { class: 'note' }, `${counts}. ${notes} `, newest && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null,
@@ -196,10 +200,10 @@ function speciesItem([index, , photo, noPhoto, flags, newest]) {
 
 // Every choice is in the address, so a view can be shared.
 function address(chosen, latin) {
-  const { measure, red, alone } = form();
+  const { measure } = form();
   return new URLSearchParams({
     ...(chosen !== 'all' && { group: chosen }), ...(latin && { species: latin }), ...(measure.value === 'share' && { measure: 'share' }),
-    ...(red.checked && { red: 1 }), ...(alone.checked && { alone: 1 }),
+    ...Object.fromEntries(TICKS.filter(ticked).map((name) => [name, 1])),
   });
 }
 function choose(chosen, latin) {
@@ -228,7 +232,7 @@ function overview() {
   const counts = new Map();
   for (const row of data.lone) if (fits(row)) counts.set(row[0], (counts.get(row[0]) ?? 0) + 1);
   const rows = [...counts].sort((a, b) => b[1] - a[1]);
-  return [el('h2', {}, t('startSpecies')), el('p', {}, t('startSpeciesText')),
+  return [el('h2', {}, t('startSpecies')), el('p', {}, t('startSpeciesText', kept())),
     ...(rows.length ? firstOf(20, rows, ([index, n]) => {
       const names = data.species[index];
       return el('li', {}, button(common(names), () => choose(group, names[0])), el('b', {}, num(n)), el('span', {}, names[2] ? t('red')[names[2]] ?? names[2] : ''));
@@ -236,10 +240,20 @@ function overview() {
     el('p', {}, button(t('backGroups'), () => choose('all')))];
 }
 
+// What a first photo did in the last full year, for whoever looks for places without one.
+function photoNote() {
+  const [year, { photo, plain, listed, groups }] = Object.entries(meta.revisit).at(-1);
+  $('photo-note').hidden = !ticked('nophoto') || species !== null;
+  $('photo-note').replaceChildren(t('photoNote', year, pct(photo[1]), pct(plain[1])), ' ',
+    group === 'all' ? t('photoListed', pct(listed[1])) : groups[group] ? t('photoGroup', groupName(group), pct(groups[group][1])) : t('photoFew', groupName(group)),
+    ' ', el('a', { href: '#methode?foto' }, t('photoHow')), '. ', t('photoCare'));
+}
+
 function panel() {
   const box = $('square');
   const held = box.contains(document.activeElement);
   fill(box);
+  $('said').textContent = picked === null ? '' : `${placeName(meta.squares[picked], meta)}: ${values.has(picked) ? describe(picked) : t('nothing')}`;
   // The pressed button is gone, so keyboard users continue at the new heading.
   if (held) { box.firstElementChild.tabIndex = -1; box.firstElementChild.focus(); }
 }
@@ -250,13 +264,13 @@ function fill(box) {
   const parts = [el('h2', {}, placeName(meta.squares[picked], meta)),
     el('p', {}, button(t('close'), () => { picked = null; mark(); panel(); }))];
   if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[found?.state ?? 'none']));
-  if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t('squareNone')));
+  if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t(!found || ticked('alone') || ticked('nophoto') ? 'nothing' : 'squareNone')));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
-  parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total))));
+  parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())));
   if (group === 'all') return box.replaceChildren(...parts, el('p', {}, t('chooseGroup')), rowsOfGroups());
   const rank = ([index, , photo, , flags]) => (data.species[index][2] ? 0 : 4) + (flags & 1 ? 0 : 2) + (photo ? 0 : 1);
   const rows = data.lone.filter((row) => row[1] === picked && fits(row))
-    .sort((a, b) => rank(a) - rank(b) || common(data.species[a[0]]).localeCompare(common(data.species[b[0]]), lang()));
+    .sort((a, b) => rank(a) - rank(b) || (b[6] ?? 0) - (a[6] ?? 0) || common(data.species[a[0]]).localeCompare(common(data.species[b[0]]), lang()));
   box.replaceChildren(...parts, ...firstOf(60, rows, speciesItem, { class: 'list' }));
 }
 
@@ -285,7 +299,6 @@ function pick(square) {
   picked = square;
   if (!inView(meta.squares[square])) zoom(square);
   mark(); panel();
-  $('said').textContent = `${placeName(meta.squares[square], meta)}: ${describe(square)}`;
 }
 
 function under(event) {
@@ -337,7 +350,7 @@ async function refresh(latin) {
     asked = index < 0 ? undefined : latin;
     expert = approved && undelta(approved);
   } finally { if (mine === latest) $('map').classList.remove('waiting'); }
-  draw(); panel();
+  draw(); panel(); photoNote();
 }
 
 let findable;
@@ -440,7 +453,7 @@ export async function show(query) {
   const wanted = query.get('group');
   form().group.value = meta.groups[wanted] ? wanted : 'all';
   form().measure.value = query.get('measure') === 'share' ? 'share' : 'count';
-  for (const name of ['red', 'alone']) form()[name].checked = query.has(name);
+  for (const name of TICKS) form()[name].checked = query.has(name);
   remember('kaart', query);
   await refresh(query.get('species') ?? undefined);
 }
