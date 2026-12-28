@@ -88,7 +88,11 @@ function draw(kept) {
 const last = () => Math.min(first + SIZE, rows.length);
 
 // On a phone the groups and the photos are rows to swipe. A hidden view has no sizes, so this runs once it shows too.
-const inSight = (strip, node) => { if (node) strip.scrollLeft += node.getBoundingClientRect().left - strip.getBoundingClientRect().left - 16; };
+function inSight(strip, node) {
+  if (!node) return;
+  const [row, item] = [strip, node].map((e) => e.getBoundingClientRect());
+  if (item.left < row.left || item.right > row.right) strip.scrollLeft += item.left - row.left - 16;
+}
 export function shown() {
   inSight($('tiles'), $('tiles').children[chosen - first]);
   inSight($('groups'), $('groups').querySelector(':checked')?.parentElement);
@@ -96,6 +100,7 @@ export function shown() {
 
 // Twelve photos at a time. Only a new batch builds its tiles again, so photos stay when the visitor picks one.
 function batch() {
+  const used = document.activeElement;
   first = chosen - chosen % SIZE;
   $('tiles').replaceChildren(...rows.slice(first, last()).map((row, i) => tile(row, data, () => pick(first + i))));
   $('board').hidden = !rows.length;
@@ -103,8 +108,10 @@ function batch() {
   $('back').textContent = t('previousBatch');
   $('more').hidden = last() >= rows.length;
   $('more').textContent = t('nextBatch', num(Math.min(SIZE, rows.length - last())));
+  // The button in use can be gone in the last batch or the first.
+  for (const [gone, other] of [['more', 'back'], ['back', 'more']]) if (used === $(gone) && used.hidden) $(other).focus({ preventScroll: true });
   record();
-  inSight($('tiles'), $('tiles').children[chosen - first]);
+  shown();
 }
 
 function record() {
@@ -134,6 +141,8 @@ function pick(index) {
   chosen = index;
   if (index < first || index >= last()) batch(); else record();
   $('tiles').children[chosen - first].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // Near the end of the tiles the sticky record can stick out above the screen.
+  if ($('record-name').getBoundingClientRect().top < 0) $('record-name').scrollIntoView({ block: 'nearest' });
 }
 
 function step(by) {
@@ -146,8 +155,6 @@ function step(by) {
 function turn(by) {
   chosen = first + by * SIZE;
   batch();
-  // The button that was used can be gone in the last batch or the first.
-  if ($(by > 0 ? 'more' : 'back').hidden) $(by > 0 ? 'back' : 'more').focus();
 }
 
 // Most filters fold away, so the first photos are in sight.
