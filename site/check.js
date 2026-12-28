@@ -15,6 +15,8 @@ let meta, data, typing;
 let rows = [], first = 0, chosen = 0;
 // The address names the record once the visitor has moved, so a reload or a shared link opens it.
 let moved = false, noting, written;
+// The record a link asked for, as long as the list lacks it and the visitor has not moved on.
+let missing;
 
 const KEY = 'seen';
 // Record number to 'looked' or 'opened', kept in this browser.
@@ -62,6 +64,11 @@ function sortedMost(rows) {
   return t('sortedMost', num(first.length), num(first.flat().length));
 }
 
+function miss(id) {
+  missing = id;
+  $('gone').textContent = id ? t('gone') : '';
+}
+
 // A new list starts at the first record the visitor has not looked at, a list shown again at the same record.
 function draw(kept) {
   clearTimeout(typing);
@@ -69,9 +76,10 @@ function draw(kept) {
   const gap = form().list.value === 'gap';
   const most = !gap && form().order.value === 'most';
   rows = most ? route(records, meta.squares) : bySpot(records);
-  chosen = rows.findIndex((row) => row.some(([id]) => id === kept));
-  moved = moved && chosen >= 0;
-  $('gone').hidden = true;
+  const wanted = missing || kept;
+  chosen = rows.findIndex((row) => row.some(([id]) => id === wanted));
+  moved = chosen >= 0 && (moved || wanted === missing);
+  miss(chosen < 0 && missing);
   if (chosen < 0) chosen = Math.max(0, rows.findIndex(([[id]]) => !seen[id]));
   // Every record in this list is on the Red List already.
   form().red.parentElement.hidden = gap;
@@ -179,6 +187,7 @@ function keep() {
 // Safari limits address changes, so stepping fast waits for a pause.
 function note() {
   moved = true;
+  miss();
   clearTimeout(noting);
   noting = setTimeout(keep, 300);
 }
@@ -198,7 +207,7 @@ export function init(loaded) {
   $('more').addEventListener('click', () => turn(1));
   $('back').addEventListener('click', () => turn(-1));
   $('next').addEventListener('click', () => step(1));
-  $('open').addEventListener('click', () => { mark(rows[chosen], 'opened'); progress(); moved = true; keep(); });
+  $('open').addEventListener('click', () => { mark(rows[chosen], 'opened'); progress(); moved = true; miss(); keep(); });
   document.addEventListener('keydown', (event) => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!by || $('view-nakijken').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('input, select, summary')) return;
@@ -230,9 +239,7 @@ export async function show(query) {
   if (['order', 'province', 'species', ...TICKS].some((name) => query.has(name))) allFilters(true);
   const asked = Number(query.get('record'));
   // The visitor can have moved on since the address was last written.
-  const linked = asked !== written && asked;
-  moved ||= Boolean(linked);
-  draw(linked || rows[chosen]?.[0][0]);
-  $('gone').hidden = !linked || moved;
+  if (asked && asked !== written) missing = asked;
+  draw(rows[chosen]?.[0][0]);
   keep();
 }
