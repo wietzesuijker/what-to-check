@@ -15,6 +15,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from what_to_check.names import view_elsewhere
 from what_to_check.places import read_places
 from what_to_check.risk import SQUARE_KM
 from what_to_check.spread import new_squares
@@ -191,6 +192,14 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
         )
         for r in rows.itertuples()
     ]
+    # Per find the latest older museum specimen in the square or a neighbour, for a second photo.
+    specimens = db.sql("""
+        WITH finds AS (SELECT species, x, y, square, min(year) AS first FROM rows GROUP BY ALL)
+        SELECT species, square, max(collected) AS collected,
+          arg_max(unit, (collected, unit)) AS unit
+        FROM finds JOIN near_specimen USING (species, x, y) WHERE collected < first
+        GROUP BY ALL ORDER BY ALL
+    """).df()
     dump(
         out / "check.json",
         {
@@ -200,6 +209,10 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
             "sources": [[key, titles[key]] for key in sources],
             "stages": stages,
             "licences": licences,
+            "specimens": {
+                f"{number[r.species]},{int(r.square)}": [r.unit, int(r.collected)]
+                for r in specimens.itertuples()
+            },
             "records": records,
         },
     )
@@ -224,7 +237,12 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
         },
     )
     held = db.sql("SELECT count(*) FILTER (held), count(*) FROM trial").fetchall()[0]
-    return {"unusual": len(unusual), "gap": int(rows.gap.sum()), "held": held}
+    return {
+        "unusual": len(unusual),
+        "gap": int(rows.gap.sum()),
+        "held": held,
+        "specimens": len(specimens.drop_duplicates(["species", "square"])),
+    }
 
 
 def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path) -> list[list]:
@@ -249,14 +267,11 @@ def write_known(db: duckdb.DuckDBPyConnection, species: pd.DataFrame, out: Path)
     return rows
 
 
-def write_sources(db: duckdb.DuckDBPyConnection, data: Path, out: Path) -> None:
+def write_sources(db: duckdb.DuckDBPyConnection, out: Path) -> None:
     """Credit every other source that the site counted as support for a species and square."""
-    rows = db.sql(f"""
-        WITH taxa AS (SELECT name, any_value(species) AS accepted
-            FROM '{data}/taxa.parquet' GROUP BY name),
-          used AS (SELECT DISTINCT e.dataset
-            FROM '{data}/elsewhere.parquet' e LEFT JOIN taxa ON taxa.name = e.species
-            JOIN cells c ON c.species = coalesce(accepted, e.species) AND c.expert = 0
+    rows = db.sql("""
+        WITH used AS (SELECT DISTINCT e.dataset
+            FROM elsewhere e JOIN cells c ON c.species = e.species AND c.expert = 0
               AND e.x BETWEEN c.x - 1 AND c.x + 1 AND e.y BETWEEN c.y - 1 AND c.y + 1)
         SELECT dataset, title, doi, license FROM datasets JOIN used USING (dataset)
         ORDER BY lower(title), dataset
@@ -317,24 +332,27 @@ def main(data: Path, out: Path, archive: str) -> None:
         CREATE TABLE photo AS SELECT id, min(photo) AS photo, arg_min(licence, photo) AS licence
         FROM '{data}/photos.parquet' GROUP BY id
     """)
-    # What the other sources have in the square or its neighbours, under the register's names.
-    db.execute(f"""
+    # What the other sources have in the square or its neighbours.
+    view_elsewhere(db, data)
+    db.execute("""
         CREATE TABLE near_elsewhere AS
-        WITH taxa AS (SELECT name, any_value(species) AS accepted
-          FROM '{data}/taxa.parquet' GROUP BY name)
-        SELECT coalesce(accepted, e.species) AS species, x + dx AS x, y + dy AS y,
+        SELECT species, x + dx AS x, y + dy AS y,
           count(DISTINCT dataset) AS sources,
           arg_max(dataset, coalesce(last_year, 0)) AS dataset, max(last_year) AS last_year
-        FROM '{data}/elsewhere.parquet' e LEFT JOIN taxa ON taxa.name = e.species,
-          range(-1, 2) a(dx), range(-1, 2) b(dy)
+        FROM elsewhere, range(-1, 2) a(dx), range(-1, 2) b(dy)
         GROUP BY 1, 2, 3
+    """)
+    db.execute(f"""
+        CREATE TABLE near_specimen AS
+        SELECT species, unit, year AS collected, x + dx AS x, y + dy AS y
+        FROM '{data}/specimens.parquet', range(-1, 2) a(dx), range(-1, 2) b(dy)
     """)
     squares = square_table(db)
     db.register("squares", squares)
     shutil.rmtree(out, ignore_errors=True)
     groups = write_groups(db, out)
     checks = write_check(db, out)
-    write_sources(db, data, out)
+    write_sources(db, out)
     audit = write_audit(db, out)
     years = db.sql(f"""
         SELECT year, count(*) AS photos, count(*) FILTER (status = 'Approved | Automated') AS auto

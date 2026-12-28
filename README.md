@@ -9,7 +9,7 @@ It is an independent project, not made or endorsed by Naturalis or Observation.o
 ## What you can do there
 
 - **Kaart** (map): see where a species is known only from automatic approvals.
-- **Nakijken** (check): browse records that stand out, with their photo. The species is far from where experts have confirmed it, or it is the wrong time of year. A second list has Red List species that no expert has confirmed in that place.
+- **Nakijken** (check): browse records that stand out, with their photo. The species is far from where experts have confirmed it, or it is the wrong time of year. A second list has Red List species that no expert has confirmed in that place. Some have an old herbarium sheet from the same area beside them.
 - **Steekproef** (sample): judge a set of photos and help measure how often automatic approval is right. Nobody knows that yet, as far as I could find.
 - **Methode** (method): read how it works, with all numbers, sources and limits.
 
@@ -50,12 +50,16 @@ uv run python -m what_to_check.renamed data
 uv run python -m what_to_check.status data/obs data/taxa.parquet data/cells.parquet
 uv run python -m what_to_check.risk data/obs data/taxa.parquet data/cells.parquet data/candidates.parquet
 uv run python -m what_to_check.elsewhere 2026-12-01 data/elsewhere.parquet
+# Photographed Naturalis specimens of the species on the list. Needs https://download.geonames.org/export/dump/NL.zip in data/lists.
+uv run python -m what_to_check.specimens data
 uv run python -m what_to_check.audit data/candidates.parquet data/audit.parquet
 # Once only. The site needs data/trial.parquet, and the draw must not change.
 uv run python -m what_to_check.trial start data
 uv run python -m what_to_check.photos data/raw/obs.zip data/candidates.parquet data/audit.parquet data/photos.parquet
 
 # Which records got another name after each snapshot, and whether the rules pointed at them.
+# Which names that only GBIF uses belong to which of our species.
+uv run python -m what_to_check.names data
 uv run python -m what_to_check.compare data/snapshot2023.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes.parquet
 uv run python -m what_to_check.compare data/snapshot2022.parquet data/snapshot2023.parquet data/taxa.parquet data/changes2022to2023.parquet
 uv run python -m what_to_check.compare data/snapshot2025.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes2025.parquet
@@ -97,5 +101,5 @@ uv run python -m what_to_check.trial result data/trial.parquet data/obs/occurren
 - **Code**: no licence chosen yet.
 - **Data in `site/data`**: adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)), under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 - **Names and places**: Dutch Species Register (Naturalis), GRIIS and [GeoNames](https://www.geonames.org/), all CC BY 4.0. Other GBIF sources are credited on the method page. The [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/) is used but not copied here.
-- **Photos**: not stored here. They load from observation.org under their own licence.
+- **Photos**: not stored here. They load from observation.org under their own licence, and museum specimens from Naturalis (CC0). `site/data/check.json` holds the number and year of those specimens.
 - **Typeface**: Alegreya Sans, SIL Open Font License.

@@ -170,7 +170,7 @@ def main(data: Path) -> None:
     db = connect(data / "obs", data / "taxa.parquet")
     changes = {"changes": "changes2025", "corrected": backtest.WITH_BATCHES}
     backtest.write_past(db, data, "snapshot2025", **changes)
-    scored = backtest.score(db, data).set_index("id").listed
+    scored = backtest.score(db).set_index("id").listed
     for species, found in result["approved"].items():
         renamed = table[table.photo & table.renamed & (table.species == species)].id
         listed = scored.reindex(renamed).dropna()

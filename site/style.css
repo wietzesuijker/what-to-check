@@ -147,6 +147,10 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 /* The slot: a sheet with four corner mounts that hold a plate once it is there. */
 .stage { aspect-ratio: 4 / 3; container-type: size; display: grid; place-items: end center; }
 .judge .stage { place-items: start; }
+/* A herbarium sheet beside its label, on the columns of the evidence above. */
+.sheet { display: grid; grid-template-columns: min(6.5rem, 40%) minmax(0, 1fr); gap: 1.25rem; align-items: end; }
+.sheet .stage { aspect-ratio: 2 / 3; }
+.sheet:has(.broken) { grid-template-columns: minmax(0, 1fr); }
 .plate { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--sheet); padding: .75rem; }
 .plate::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
@@ -160,6 +164,7 @@ td:last-child:not(:first-child), th:last-child:not(:first-child) { text-align: r
 .stage:has(.broken) { container-type: inline-size; aspect-ratio: auto; max-height: none; }
 .stage:has(.broken) .plate { height: auto; min-height: 75cqw; }
 .judge .stage:has(.broken) .plate { min-height: min(75cqw, 68vh); }
+.sheet .stage:has(.broken) .plate { min-height: 8rem; }
 .plate button { border: 0; background: none; display: grid; place-content: center; gap: .1rem; }
 .plate button b { font-size: 1.2rem; text-decoration: underline; text-underline-offset: .18em; }
 .plate button:hover { background: var(--page); }

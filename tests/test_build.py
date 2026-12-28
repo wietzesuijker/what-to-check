@@ -57,13 +57,22 @@ def example(data: Path, shielded: str | None = None) -> None:
     pd.DataFrame({"id": [62, 61], "group": "butterflies", "species": "Aglais io"}).assign(
         dutch="Dagpauwoog"
     ).to_parquet(data / "audit.parquet")
-    # An older name for the first species, one square east of the far records.
+    # A name that only GBIF uses for the first species, one square east of the far records.
+    pd.DataFrame({"gbif": ["Papilio io"], "species": ["Aglais io"]}).to_parquet(
+        data / "names.parquet"
+    )
     pd.DataFrame(
-        {"species": ["Inachis io"], "dataset": ["m"], "x": [131], "y": [1064], "last_year": [1999]}
+        {"species": ["Papilio io"], "dataset": ["m"], "x": [131], "y": [1064], "last_year": [1999]}
     ).to_parquet(data / "elsewhere.parquet")
     pd.DataFrame(
         {"dataset": ["m"], "title": ["Museum"], "doi": ["10.1/a"], "license": ["l"]}
     ).to_parquet(data / "datasets.parquet")
+    # Specimens beside the far records of 2024. The latest older one goes on the card.
+    pd.DataFrame(
+        [("Aglais io", "L.0", 1932, 131, 1063), ("Aglais io", "L.1", 1932, 131, 1063)]
+        + [("Aglais io", "L.2", 1905, 130, 1064), ("Aglais io", "L.3", 2024, 130, 1064)],
+        columns=["species", "unit", "year", "x", "y"],
+    ).to_parquet(data / "specimens.parquet")
     held_back(data, [])
     (data / "lists").mkdir()
     with zipfile.ZipFile(data / "lists/cities500.zip", "w") as z:
@@ -101,7 +110,7 @@ def test_site_data_from_a_small_archive(tmp_path):
     # The map of a species tells its expert squares from those nobody reported.
     assert read["e/butterflies.json"] == [[square[102, 1041]], []]
     assert ["Aglais io", "Dagpauwoog", "butterflies"] in read["species.json"]
-    assert meta["checks"] == {"unusual": 2, "gap": 3, "held": [0, 0]}
+    assert meta["checks"] == {"unusual": 2, "gap": 3, "held": [0, 0], "specimens": 1}
     assert meta["spread"]["years"] == [[2024, 4, 3, 3, 2]]
 
     check = read["check.json"]
@@ -110,6 +119,7 @@ def test_site_data_from_a_small_archive(tmp_path):
     assert [r[6] for r in check["records"]] == [2, 3, 2]
     assert [r[5] > 0 for r in check["records"]] == [True, True, False]
     assert check["records"][0][10:] == [1, 0, 1999] and check["sources"] == [["m", "Museum"]]
+    assert check["specimens"] == {f"0,{square[130, 1064]}": ["L.1", 1932]}
     assert read["sources.json"] == [["m", "Museum", "10.1/a", "l"]]
     opening = read["opening.json"]
     assert opening["record"] == check["records"][0] and opening["licence"] == "by-nc"
@@ -164,7 +174,7 @@ def test_a_find_held_back_for_the_trial_is_linked_nowhere(tmp_path):
     build.main(data, out, "2026-12-22")
     assert json.loads((out / "meta.json").read_text())["checks"]["held"] == [1, 2]
     text = "".join((out / name).read_text() for name in ("check.json", "opening.json"))
-    assert "62" not in text and "63" not in text
+    assert "62" not in text and "63" not in text and "L.1" not in text
     lone = json.loads((out / "g" / "butterflies.json").read_text())["lone"]
     assert [row[5] for row in lone if row[4] & 1] == [0, 0]
 
