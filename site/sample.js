@@ -21,10 +21,13 @@ function save(next) {
   try { localStorage.setItem(key(), JSON.stringify(next)); } catch { /* kept in memory instead */ }
 }
 
+// The name typed after 'another species', in quotes because it can hold a comma.
+const other = (given, id) => (given[id] === 'wrong' && given.names?.[id] ? `"${given.names[id].replaceAll('"', '""')}"` : '');
+
 function download() {
   const given = answers();
-  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, drawn, latin, given[id], meta.archive, given.level].join(','));
-  const url = URL.createObjectURL(new Blob([['id,group,species,answer,archive,level', ...lines].join('\n') + '\n'], { type: 'text/csv' }));
+  const lines = records.filter(([id]) => given[id]).map(([id, latin]) => [id, drawn, latin, given[id], meta.archive, given.level, other(given, id)].join(','));
+  const url = URL.createObjectURL(new Blob([['id,group,species,answer,archive,level,other', ...lines].join('\n') + '\n'], { type: 'text/csv' }));
   el('a', { href: url, download: `steekproef-${drawn}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -43,9 +46,17 @@ function draw(focus) {
   };
   const choices = el('div', { class: 'answers', role: 'group' }, ANSWERS.map((answer) => el('button', {
     type: 'button', 'aria-pressed': String(given[id] === answer), disabled: !given[id],
-    onclick: () => { save({ ...answers(), [id]: answer }); go(position + 1); },
+    onclick: () => {
+      save({ ...answers(), [id]: answer });
+      go(answer === 'wrong' ? position : position + 1);
+      if (answer === 'wrong') $('other').focus();
+    },
   }, t(answer))));
   const hint = el('p', { class: 'note', hidden: Boolean(given[id]) }, t('lookFirst'));
+  const otherName = given[id] === 'wrong' && el('form', { class: 'other', onsubmit: (event) => { event.preventDefault(); go(position + 1); } },
+    el('label', { for: 'other' }, t('otherName')),
+    el('input', { id: 'other', maxlength: 100, autocomplete: 'off', value: given.names?.[id] ?? '', oninput: ({ target }) => { const now = answers(); save({ ...now, names: { ...now.names, [id]: target.value.trim() } }); } }),
+    el('button', {}, t('goOn')));
   const clear = el('button', { type: 'button', class: 'quiet', disabled: !count, onclick: () => {
     if (!sure) { sure = true; clear.textContent = t('clearSure'); return; }
     save({}); position = 0; draw(true);
@@ -64,7 +75,7 @@ function draw(focus) {
     el('div', { class: 'judge' },
       slot,
       el('div', { class: 'caption' }, question, el('p', {}, title(species)),
-        hint, choices,
+        hint, choices, otherName,
         el('p', {}, el('a', { href: recordUrl(id), rel: 'noopener', onclick: seen }, t('openRecord'))),
         el('div', { class: 'steps' },
           el('button', { type: 'button', class: 'quiet', disabled: position === 0, onclick: () => go(position - 1) }, t('previous')),

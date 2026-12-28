@@ -151,8 +151,12 @@ def test_listed_species_take_turns_for_a_few_squares():
         species=["a"] * 5 + ["b", "c"], y=0, red_list=["VU"] * 5 + [None] * 2
     )
     rows = rows.assign(invasive=rows.species == "c", far=rows.x != 2, off_season=False)
+    rows["province"] = "Utrecht"
     # Two records in one square count once, and the ordinary record at 2 does not count.
     assert build.turns(rows).tolist() == [0, 0, 3, 1, 2, 3, 0]
+    # The first square lies at sea.
+    rows.loc[rows.x == 1, "province"] = None
+    assert build.turns(rows).tolist()[:2] == [4, 4]
 
 
 def test_a_find_held_back_for_the_trial_is_linked_nowhere(tmp_path):

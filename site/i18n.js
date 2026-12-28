@@ -15,7 +15,7 @@ const nl = {
   only: { red: 'Rode Lijst', alone: 'niet in andere bronnen', nophoto: 'zonder foto' },
   legendCount: 'Soorten met alleen automatische goedkeuring', legendShare: 'Aandeel soorten met alleen automatische goedkeuring',
   retry: 'Probeer opnieuw', find: 'Zoek een soort of plaats', placeNone: (name) => `In het vak van ${name} is met deze keuze niets gevonden.`, findNone: (text) => `Geen plaats of soort met alleen automatische goedkeuring gevonden voor “${text}”.`,
-  withheld: (name) => `${name} is een kwetsbare soort en staat daarom niet op de kaart.`,
+  withheld: (name) => `${name} staat op de Lijst Kwetsbare Soorten van de NDFF en daarom niet op deze kaart.`,
   states: { expert: 'door een kenner goedgekeurd', auto: 'alleen automatisch goedgekeurd', none: 'niet gemeld' },
   squareStates: { expert: 'Een kenner keurde de soort in dit vak goed.', none: 'In het archief staat geen goedgekeurde waarneming van deze soort in dit vak.' },
   autoRecords: (n) => `${n} ${n === '1' ? 'waarneming' : 'waarnemingen'}, alleen automatisch goedgekeurd`, ofSpecies: (n, total) => `${n} van ${total} soorten`,
@@ -39,7 +39,7 @@ const nl = {
   gap: 'In dit vak keurde nog geen kenner deze soort van de Rode Lijst goed.', sortedGap: 'Ernstig bedreigde soorten eerst, verdwenen soorten achteraan.',
   province: 'Provincie', allProvinces: 'Alle provincies', search: 'Soort', moreFilters: 'Meer filters',
   found: (n, spots) => `${n} ${n === '1' ? 'waarneming' : 'waarnemingen'}, ${spots} ${spots === '1' ? 'combinatie' : 'combinaties'} van soort en vak.`,
-  sorted: 'Eerst de opvallende soorten van de Rode Lijst en de invasieve soorten: van elke soort één vak, dan een tweede en een derde, voor heel Nederland samen. Daarna op afstand, die zwaarder telt bij soorten die kenners vaker goedkeurden.',
+  sorted: 'Eerst de opvallende soorten van de Rode Lijst en de invasieve soorten: van elke soort één vak, dan een tweede en een derde, voor heel Nederland samen. Daarna op afstand, die zwaarder telt bij soorten die kenners vaker goedkeurden. Vakken op zee komen als laatste.',
   order: 'Volgorde', orderFar: 'Meest opvallend eerst', orderMost: 'Meeste waarnemingen per goedkeuring',
   foundMost: (n) => `${n} ${n === '1' ? 'waarneming' : 'waarnemingen'}.`,
   sortedMost: (n, all) => `Als een kenner de eerste ${n} vondsten van deze lijst goedkeurt, verdwijnen er ${all} waarnemingen van de lijst. Elke vondst telt ook de waarnemingen van die soort in en rond het vak.`,
@@ -58,7 +58,7 @@ const nl = {
   sampleLead: 'Er is geen gepubliceerd foutpercentage gevonden. Met jouw oordeel kan deze steekproef er een opleveren, voor waarnemingen met een foto in de groepen hieronder. Je ziet niet welke willekeurig zijn en welke opvallend. Beoordeel alleen wat je op de foto kunt zien.',
   level: 'Hoe goed ken je deze groep? Nodig voor de download.', levelPick: 'Kies', levels: { validator: 'Validator van deze groep', good: 'Goed', some: 'Een beetje (telt niet mee)' },
   roundDone: (round) => `Ronde ${round} is klaar, dank je wel. Download je antwoorden of ga door.`, progress: (n, round) => `Ronde ${round}: ${n} van 20 beoordeeld.`, inGroup: (n, total) => `In deze groep ${n} van ${total}. Stoppen kan altijd.`,
-  question: (name) => `Klopt de naam ${name}?`, correct: 'Ja, klopt', wrong: 'Nee, andere soort', unsure: 'Niet te beoordelen',
+  question: (name) => `Klopt de naam ${name}?`, correct: 'Ja, klopt', wrong: 'Nee, andere soort', otherName: 'Welke soort dan? Mag leeg blijven.', goOn: 'Ga verder', unsure: 'Niet te beoordelen',
   previous: 'Vorige', next: 'Volgende', download: 'Download antwoorden (CSV)', clear: 'Wis antwoorden van deze groep',
   clearSure: 'Klik nog eens om te wissen',
   kept: 'Je antwoorden blijven in deze browser. Er wordt niets verstuurd. Wil je meehelpen aan het foutpercentage, voeg het bestand dan toe aan een ', shareLink: 'bericht op GitHub',
@@ -96,7 +96,7 @@ const en = {
   only: { red: 'Red List', alone: 'not in other sources', nophoto: 'no photo' },
   legendCount: 'Species with automatic approval only', legendShare: 'Share of species with automatic approval only',
   retry: 'Try again', find: 'Find a species or place', placeNone: (name) => `Nothing found in the square of ${name} with this choice.`, findNone: (text) => `No place, and no species with automatic approval only, found for “${text}”.`,
-  withheld: (name) => `${name} is a vulnerable species, so it is not on the map.`,
+  withheld: (name) => `${name} is on the NDFF list of vulnerable species, so it is not on this map.`,
   states: { expert: 'approved by an expert', auto: 'approved automatically only', none: 'not reported' },
   squareStates: { expert: 'An expert approved the species in this square.', none: 'The archive has no approved record of this species in this square.' },
   autoRecords: (n) => `${n} ${n === '1' ? 'record' : 'records'}, approved automatically only`, ofSpecies: (n, total) => `${n} of ${total} species`,
@@ -120,7 +120,7 @@ const en = {
   gap: 'No expert has approved this Red List species in this square yet.', sortedGap: 'Critically endangered species first, extinct species last.',
   province: 'Province', allProvinces: 'All provinces', search: 'Species', moreFilters: 'More filters',
   found: (n, spots) => `${n} ${n === '1' ? 'record' : 'records'}, ${spots} ${spots === '1' ? 'combination' : 'combinations'} of species and square.`,
-  sorted: 'First the unusual Red List and invasive species: one square of each, then a second and a third, for the whole country together. Then by distance, which counts more for species that experts approved more often.',
+  sorted: 'First the unusual Red List and invasive species: one square of each, then a second and a third, for the whole country together. Then by distance, which counts more for species that experts approved more often. Squares at sea come last.',
   order: 'Order', orderFar: 'Most unusual first', orderMost: 'Most records per approval',
   foundMost: (n) => `${n} ${n === '1' ? 'record' : 'records'}.`,
   sortedMost: (n, all) => `If an expert approves the first ${n} finds in this list, ${all} records leave the list. Each find also counts the records of that species in and around the square.`,
@@ -139,7 +139,7 @@ const en = {
   sampleLead: 'No published error rate was found. With your judgement this sample can produce one, for records with a photo in the groups below. You are not told which are random and which are unusual. Judge only what you can see in the photo.',
   level: 'How well do you know this group? Needed for the download.', levelPick: 'Choose', levels: { validator: 'Validator of this group', good: 'Well', some: 'A little (does not count)' },
   roundDone: (round) => `Round ${round} is done, thank you. Download your answers or carry on.`, progress: (n, round) => `Round ${round}: ${n} of 20 judged.`, inGroup: (n, total) => `In this group ${n} of ${total}. You can stop at any time.`,
-  question: (name) => `Is the name ${name} right?`, correct: 'Yes, correct', wrong: 'No, another species', unsure: 'Cannot tell',
+  question: (name) => `Is the name ${name} right?`, correct: 'Yes, correct', wrong: 'No, another species', otherName: 'Which species, then? May stay empty.', goOn: 'Go on', unsure: 'Cannot tell',
   previous: 'Previous', next: 'Next', download: 'Download answers (CSV)', clear: 'Clear answers for this group',
   clearSure: 'Click again to clear',
   kept: 'Your answers stay in this browser. Nothing is sent. To help produce the error rate, attach the file to a ', shareLink: 'message on GitHub',
@@ -161,10 +161,15 @@ const en = {
   stages: {},
 };
 let language = 'nl';
-try { language = localStorage.getItem('language') === 'en' ? 'en' : 'nl'; } catch { /* storage can be blocked */ }
+// A link with ?lang=en opens in English.
+try { language = (new URLSearchParams(location.search).get('lang') ?? localStorage.getItem('language')) === 'en' ? 'en' : 'nl'; } catch { /* storage can be blocked */ }
 export const lang = () => language;
 export const t = (key, ...args) => { const v = (language === 'nl' ? nl : en)[key]; return typeof v === 'function' ? v(...args) : v; };
-export function setLang(next) { language = next; try { localStorage.setItem('language', next); } catch { /* storage can be blocked */ } }
+export function setLang(next) {
+  language = next;
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+  try { localStorage.setItem('language', next); } catch { /* storage can be blocked */ }
+}
 export const num = (n) => n.toLocaleString(language === 'nl' ? 'nl-NL' : 'en-GB');
 export const pct = (n) => {
   const small = n > 0 && n < .0005;
