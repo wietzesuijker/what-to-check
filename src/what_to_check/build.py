@@ -16,6 +16,7 @@ import pandas as pd
 
 from what_to_check.names import view_elsewhere
 from what_to_check.places import read_places
+from what_to_check.references import build_references_json
 from what_to_check.spread import new_squares
 from what_to_check.status import connect
 
@@ -143,7 +144,9 @@ def turns(rows: pd.DataFrame) -> np.ndarray:
     return turn.where(rows.province.notna().to_numpy(), LEAD + 2).to_numpy()
 
 
-def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
+def write_check(
+    db: duckdb.DuckDBPyConnection, out: Path, data: Path | None = None
+) -> dict[str, int]:
     """The unusual records, and those that could confirm a Red List species in its square.
 
     A few squares of each threatened or invasive species come first, in turn, then those
@@ -206,6 +209,15 @@ def write_check(db: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
         },
     )
     write_known(db, species, out)
+    refs_path = data / "references.parquet" if data is not None else None
+    if refs_path is not None and refs_path.exists():
+        needed = [(r[1], r[9], r[4]) for r in records]
+        dump(
+            out / "references.json",
+            build_references_json(
+                pd.read_parquet(refs_path), species.species.tolist(), stages, needed
+            ),
+        )
     unusual = rows[rows.far | rows.off_season]
     held = db.sql("SELECT count(*) FILTER (held), count(*) FROM trial").fetchall()[0]
     return {
@@ -324,7 +336,7 @@ def main(data: Path, out: Path, archive: str) -> None:
     final, out = out, out.with_name(f"{out.name}.new")
     shutil.rmtree(out, ignore_errors=True)
     groups = write_groups(db, out)
-    checks = write_check(db, out)
+    checks = write_check(db, out, data)
     write_sources(db, out)
     audit = write_audit(db, out)
     years = db.sql(f"""

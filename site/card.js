@@ -29,10 +29,32 @@ function frame(source, alt, failed, seen = () => {}) {
 
 const photoUrl = (photo) => `https://observation.org/photos/${photo}.jpg`;
 
-export function plate(photo, licence, name, id, seen) {
+export function plate(photo, licence, name, id, seen, alt = t('photoAlt', name)) {
   const [label, path] = licence === 'zero' ? ['CC0', 'publicdomain/zero/1.0'] : [`CC ${licence.toUpperCase()} 4.0`, `licenses/${licence}/4.0`];
-  return el('div', { class: 'mount' }, frame(photoUrl(photo), t('photoAlt', name), t('photoFailed'), seen), el('p', { class: 'credit' }, el('a', { href: recordUrl(id), rel: 'noopener', onclick: seen }, t('credit')), ', ',
-    el('a', { href: `https://creativecommons.org/${path}/`, rel: 'license noopener' }, label)));
+  return el('div', { class: 'mount' }, frame(photoUrl(photo), alt, t('photoFailed'), seen), el('p', { class: 'credit' }, el('a', { href: recordUrl(id), target: '_blank', rel: 'noopener', onclick: seen }, t('credit')), ', ',
+    el('a', { href: `https://creativecommons.org/${path}/`, target: '_blank', rel: 'license noopener' }, label)));
+}
+
+// An openly licensed photo of the same species approved by an expert, matched by life stage and season.
+function reference(index, stage, day, data, name) {
+  const box = el('div', { class: 'compare' });
+  const q = Math.floor((day - 1) / 92);
+  load('references').then((refs) => {
+    const st = stage >= 0 ? String(stage) : '';
+    const hit = (st && refs.by[`${index},${st},${q}`])
+      || (st && refs.by[`${index},${st}`])
+      || refs.by[`${index},,${q}`]
+      || refs.by[String(index)];
+    if (!hit) return box.remove();
+    const [id, photo, licence, year, refDay, refStage] = hit;
+    const stageName = refStage >= 0 ? data.stages[refStage] : '';
+    const stageText = stageName && stageName !== 'unknown' ? `, ${t('stages')[stageName] ?? stageName}` : '';
+    box.replaceChildren(
+      el('p', { class: 'compare-head' }, el('b', {}, t('compareTitle')), ` (${date(year, refDay)}${stageText}).`),
+      plate(photo, refs.licences[licence], name, id, undefined, t('compareAlt', name)),
+    );
+  }, () => box.remove());
+  return box;
 }
 
 // An old find of the species around this square, as a smaller plate with its label beside it.
@@ -94,6 +116,7 @@ export function detail([record, ...others], { data, meta, clears, awayLabel }) {
       el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),
       el('p', { class: 'note' }, t('notWrong'))),
     evidence(({ [index]: [squares, days] }) => [place(meta.squares, squares, square, km), season(days, year, day)]),
+    reference(index, stage, day, data, name),
     specimen ? sheet(specimen, name) : null,
     others.length ? el('details', {}, el('summary', {}, t(clears ? 'clears' : 'sameSquare', num(others.length))),
       el('ul', {}, others.map((other) => el('li', {}, el('a', { href: recordUrl(other[0]), target: '_blank', rel: 'noopener' }, date(other[3], other[4])))))) : null,
