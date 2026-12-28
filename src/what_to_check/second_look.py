@@ -20,7 +20,9 @@ before the third was combined with place: with 1% checked it must find at least 
 and more than the altered copies alone, with an interval above zero. The order without the distance
 was added afterwards, to see what the distance adds. Its weights come from the same two samples.
 Run as: python -m what_to_check.second_look <step> data, with the steps fetch, older, altered, newer
-and result in that order. The steps older, altered and newer also need torch and open_clip.
+and result in that order. The steps older, altered and newer also need torch and open_clip. The
+last step also writes the names both models gave to results/photo_names.parquet. That file alone
+gives the same result: python -m what_to_check.second_look recount results/photo_names.parquet
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from what_to_check import photo_test
+from what_to_check.rank import disagreements_first
 
 APPROVED = 0.9
 EFFORTS = (0.01, 0.05)
@@ -45,6 +48,9 @@ FEW = 50
 WEIGHTS = (-0.97893974, 0.69869032, -0.29521767)
 WITHOUT_DISTANCE = (-0.98334819, 0, -0.47818354)
 SEEN = ["truth", "lon", "lat", "date"]
+PUBLISHED = Path("results/photo_names.parquet")
+NAMES = ["truth", "given", "newer"]
+SCORES = ["sure", "newer_sure", "altered", "squares_away", "known", "repeated"]
 
 
 def doubt(d: pd.DataFrame, weights: tuple = WEIGHTS) -> np.ndarray:
@@ -56,14 +62,13 @@ def doubt(d: pd.DataFrame, weights: tuple = WEIGHTS) -> np.ndarray:
 
 def orders(d: pd.DataFrame) -> dict[str, np.ndarray]:
     """Six orders in which to check approved names: row numbers, the first to check on top."""
-    differs = (d.given != d.newer).to_numpy()
     return {
         "own": np.argsort(d.sure.to_numpy(), kind="stable"),
         "altered": np.argsort(d.altered.to_numpy(), kind="stable"),
         "placed": np.argsort(-doubt(d), kind="stable"),
         "counted": np.argsort(-doubt(d, WITHOUT_DISTANCE), kind="stable"),
         "newer": np.argsort(d.newer_sure.to_numpy(), kind="stable"),
-        "second": np.lexsort((np.where(differs, -d.newer_sure, d.newer_sure), ~differs)),
+        "second": disagreements_first(d.given, d.newer, d.newer_sure),
     }
 
 
@@ -161,6 +166,25 @@ def load(root: Path) -> pd.DataFrame:
     return d
 
 
+def summary(d: pd.DataFrame) -> dict:
+    """The report over all photos, and without three kinds that could flatter an order."""
+    odd = misnamed(d)
+    return report(d) | {
+        "misnamed": int(d.truth[odd].nunique()),
+        "without_misnamed": report(d[~odd]),
+        "without_repeated": report(d[~d.repeated]),
+        "without_few": report(d[d.known >= FEW]),
+    }
+
+
+def publishable(d: pd.DataFrame, taxa: pd.DataFrame) -> pd.DataFrame:
+    """No record number, date or place, and a code for the name of a vulnerable species."""
+    shielded = set(taxa.name[taxa.shielded.notna()])
+    hidden = [name for name in pd.unique(d[NAMES].to_numpy().ravel()) if name in shielded]
+    codes = {name: f"vulnerable species {i}" for i, name in enumerate(hidden, 1)}
+    return d[NAMES + SCORES].assign(**{c: d[c].replace(codes) for c in NAMES})
+
+
 if __name__ == "__main__":
     step, data = sys.argv[1], Path(sys.argv[2])
     earlier, third = [data / "photo_test", data / "photo_test_2"], data / "photo_test_3"
@@ -175,18 +199,17 @@ if __name__ == "__main__":
         photo_test.guess(third)
     elif step == "result":
         d = load(third)
-        odd = misnamed(d)
         files = [root / "sample.parquet" for root in earlier]
         first = pd.concat(pd.read_parquet(file, columns=SEEN) for file in files)
         first["day"] = pd.to_datetime(first.date.str[:10]).dt.day_of_year
-        again = photo_test.repeated(d, first)
-        found = report(d) | {
-            "misnamed": int(d.truth[odd].nunique()),
-            "without_misnamed": report(d[~odd]),
-            "without_repeated": report(d[~again]),
-            "without_few": report(d[d.known >= FEW]),
-        }
+        d["repeated"] = photo_test.repeated(d, first)
+        taxa = pd.read_parquet(data / "taxa.parquet", columns=["name", "shielded"])
+        PUBLISHED.parent.mkdir(exist_ok=True)
+        publishable(d, taxa).to_parquet(PUBLISHED, index=False)
+        found = summary(d)
         (data / "second_look.json").write_text(json.dumps(found))
         print(json.dumps(found, indent=1))
+    elif step == "recount":
+        print(json.dumps(summary(pd.read_parquet(data)), indent=1))
     else:
         raise SystemExit(__doc__)

@@ -15,13 +15,36 @@ It is an independent project, not made or endorsed by Naturalis or Observation.o
 
 A record that stands out is worth checking. It is not necessarily wrong, and it can be a great find. Vulnerable species whose locations are kept secret are left out.
 
-## Does it point at the right records?
+## Which approved names to check first?
+
+When a newer photo model comes out, let it look again at the photos that were already approved. Check first the ones where it gives another name, then the ones it is least sure of. This was tested with two public AI models, BioCLIP 2 and the newer BioCLIP 2.5, on Dutch iNaturalist photos. Names the older model was at least 90% sure of stood in for approved names. There were 19,330, and 116 were wrong. An expert who checks only 1% of them finds:
+
+| What to check first | Mistakes found, of 116 |
+| --- | --- |
+| Photos picked at random | about 1 |
+| Names the older model was least sure of | 4 |
+| Names the newer model is least sure of | 30 |
+| **Photos where the two models disagree, then the newer model's doubt** | **58** |
+
+The two models make 68 of these mistakes together, so those never show up as a difference. This says nothing yet about the model of Observation.org, and the list on the site does not use it. [More about this test](https://wietzesuijker.github.io/what-to-check/#methode?nieuwer-model), also on what to do without a newer model.
+
+To try it on your own names, make a CSV with the columns `name`, `newer` and `newer_sure` (from 0 to 1) and run:
+
+```sh
+uv run python -m what_to_check.rank names.csv > order.csv
+```
+
+The names both models gave are in [results/photo_names.parquet](results/photo_names.parquet), so the table can be counted again without the photos:
+
+```sh
+uv run python -m what_to_check.second_look recount results/photo_names.parquet
+```
+
+## Does the list point at the right records?
 
 **Names that changed later.** Records that later got another species name had stood out 2.8 times as often as other records of the same species. Bulk name changes are not counted. Experts may also look harder at unusual places, which would explain part of this. On German records the same rules gave a weaker result, 2.0 times as often. Part of that link comes from differences between regions, and within one region it is weaker still. The list still misses most known mix-ups. The more often a species is approved automatically, the smaller the share it finds. In species whose photo records are mostly approved automatically, only 69 of 777 renamed records had stood out. A new name nearly always comes with an expert's approval. So this does not show how many mistakes remain among automatic approvals.
 
 **A test with photo recognition.** BioCLIP 2.5 is a public AI model that names the species in a photo. It was shown 60,000 Dutch iNaturalist photos taken after its release. Sometimes it was almost certain of a name. If the species was unusual for that place, about 1 in 10 of those names were mistakes. Otherwise it was fewer than 1 in 100. Much of that gap is because the model was less sure of the unusual ones, and because rare species are harder. The place still adds a little to what the model's own confidence tells you. It misses most mistakes, because those are in places that look normal.
-
-**Checking with a photo model.** When a newer model comes out, let it look at the approved photos again, and check first the ones where it gives another name, then the ones it is least sure of. In a test with BioCLIP 2 and the newer BioCLIP 2.5, checking 1% of the photos in that order found 58 of 116 mistakes. Without a newer model, let the current one look at a mirrored copy and at the middle of each photo, and check first where it is least sure of the approved name. Checking 5% that way found 47 mistakes, against 18 with the model's doubt on the plain photo and 83 with the newer model. Adding how far a name is from its nearest expert-approved record, and how many of those there are, finds more: 43 mistakes instead of 23 when checking 1%. At 1%, all the extra mistakes are in names of species with fewer than 50 such records. Names the older model was at least 90% sure of counted as approved. That test used iNaturalist photos, not the model of Observation.org.
 
 **Does the list help experts?** That is being tested. A random 728 finds are kept off the list, to compare in 2028 with those that are on it. The rules were fixed beforehand and are in [trial.py](src/what_to_check/trial.py).
 
@@ -40,7 +63,9 @@ Then open http://localhost:8000. To run the tests, install [uv](https://docs.ast
 <details>
 <summary>Rebuild all data from the archive</summary>
 
-Needs uv, `unzip` and a 7.6 GB download. The archive is read as a stream and never unpacked to disk.
+Needs uv, `unzip`, about 40 GB of free disk and preferably 16 GB of memory. The archive is read as a stream and never unpacked to disk.
+
+The site uses the archive of 22 December 2026. Its SHA-256 is `7d61febd0b6282da60b32acfcd7debf461875fdd53e4c59379cfb18227bf6b6c`. A newer archive gives other numbers, and so do newer versions of the species lists, GBIF and the museum data. With the same inputs, `git diff --stat site/data` prints nothing after the last build.
 
 ```sh
 # Download the archive (7.6 GB) from https://doi.org/10.15468/5nilie to data/raw/obs.zip first.
@@ -88,16 +113,16 @@ uv run python -m what_to_check.revisit data
 # How many species fall a rarity class without automatic approvals, over ten years and over single years.
 uv run python -m what_to_check.rarity data
 
-# Whether the rules find wrong names from a photo model, on Dutch iNaturalist photos. The guess steps need a Mac with Apple silicon. GBIF changes over time, so a new collect gives slightly other numbers.
+# Whether the rules find wrong names from a photo model, on Dutch iNaturalist photos. The guess steps are slow without a GPU. GBIF changes over time, so a new collect gives slightly other numbers.
 for step in collect known fetch; do uv run python -m what_to_check.photo_test $step data; done
-uv run --with torch --with open_clip_torch python -m what_to_check.photo_test guess data
+uv run --group photo python -m what_to_check.photo_test guess data
 for step in again fetch2; do uv run python -m what_to_check.photo_test $step data; done
-uv run --with torch --with open_clip_torch python -m what_to_check.photo_test guess2 data
+uv run --group photo python -m what_to_check.photo_test guess2 data
 uv run python -m what_to_check.photo_test result data
 
 # Whether a newer photo model shows which names to check first. Run after the photo test above.
 uv run python -m what_to_check.second_look fetch data
-for step in older altered newer; do uv run --with torch --with open_clip_torch python -m what_to_check.second_look $step data; done
+for step in older altered newer; do uv run --group photo python -m what_to_check.second_look $step data; done
 uv run python -m what_to_check.second_look result data
 
 uv run python -m what_to_check.build data site/data 2026-12-22
@@ -114,6 +139,7 @@ uv run python -m what_to_check.trial result data/trial.parquet data/obs/occurren
 
 - **Code**: no licence chosen yet.
 - **Data in `site/data`**: adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)), under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+- **Data in `results`**: species names from iNaturalist through GBIF ([doi:10.15468/ab3s5x](https://doi.org/10.15468/ab3s5x), CC BY-NC 4.0), with the names two photo models gave. Record counts and distances come from the Observation.org archive above. The file is under CC BY-NC 4.0 too. Vulnerable species have a code instead of a name, as a courtesy and not as a secret.
 - **Names and places**: Dutch Species Register (Naturalis), GRIIS and [GeoNames](https://www.geonames.org/), all CC BY 4.0. Other GBIF sources are credited on the method page. The [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/) is used but not copied here.
 - **Photos**: not stored here. They load from observation.org under their own licence, and museum specimens from Naturalis (CC0). `site/data/check.json` holds the number and year of those specimens.
 - **Typeface**: Alegreya Sans, SIL Open Font License.

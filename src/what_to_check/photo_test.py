@@ -43,6 +43,11 @@ DAYS = ("2026-03-01", "2026-12-18")
 PHOTOS = 30_000
 SEED = 20261228
 DRAWS = 2000
+# The weights on Hugging Face that gave the published results.
+MODELS = {
+    "bioclip-2": "2957b322090f9cb17ae72c71981c7218a28d81e0",
+    "bioclip-2.5-vith14": "6e3d04e3d6522012c88181085c5ae666e14c45cd",
+}
 CUTS = (0.9, 0.99)
 FINER = 50
 # Edges, in squares with an expert's approval, of the bands that hold rarity equal.
@@ -177,11 +182,15 @@ def namer(root: Path, name: str):
     """All species names, a loader for one photo, and the model's probability of every name."""
     import open_clip
     import torch
+    from huggingface_hub import snapshot_download
     from PIL import Image
 
-    hub = f"hf-hub:imageomics/{name}"
+    files = ["open_clip_config.json", "open_clip_model.safetensors"]
+    weights = snapshot_download(f"imageomics/{name}", revision=MODELS[name], allow_patterns=files)
+    hub = f"local-dir:{weights}"
+    device = torch.accelerator.current_accelerator(check_available=True) or torch.device("cpu")
     model, _, prepare = open_clip.create_model_and_transforms(hub)
-    model, words = model.eval().half().to("mps"), open_clip.get_tokenizer(hub)
+    model, words = model.eval().half().to(device), open_clip.get_tokenizer(hub)
     names = sorted(pd.read_parquet(root / "names.parquet").species)
 
     def unit(x):
@@ -192,11 +201,11 @@ def namer(root: Path, name: str):
 
     with torch.inference_mode():
         text = [[f"a photo of {n}." for n in names[i : i + 256]] for i in range(0, len(names), 256)]
-        text = torch.cat([unit(model.encode_text(words(part).to("mps"))) for part in text])
+        text = torch.cat([unit(model.encode_text(words(part).to(device))) for part in text])
 
     def chances(images: list):
         with torch.inference_mode():
-            seen = unit(model.encode_image(torch.stack(images).half().to("mps")))
+            seen = unit(model.encode_image(torch.stack(images).half().to(device)))
             return (model.logit_scale.exp().float() * seen @ text.T).softmax(-1)
 
     return names, photo, chances
