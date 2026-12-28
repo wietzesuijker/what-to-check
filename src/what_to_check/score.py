@@ -6,6 +6,7 @@ Run as: python -m what_to_check.score data/audit.parquet answers/*.csv
 from __future__ import annotations
 
 import sys
+from io import StringIO
 from pathlib import Path
 
 import pandas as pd
@@ -14,6 +15,21 @@ from what_to_check.audit import ANSWERS, estimate, settle
 
 # Fixed before anyone sent answers. People state their level themselves.
 LEVELS = {"validator": True, "good": True, "some": False}
+
+
+def read_answers(path: Path) -> pd.DataFrame:
+    """One downloaded file, also after Dutch Excel saved it with its own marks and dates."""
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252")
+    header = text.partition("\n")[0]
+    table = pd.read_csv(StringIO(text), sep=";" if ";" in header else ",", dtype={"archive": str})
+    if "archive" not in table:
+        raise ValueError(f"{path.name} is not a file with answers from the site")
+    dutch = r"^(\d{2})-(\d{2})-(\d{4})$"
+    return table.assign(archive=table.archive.str.replace(dutch, r"\3-\2-\1", regex=True))
 
 
 def score(audit: pd.DataFrame, files: list[pd.DataFrame]) -> pd.DataFrame:
@@ -44,5 +60,5 @@ def score(audit: pd.DataFrame, files: list[pd.DataFrame]) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    tables = [pd.read_csv(path) for path in sys.argv[2:]]
+    tables = [read_answers(Path(path)) for path in sys.argv[2:]]
     print(score(pd.read_parquet(Path(sys.argv[1])), tables).to_string(index=False))
