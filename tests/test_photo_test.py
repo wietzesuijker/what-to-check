@@ -47,6 +47,19 @@ def test_the_least_confident_get_as_many_checks_as_the_rule():
     assert found["doubt_finds"][0] == pytest.approx(0.25)
 
 
+def test_every_suggestion_falls_in_one_step_of_confidence(monkeypatch):
+    monkeypatch.setattr(photo_test, "STEPS", (0, 0.9))
+    found = photo_test.steps(
+        suggestions(
+            [("a", 0.1, True, 3, 4), ("a", 0.89, False, 1, 4)]
+            + [("a", 0.9, True, 1, 2), ("a", 1.0, False, 0, 5)]
+        )
+    )
+    assert [(row["flagged"], row["others"]) for row in found] == [(4, 4), (2, 5)]
+    assert [row["if_flagged"][0] for row in found] == [0.75, 0.5]
+    assert [row["otherwise"][0] for row in found] == [0.25, 0]
+
+
 def test_a_sure_suggestion_far_from_home_moves_up_in_the_combined_order(monkeypatch):
     monkeypatch.setattr(photo_test, "EFFORTS", (0.1,))
     d = pd.DataFrame({"s1": "a", "p1": [0.95, 0.9] + [0.99] * 8, "wrong": [True] + [False] * 9})

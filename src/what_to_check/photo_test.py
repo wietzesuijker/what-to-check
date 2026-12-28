@@ -52,6 +52,8 @@ BANDS = (-1, 10, 30, 100, 300, 1000, 9999)
 WEIGHTS = (-0.5018160505716233, 0.8624014652870123)
 FARTHEST = 60
 EFFORTS = (0.02, 0.05, 0.1, 0.2)
+# Lower edges of the rows of the chart on the site, chosen after both samples were seen.
+STEPS = (0, 0.5, 0.9, 0.99, 0.999)
 
 
 def ask(url: str) -> dict:
@@ -271,6 +273,16 @@ def checks(d: pd.DataFrame) -> dict:
     }
 
 
+def steps(d: pd.DataFrame) -> list[dict]:
+    """The share wrong per step of confidence, for flagged suggestions and for the others."""
+    step, rows = np.searchsorted(STEPS, d.p1, side="right") - 1, []
+    for i, low in enumerate(STEPS):
+        found = checks(d[step == i])
+        rows.append({"from": low} | {k: found[k] for k in ("flagged", "if_flagged", "otherwise")})
+        rows[-1]["others"] = found["suggestions"] - found["flagged"]
+    return rows
+
+
 def effort(d: pd.DataFrame) -> dict:
     """Share of the mistakes found by checking the first photos of two orders."""
     sure = d.p1.clip(1e-6, 1 - 1e-6)
@@ -391,7 +403,9 @@ if __name__ == "__main__":
     elif step == "guess2":
         guess(second)
     elif step == "result":
-        found = result(data, root) | {"second": confirm(second, load(root))}
+        first = load(root)
+        found = result(data, root) | {"second": confirm(second, first)}
+        found["steps"] = steps(pd.concat([first, load(second)], ignore_index=True))
         (data / "photo_test.json").write_text(json.dumps(found))
         print(json.dumps(found, indent=1))
     else:
