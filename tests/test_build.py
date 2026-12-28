@@ -34,7 +34,9 @@ def example(data: Path, shielded: str | None = None) -> None:
     frame = pd.DataFrame(rows, columns=["id", "name", "lon", "lat", "day_start", "status"])
     frame = frame.assign(
         day_end=frame.day_start, year=2024, month=6, family="Nymphalidae", vernacular=None
-    ).assign(province=["Utrecht"] * 61 + ["Groningen"] * 3 + ["Utrecht"] + [None], life_stage=None)
+    ).assign(life_stage=None)
+    # The first far record has no province of its own, but its square does.
+    frame["province"] = ["Utrecht"] * 61 + [None] + ["Groningen"] * 2 + ["Utrecht", None]
     frame["observer"] = "Private Person"
     frame.to_parquet(obs / "occurrence.parquet")
     with_photo = [61, 62, 63, 66]
@@ -82,7 +84,6 @@ def example(data: Path, shielded: str | None = None) -> None:
     (data / "training.json").write_text("{}")
     (data / "caution.json").write_text("{}")
     (data / "revisit.json").write_text("{}")
-    (data / "difficulty.json").write_text("{}")
     (data / "photo_test.json").write_text("{}")
     (data / "followup.json").write_text("{}")
 
