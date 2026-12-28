@@ -102,7 +102,8 @@ export function shown() {
 function batch() {
   const used = document.activeElement;
   first = chosen - chosen % SIZE;
-  $('tiles').replaceChildren(...rows.slice(first, last()).map((row, i) => tile(row, data, () => pick(first + i))));
+  // Picking can scroll another tile under the pointer, where a double click would pick that one too.
+  $('tiles').replaceChildren(...rows.slice(first, last()).map((row, i) => tile(row, data, (event) => event.detail > 1 || pick(first + i))));
   $('board').hidden = !rows.length;
   $('back').hidden = !first;
   $('back').textContent = t('previousBatch');
