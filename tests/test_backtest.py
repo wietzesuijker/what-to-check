@@ -82,4 +82,5 @@ def test_still_automatic_counts_a_record_once_and_compares_within_its_snapshot()
     result = backtest.still_automatic({"old": old, "new": new})
     assert (result["corrected"], result["species"], result["photo"]) == (2, 1, 1)
     # Record 1 against half of the others in the old snapshot, record 6 against all in the new one.
-    assert result["rules"]["far_2"][:3] == [0.5, 0.75, 0.6667]
+    # One species in two snapshots is resampled as one, so the interval has no width.
+    assert result["rules"]["far_2"] == [0.5, 0.75, 0.6667, 0.6667, 0.6667]

@@ -239,7 +239,7 @@ def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:
 
 
 def still_automatic(tables: dict[str, pd.DataFrame]) -> dict:
-    """Renamed records without an expert's approval today, against all others of their species.
+    """Renamed records without an expert's approval today, against those never renamed.
 
     The others keep their expert approvals. Those approved automatically under their old name are
     rarely far from known places, so against them alone the ratio would be several times as high.
