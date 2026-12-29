@@ -17,6 +17,9 @@ SITE = Path(__file__).parents[1] / "site"
 DAY, PERIOD = "2026-12-29T12:00:00", 35  # winter, when many squares have nothing in season
 FILTERS = ["", "red", "alone", "nophoto", "red alone", "alone nophoto", "red alone nophoto"]
 
+# Chrome's own calls to Google do not pass the router in visit(), so no other host resolves at all.
+OFFLINE = ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]
+
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args):
@@ -32,7 +35,7 @@ def read(name):
 def browser():
     with sync_playwright() as playwright:
         try:
-            chrome = playwright.chromium.launch(channel="chrome", args=["--no-proxy-server"])
+            chrome = playwright.chromium.launch(channel="chrome", args=OFFLINE)
         except Error as error:
             if os.environ.get("CI"):
                 raise
@@ -145,6 +148,7 @@ def follow(page, best):
     link.click()
     lead = page.locator("#field-today-list .note").first
     expect(lead).to_have_text(re.compile(rf"^{best} soort"))
+    expect(page.locator("#field-today-list .list > li")).to_have_count(min(best, 12))
 
 
 @pytest.mark.parametrize("filters", FILTERS)
@@ -232,6 +236,7 @@ def test_the_comparison_fits_a_phone_with_large_text(visit):
     expect(dialog).to_be_visible()
     assert (
         dialog.evaluate("""box => Math.max(box.scrollWidth - box.clientWidth,
+        -box.getBoundingClientRect().left, box.getBoundingClientRect().right - innerWidth,
         ...[...box.querySelectorAll('button, a')].map(
             (part) => part.getBoundingClientRect().right - box.getBoundingClientRect().right))
     """)
@@ -246,4 +251,5 @@ def test_a_privacy_signal_stops_the_location_request(visit, signal):
     page = visit("", script=script if signal else None)
     page.locator("#record-pos").wait_for()
     page.wait_for_timeout(500)
-    assert ("get.geojs.io" in page.asked) == (signal is None)
+    asked = {"get.geojs.io", "ipwho.is"} & set(page.asked)
+    assert asked == (set() if signal else {"get.geojs.io", "ipwho.is"})
