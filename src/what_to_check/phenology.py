@@ -1,6 +1,6 @@
-"""Does leaving out automatic approvals distort 2015-2025 phenology trends?
+"""Does leaving out automatic approvals change 2015-2025 phenology trends?
 
-Compares decadal slopes (2015-2025) of spring onset (10th-percentile day of year) and season
+Compares decadal slopes (2015-2025) of season onset (10th-percentile day of year) and season
 length (90th minus 10th percentile) between all approved records and expert-approved records
 alone. Includes a fixed veteran-observer cohort control and a strict within-(observer, species)
 tail-vs-core check in 2025 to separate validation selection from observer-composition shifts.
@@ -27,7 +27,8 @@ SEASON_MIN, SEASON_MAX = 45, 320
 HIGH_GROWTH = 0.50
 VETERAN_MIN = 10
 DRAWS = 1000
-GROUPS = ("butterflies", "hoverflies", "plants", "dragonflies", "bees", "beetles")
+THINNINGS = 20
+GROUPS = ("butterflies", "hoverflies", "plants", "dragonflies", "bees", "moths", "beetles")
 
 
 def weighted_quantiles(days: np.ndarray, weights: np.ndarray) -> tuple[float, float]:
@@ -41,7 +42,7 @@ def weighted_quantiles(days: np.ndarray, weights: np.ndarray) -> tuple[float, fl
 
 def _boot_median(values: np.ndarray, rng: np.random.Generator) -> list[float]:
     if not len(values):
-        return [0.0, 0.0, 0.0]
+        raise ValueError("no species left to summarise")
     med = float(np.median(values))
     idx = rng.integers(0, len(values), size=(DRAWS, len(values)))
     lo, hi = np.percentile(np.median(values[idx], axis=1), [2.5, 97.5])
@@ -137,6 +138,27 @@ def species_trends(hist: pd.DataFrame) -> pd.DataFrame:
     res["onset_bias"] = res.onset_exp - res.onset_all
     res["width_bias"] = res.width_exp - res.width_all
     return res
+
+
+def thinned(hist: pd.DataFrame, rng: np.random.Generator) -> dict:
+    """The same differences when chance, not an expert, picks as many photos per year.
+
+    Shows how much of the difference comes from having fewer photos.
+    """
+    total, expert = hist.n_all.to_numpy(), hist.n_exp.to_numpy()
+    years = hist.groupby(["species", "year"], sort=False).indices.values()
+    found = []
+    for _ in range(THINNINGS):
+        kept = np.zeros_like(expert)
+        for rows in years:
+            kept[rows] = rng.multivariate_hypergeometric(
+                total[rows], expert[rows].sum(), method="marginals"
+            )
+        trends = species_trends(hist.assign(n_exp=kept))
+        high = trends[trends.d_auto >= HIGH_GROWTH]
+        found.append((high.onset_bias.median(), high.width_bias.median()))
+    onset, width = np.mean(found, axis=0)
+    return {"onset_bias": round(float(onset), 2), "width_bias": round(float(width), 2)}
 
 
 def _summarise(df: pd.DataFrame, rng: np.random.Generator) -> dict:
@@ -283,7 +305,8 @@ def _by_year(db: duckdb.DuckDBPyConnection) -> list[list]:
 
 def result(db: duckdb.DuckDBPyConnection) -> dict:
     rng = np.random.default_rng(1)
-    photos = species_trends(_histogram(db, photo_only=True, veterans_only=False))
+    hist = _histogram(db, photo_only=True, veterans_only=False)
+    photos = species_trends(hist)
     veterans = species_trends(_histogram(db, photo_only=True, veterans_only=True))
     all_rec = species_trends(_histogram(db, photo_only=False, veterans_only=False))
     vet_count = db.sql(f"""
@@ -322,6 +345,7 @@ def result(db: duckdb.DuckDBPyConnection) -> dict:
             if len(photos) > 2
             else 0.0,
             "groups": group_rows,
+            "thinned": thinned(hist, np.random.default_rng(7)),
         },
         "veterans": {
             "observers": int(vet_count),
