@@ -31,20 +31,25 @@ def test_encode_season_drops_sparse_and_encodes_base36():
     assert encoded[0] == "0"
 
 
+def test_middle_rank_gives_ties_no_advantage():
+    values = np.array([5, 1, 1, 1, 0])
+    assert [field_season.middle_rank(values, i) for i in range(5)] == [1, 3, 3, 3, 5]
+
+
 def test_evaluate_year_uses_only_prior_years_and_ranks_seasonal_hit_first():
     db = duckdb.connect()
     rows = []
     # 12 candidate photo-less species in square (10, 10) before 2025:
     # 'winter_sp' has 40 dated records in late December (day 355);
-    # 11 'summer_sp_k' species have 40 dated records in July (day 195), and are Red List so
-    # date-blind ranking puts all 11 ahead of 'winter_sp'.
+    # 11 'summer_k' species have photo records in July (day 195), so an order by photo records
+    # in the country puts all 11 ahead of 'winter_sp'.
     for i in range(40):
         rows.append(("winter_sp", 20 + i % 5, 10, 2022, 355, 355, 0, True, False, None, None))
     rows.append(("winter_sp", 10, 10, 2023, 355, 355, 0, False, True, None, None))
     for k in range(11):
         sp = f"summer_{k}"
         for i in range(40):
-            rows.append((sp, 20 + i % 5, 10, 2022, 195, 195, 0, True, False, "VU", None))
+            rows.append((sp, 20 + i % 5, 10, 2022, 195, 195, 1, True, False, "VU", None))
         rows.append((sp, 10, 10, 2024, 195, 195, 0, False, True, "VU", None))
     # In 2025, 'winter_sp' gets a first photo on Dec 22 (day 356) -> expert approved!
     rows.append(("winter_sp", 10, 10, 2025, 356, 356, 1, True, False, None, None))
@@ -65,8 +70,8 @@ def test_evaluate_year_uses_only_prior_years_and_ranks_seasonal_hit_first():
     )
     res = field_season.evaluate_year(db, 2025)
     assert res["hits"] == 1
-    # Date-aware puts winter_sp #1 (in top 5 & top 10); date-blind puts all 11 Red List summer
-    # species ahead of it (rank 12, outside top 10).
+    # Date-aware puts winter_sp #1 (in top 5 & top 10); the date-free order puts all 11
+    # summer species ahead of it (rank 12, outside top 10).
     assert res["top5"][0] == 1.0 and res["top5"][1] == 0.0
     assert res["top10"][0] == 1.0 and res["top10"][1] == 0.0
     assert "winter" in res["quarters"] and len(res["quarters"]["winter"]) == 6

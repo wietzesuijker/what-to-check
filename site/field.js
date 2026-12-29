@@ -7,6 +7,7 @@ import { points, table } from './tables.js';
 
 export const PERIODS = 36;
 export const ACTIVE_PCT = 5;
+const MOST_PCT = 35; // the profiles hold one character per period, so higher shares are stored as 35
 
 export function todayBin(now = new Date()) {
   const start = Date.UTC(now.getFullYear(), 0, 1);
@@ -20,6 +21,8 @@ export function seasonShare(encoded, bin = todayBin()) {
   const v = parseInt(encoded[bin], 36);
   return Number.isNaN(v) ? null : v;
 }
+
+export const shareNote = (share) => t(share >= MOST_PCT ? 'seasonShareMost' : 'seasonShareNote', num(share));
 
 export function todayLabel(now = new Date()) {
   return now.toLocaleDateString(lang() === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long' });
@@ -102,7 +105,7 @@ export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickS
   let loaded = false, open = false, busy = false;
 
   const renderItem = ({ names, group, year, far, share, encoded }) => {
-    const pctText = share !== null ? ` ${t('seasonShareNote', num(share))}` : '';
+    const pctText = share !== null ? ` ${shareNote(share)}` : '';
     const extra = far ? ` ${t('isFar')}` : '';
     return el('li', {},
       el('p', { class: 'species' }, title(names), ' ', tags(names)),
@@ -142,7 +145,7 @@ export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickS
     if (active.length) {
       const shown = active.slice(0, 12);
       const ul = el('ul', { class: 'list' }, shown.map(renderItem));
-      const parts = [el('p', { class: 'note' }, t('fieldTodayLead', num(active.length), dateText, quiet ? ` ${t('fieldOffSeasonCount', num(quiet))}` : '')), ul];
+      const parts = [el('p', { class: 'note' }, t('fieldTodayLead', num(active.length), dateText, ACTIVE_PCT, quiet ? ` ${t('fieldOffSeasonCount', num(quiet))}` : '')), ul];
       if (active.length > shown.length) {
         const more = el('p', {}, el('button', { type: 'button', class: 'link', onclick: () => {
           ul.append(...active.slice(shown.length).map(renderItem));
@@ -155,7 +158,10 @@ export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickS
       parts.push(el('p', { class: 'note' }, t('photoCare')));
       listBox.replaceChildren(...parts);
     } else {
-      const neighbors = nearbyPhotoGapSquares(square, allBy, meta.squares, at, column);
+      const inSeason = files.flatMap((file) => file.lone
+        .filter((row) => !row[2] && fits(row, file) && (seasonShare(file.season?.[row[0]], bin) ?? -1) >= ACTIVE_PCT)
+        .map((row) => [row[1], 0, 1]));
+      const neighbors = nearbyPhotoGapSquares(square, inSeason, meta.squares, at, 2);
       const parts = [el('p', { class: 'note' }, t('fieldNoneToday', dateText, num(items.length)))];
       if (neighbors.length) {
         const [bestSq, bestN] = neighbors[0];
@@ -203,17 +209,17 @@ export function fieldSeasonFold(meta) {
   const qLine = Object.entries(y25.quarters)
     .map(([k, [, p, b]]) => `${qNames[k]} ${pct(p)} ${nl ? 'tegen' : 'against'} ${pct(b)}`).join(', ');
   const head = nl
-    ? ['Jaar', 'Eerste foto’s', 'Top 5 (seizoen / zonder)', 'Top 10 (seizoen / zonder)', 'Verschil top 10 (95%)']
-    : ['Year', 'First photos', 'Top 5 (season / blind)', 'Top 10 (season / blind)', 'Top 10 gain (95%)'];
+    ? ['Jaar', 'Eerste foto’s', 'Top 5 (met datum / zonder)', 'Top 10 (met datum / zonder)', 'Verschil top 10 (95%)']
+    : ['Year', 'First photos', 'Top 5 (with date / without)', 'Top 10 (with date / without)', 'Top 10 gain (95%)'];
   return nl ? [
-    el('p', {}, `Op de kaart staan ${num(cov.cells)} combinaties van soort en vak die alleen op automatische goedkeuringen zonder foto rusten (soorten van de Lijst Kwetsbare Soorten tellen niet mee). Voor een bezoek op een bepaalde dag telt elk soortprofiel het aandeel gedateerde Nederlandse meldingen binnen dertig dagen rond die datum (voorkeur voor goedkeuring door kenners vanaf 20 meldingen). Getoetst op latere eerste foto’s in vakken met meer dan tien zulke soorten, uitsluitend met gegevens uit eerdere jaren, tegen een volgorde zonder seizoen (Rode Lijst en invasieve exoten eerst, daarna nieuwste jaar):`),
+    el('p', {}, `Op de kaart staan ${num(cov.cells)} combinaties van soort en vak die alleen op automatische goedkeuringen zonder foto rusten (soorten van de Lijst Kwetsbare Soorten tellen niet mee). Voor een bezoek op een bepaalde dag telt elk soortprofiel het aandeel gedateerde Nederlandse meldingen binnen dertig dagen rond die datum (voorkeur voor goedkeuring door kenners vanaf 20 meldingen). Getoetst op latere eerste foto’s in vakken met meer dan tien zulke soorten, uitsluitend met gegevens uit eerdere jaren, tegen een volgorde zonder datum (soorten met de meeste fotowaarnemingen in Nederland eerst):`),
     table(head, rows, 'tested narrow'),
     el('p', {}, `Het verschil geldt in elk seizoen van 2025 (top 10: ${qLine}; alle 95%-marges boven nul) en ook voor eerste foto’s die een kenner goedkeurde (${pct(y25.top10_reviewed[0])} tegen ${pct(y25.top10_reviewed[1])}). De toets rangschikt op het onafgeronde aandeel; op de kaart rondt het profiel af op hele procenten (tot 35%) en zet soorten vanaf 5% vooraan. In de huidige stand heeft ${pct(cov.seasons.winter.own)} van de Nederlandse landvakken eind december minstens één actieve soort zonder foto (mediaan ${num(cov.seasons.winter.median)}), en ${pct(cov.seasons.winter.near)} binnen één vak afstand.`),
-    el('p', {}, 'De toets gebruikt de goedkeuringsstatus van nu, dus oudere meldingen die later alsnog zijn goedgekeurd tellen niet meer mee als uitgangspunt. Deze volgorde zegt welke soorten rond deze datum vaak worden gemeld, niet dat eerdere meldingen fout zijn. Waarnemers zijn zelf seizoensgebonden, en een soort kan lokaal ontbreken of moeilijk te vinden zijn.'),
+    el('p', {}, 'Tot 29 december stond hier een zwakkere vergelijking, met Rode Lijst en nieuwste jaar eerst. De toets gebruikt de goedkeuringsstatus van nu, dus oudere meldingen die later alsnog zijn goedgekeurd tellen niet meer mee als uitgangspunt. Deze volgorde zegt van welke soorten een groot deel van de meldingen rond deze datum valt, niet dat eerdere meldingen fout zijn. Waarnemers zijn zelf seizoensgebonden, en een soort kan lokaal ontbreken of moeilijk te vinden zijn.'),
   ] : [
-    el('p', {}, `On the map, ${num(cov.cells)} combinations of species and square rest on automatic approvals without a photo (vulnerable species are left out). For a visit on a given day, each species profile counts the share of dated Dutch records within thirty days around that date (preferring expert approvals from 20 records). Tested out of time on later first photos in squares with more than ten such species, using earlier years only, against a date-blind order (Red List and invasive species first, then latest year):`),
+    el('p', {}, `On the map, ${num(cov.cells)} combinations of species and square rest on automatic approvals without a photo (vulnerable species are left out). For a visit on a given day, each species profile counts the share of dated Dutch records within thirty days around that date (preferring expert approvals from 20 records). Tested out of time on later first photos in squares with more than ten such species, using earlier years only, against an order without a date (species with the most photo records in the Netherlands first):`),
     table(head, rows, 'tested narrow'),
     el('p', {}, `The gain holds in every season of 2025 (top 10: ${qLine}; all 95% intervals above zero) and for first photos that an expert approved (${pct(y25.top10_reviewed[0])} against ${pct(y25.top10_reviewed[1])}). The test ranks on the unrounded share; on the map each profile rounds to whole percent (up to 35%) and places species from 5% first. In the current archive, ${pct(cov.seasons.winter.own)} of Dutch land squares have at least one active photo-less species in late December (median ${num(cov.seasons.winter.median)}), and ${pct(cov.seasons.winter.near)} within one neighbouring square.`),
-    el('p', {}, 'The test uses the approval status of today, so older records approved later no longer enter the baseline. This order shows which species are often recorded around this date, not that earlier records are wrong. Observers are seasonal too, and a species can still be absent locally or hard to find.'),
+    el('p', {}, 'Until 29 December this showed a weaker comparison, with the Red List and the latest year first. The test uses the approval status of today, so older records approved later no longer enter the baseline. This order shows which species have a large part of their records around this date, not that earlier records are wrong. Observers are seasonal too, and a species can still be absent locally or hard to find.'),
   ];
 }

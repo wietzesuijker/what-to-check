@@ -12,7 +12,8 @@ const KM_PER_DEG_LON = 111.32 * Math.cos((52.15 * Math.PI) / 180);
 export function buildNearMapModel({ loc, km, rows, meta, group }) {
   const g = grid(meta.squares);
   const cx = g.X(loc.lon * 20);
-  const cy = g.Y(loc.lat * 20);
+  // Y() gives the northern edge of a square, so a point lies one square lower.
+  const cy = g.Y(loc.lat * 20 - 1);
   const spanKm = Number.isFinite(km) ? Math.max(12, Math.min(60, km * 1.18)) : 55;
   const rx = (spanKm / KM_PER_DEG_LON) * 20 * g.EW;
   const ry = (spanKm / KM_PER_DEG_LAT) * 20 * g.NS;
@@ -72,9 +73,21 @@ export function buildNearMapModel({ loc, km, rows, meta, group }) {
 
   return {
     g, cx, cy, minX, minY, width, height, radX, radY, land, active, labels, homeSquare, bridgeHref,
-    totalSpots: rows.length,
-    totalSquares: counts.size,
+    totalSpots: active.reduce((sum, cell) => sum + cell.n, 0),
+    totalSquares: active.length,
   };
+}
+
+// The nearest drawn square in the direction of an arrow key.
+export function nextCell(cells, from, key) {
+  const [dx, dy] = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[key];
+  let best = null, least = Infinity;
+  for (const cell of cells) {
+    const ahead = (cell.x - from.x) * dx + (cell.y - from.y) * dy;
+    const aside = Math.abs((cell.x - from.x) * dy) + Math.abs((cell.y - from.y) * dx);
+    if (ahead > 0.01 && ahead + 2 * aside < least) { best = cell; least = ahead + 2 * aside; }
+  }
+  return best;
 }
 
 export function renderNearMap({ container, loc, km, rows, meta, pinnedSquare, activeSquare, onPin, group, placeLabel }) {
@@ -84,6 +97,12 @@ export function renderNearMap({ container, loc, km, rows, meta, pinnedSquare, ac
     return;
   }
   const m = buildNearMapModel({ loc, km, rows, meta, group });
+  // One stop for the Tab key, arrow keys move between squares. A redraw keeps the focus in the map.
+  const held = container.contains(document.activeElement);
+  const has = (square) => m.active.some((cell) => cell.square === square);
+  const entry = [held ? Number(document.activeElement.dataset.square ?? pinnedSquare ?? activeSquare) : null, pinnedSquare, activeSquare]
+    .find((square) => square !== null && has(square)) ?? m.active[0]?.square;
+  const rects = new Map();
   const fontSize = Math.max(4.5, m.width * 0.036);
   const stroke = Math.max(0.4, m.width * 0.004);
   const label = t('nearMapAlt', placeLabel, num(m.totalSpots), num(m.totalSquares));
@@ -111,7 +130,7 @@ export function renderNearMap({ container, loc, km, rows, meta, pinnedSquare, ac
     const rect = svg('rect', {
       x: cell.x.toFixed(1), y: cell.y.toFixed(1), width: m.g.EW, height: m.g.NS,
       class: `s${cell.level} near-cell${pinned ? ' pinned' : ''}${current ? ' current' : ''}`,
-      role: 'button', tabindex: '0',
+      role: 'button', tabindex: cell.square === entry ? '0' : '-1', 'data-square': cell.square,
       'aria-pressed': String(pinned),
       'aria-label': t('nearMapSquare', where, num(cell.n)),
       'stroke-width': (pinned ? stroke * 3 : current ? stroke * 2 : stroke).toFixed(2),
@@ -120,7 +139,16 @@ export function renderNearMap({ container, loc, km, rows, meta, pinnedSquare, ac
     rect.addEventListener('click', pick);
     rect.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(); }
+      if (!event.key.startsWith('Arrow') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const to = nextCell(m.active, cell, event.key);
+      if (!to) return;
+      rect.setAttribute('tabindex', '-1');
+      rects.get(to.square).setAttribute('tabindex', '0');
+      rects.get(to.square).focus();
     });
+    rects.set(cell.square, rect);
     rect.append(svg('title', {}, t('nearMapSquare', where, num(cell.n))));
     map.append(rect);
   }
@@ -162,4 +190,5 @@ export function renderNearMap({ container, loc, km, rows, meta, pinnedSquare, ac
 
   container.hidden = false;
   container.replaceChildren(el('div', { class: 'plate near-plate' }, map), info);
+  if (held) rects.get(entry)?.focus({ preventScroll: true });
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildNearMapModel } from '../site/nearmap.js';
+import { buildNearMapModel, nextCell } from '../site/nearmap.js';
 
 const META = {
   squares: [
@@ -54,4 +54,23 @@ test('buildNearMapModel omits group param when group is all and handles empty ro
   assert.equal(m.totalSquares, 0);
   assert.equal(m.radX, 0);
   assert.equal(m.bridgeHref, '#kaart?square=102%2C1041&nophoto=1');
+});
+
+test('the pin falls inside the square that holds the location', () => {
+  const m = buildNearMapModel({ loc: { lat: 52.0907, lon: 5.1214 }, km: 25, rows: [[[1, 0, 0]]], meta: META, group: 'all' });
+  const home = m.active[0];
+  assert.ok(m.cx > home.x && m.cx < home.x + m.g.EW);
+  assert.ok(m.cy > home.y && m.cy < home.y + m.g.NS);
+});
+
+test('arrow keys move to the nearest square in their direction and stop at the edge', () => {
+  const [a, b, c] = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
+  assert.equal(nextCell([a, b, c], a, 'ArrowRight'), b);
+  assert.equal(nextCell([a, b, c], a, 'ArrowDown'), c);
+  assert.equal(nextCell([a, b, c], a, 'ArrowLeft'), null);
+});
+
+test('the summary counts only squares that are drawn', () => {
+  const m = buildNearMapModel({ loc: { lat: 52.0907, lon: 5.1214 }, km: Infinity, rows: [[[1, 0, 0]], [[2, 0, 3]]], meta: META, group: 'all' });
+  assert.deepEqual([m.totalSpots, m.totalSquares, m.active.length], [1, 1, 1]);
 });

@@ -242,7 +242,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 @media (max-width: 52rem) {
   .compare-dialog { width: calc(100vw - 1rem); max-height: calc(100svh - 1rem); padding: .9rem; }
   .compare-dialog-head .steps { width: 100%; }
-  .compare-dialog-head .record-nav { order: 3; }
+  .compare-dialog-head .record-nav { order: 3; flex-wrap: wrap; }
   #compare-close { margin-left: auto; }
   .compare-pair { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
   .compare-col .mount .stage:has(.filled) { max-height: min(52svh, 26rem); }
