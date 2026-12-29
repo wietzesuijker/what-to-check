@@ -35,16 +35,21 @@ export function plate(photo, licence, name, id, seen, alt = t('photoAlt', name))
     el('a', { href: `https://creativecommons.org/${path}/`, target: '_blank', rel: 'license noopener' }, label)));
 }
 
+export function matchReference(refs, index, stage, day) {
+  const q = Math.floor((day - 1) / 92);
+  const st = stage >= 0 ? String(stage) : '';
+  return (st && refs.by[`${index},${st},${q}`])
+    || (st && refs.by[`${index},${st}`])
+    || refs.by[`${index},,${q}`]
+    || refs.by[String(index)]
+    || null;
+}
+
 // An openly licensed photo of the same species approved by an expert, matched by life stage and season.
 function reference(index, stage, day, data, name) {
   const box = el('div', { class: 'compare' });
-  const q = Math.floor((day - 1) / 92);
   load('references').then((refs) => {
-    const st = stage >= 0 ? String(stage) : '';
-    const hit = (st && refs.by[`${index},${st},${q}`])
-      || (st && refs.by[`${index},${st}`])
-      || refs.by[`${index},,${q}`]
-      || refs.by[String(index)];
+    const hit = matchReference(refs, index, stage, day);
     if (!hit) return box.remove();
     const [id, photo, licence, year, refDay, refStage] = hit;
     const stageName = refStage >= 0 ? data.stages[refStage] : '';
