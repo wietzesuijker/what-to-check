@@ -274,7 +274,7 @@ const dutch = (f) => [
     el('span', {}, link(INAT, 'iNaturalist, Research-grade Observations'), ', foto’s en namen van maart tot half december 2026, via GBIF'),
     el('span', {}, link('https://lks.ndff.nl/versions/1.2.0/', 'NDFF, Lijst Kwetsbare Soorten'), ', versie 1.2.0'),
     el('span', {}, link('https://www.geonames.org/', 'GeoNames'), ' (plaatsnamen, CC BY 4.0), ', link('https://www.pdok.nl/pdok-locatieserver', 'PDOK Locatieserver'), ' (Kadaster, CC0) en ', link('https://www.geojs.io/', 'GeoJS'), ' / ', link('https://ipwhois.io/', 'ipwho.is')),
-    'GRIIS, invasieve exoten in Nederland, CC BY 4.0', 'Besluiten Rode Lijsten in de Staatscourant, 2015 tot en met 2026',
+    el('span', {}, link('https://doi.org/10.5281/zenodo.7534792', 'EIVE 1.0'), ', Dengler e.a. 2023, stikstofwaarden van planten, CC BY 4.0'), 'GRIIS, invasieve exoten in Nederland, CC BY 4.0', 'Besluiten Rode Lijsten in de Staatscourant, 2015 tot en met 2026',
     el('span', {}, 'Lettertype ', link('https://github.com/huertatipografica/Alegreya-Sans', 'Alegreya Sans'), ', SIL Open Font License')),
   credits((n) => `De ${n} andere bronnen op GBIF die als steun zijn geteld`),
 ];
@@ -473,7 +473,7 @@ const english = (f) => [
     el('span', {}, link(INAT, 'iNaturalist, Research-grade Observations'), ', photos and names from March to mid-December 2026, through GBIF'),
     el('span', {}, link('https://lks.ndff.nl/versions/1.2.0/', 'NDFF, Lijst Kwetsbare Soorten'), ', version 1.2.0'),
     el('span', {}, link('https://www.geonames.org/', 'GeoNames'), ' (place names, CC BY 4.0), ', link('https://www.pdok.nl/pdok-locatieserver', 'PDOK Locatieserver'), ' (Kadaster, CC0) and ', link('https://www.geojs.io/', 'GeoJS'), ' / ', link('https://ipwhois.io/', 'ipwho.is')),
-    'GRIIS, invasive species in the Netherlands, CC BY 4.0', 'Red List decrees in the Dutch government gazette, 2015 to 2026',
+    el('span', {}, link('https://doi.org/10.5281/zenodo.7534792', 'EIVE 1.0'), ', Dengler et al. 2023, nitrogen values of plants, CC BY 4.0'), 'GRIIS, invasive species in the Netherlands, CC BY 4.0', 'Red List decrees in the Dutch government gazette, 2015 to 2026',
     el('span', {}, 'Typeface ', link('https://github.com/huertatipografica/Alegreya-Sans', 'Alegreya Sans'), ', SIL Open Font License')),
   credits((n) => `The ${n} other sources on GBIF that were counted as support`),
 ];
