@@ -129,6 +129,7 @@
         <h2 id="record-name" tabindex="-1"></h2>
         <div class="steps record-actions">
           <a class="button" id="open" target="_blank" rel="noopener" data-t="openRecord"></a>
+          <button type="button" class="quiet" id="compare-open" data-t="compareSideBySide"></button>
           <div class="record-nav">
             <button type="button" class="quiet" id="prev" data-t="previous"></button>
             <span id="record-pos" class="pos" aria-hidden="true"></span>
@@ -146,6 +147,21 @@
       <p><span data-t="checkHow"></span><a href="#steekproef" data-t="checkSample"></a>.</p>
       <p id="held-back"></p>
     </div>
+    <dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-dialog-title">
+      <div class="compare-dialog-head">
+        <h2 id="compare-dialog-title"></h2>
+        <div class="steps">
+          <a class="button" id="compare-record-open" target="_blank" rel="noopener" data-t="openRecord"></a>
+          <div class="record-nav">
+            <button type="button" class="quiet" id="compare-prev" data-t="previous"></button>
+            <span id="compare-pos" class="pos" aria-hidden="true"></span>
+            <button type="button" class="quiet" id="compare-next" data-t="next"></button>
+          </div>
+          <button type="button" class="quiet" id="compare-close" data-t="compareClose"></button>
+        </div>
+      </div>
+      <div id="compare-dialog-body" class="compare-pair"></div>
+    </dialog>
   </section>
 
   <section id="view-steekproef" hidden>

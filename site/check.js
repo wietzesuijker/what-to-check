@@ -5,6 +5,7 @@ import { route, spread } from './cover.js';
 import { GAP, OFF_SEASON } from './evidence.js';
 import { once } from './tables.js';
 import { DEFAULT_RADIUS, RADII, formatNearParam, nextRadius, parseNearParam, shareLabel, squareDistanceKm } from './locate.js';
+import { createLightbox } from './lightbox.js';
 import { createNear } from './near.js';
 import { common, groupName, placeName, recordUrl, title } from './names.js';
 
@@ -15,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const form = () => $('check-filters').elements;
 const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 52rem)').matches;
 const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-let meta, data, typing;
+let meta, data, typing, lightbox;
 // The filtered list, one row of records per species and square, and the place of the visitor in it.
 let rows = [], first = 0, chosen = 0;
 // The address names the record once the visitor has moved, so a reload or a shared link opens it.
@@ -228,8 +229,11 @@ function record() {
     $('next').disabled = chosen === rows.length - 1;
     $('record-pos').textContent = `${num(chosen + 1)} / ${num(rows.length)}`;
     $('record').scrollTop = 0;
+    lightbox?.update({ row, data, meta, chosen, total: rows.length, awayLabel: awayText(row[0][2]) });
     // The link or button in use can be gone in the next record.
     if (held && (!document.activeElement.offsetParent || document.activeElement.disabled)) $('record-name').focus({ preventScroll: true });
+  } else {
+    lightbox?.close();
   }
   progress();
 }
@@ -393,7 +397,15 @@ export function init(loaded) {
   $('prev').addEventListener('click', () => step(-1));
   $('next').addEventListener('click', () => step(1));
   $('take').addEventListener('click', download);
-  $('open').addEventListener('click', () => { mark(rows[chosen], 'opened'); progress(); moved = true; miss(); keep(); });
+  const openCurrent = () => { mark(rows[chosen], 'opened'); progress(); moved = true; miss(); keep(); };
+  $('open').addEventListener('click', openCurrent);
+  lightbox = createLightbox({ onStep: step, onOpenRecord: openCurrent });
+  $('compare-open').addEventListener('click', (event) => {
+    if (!rows.length) return;
+    const row = rows[chosen];
+    lightbox.open({ row, data, meta, chosen, total: rows.length, awayLabel: awayText(row[0][2]) }, event.currentTarget);
+  });
+  addEventListener('hashchange', () => { if (!location.hash.startsWith('#nakijken') && location.hash) lightbox.close(); });
   form().species.addEventListener('keydown', (event) => { if (event.key === 'Enter' && coarse()) event.target.blur(); });
   matchMedia('(max-width: 52rem)').addEventListener('change', syncMoreButton);
   // Horizontal swipe across the photo stage steps to the previous or next record without blocking scroll, zoom or edge-back.
