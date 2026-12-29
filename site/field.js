@@ -93,7 +93,7 @@ export function seasonNeighbors(square, files, squares, at, fits = () => true, b
 }
 
 // One-tap cross-group field checklist inside a selected square when group === 'all'.
-export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickSquare, fits = () => true, column = 6, autoOpen = false }) {
+export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickSquare, fits = () => true, column = 6, empty, autoOpen = false }) {
   const groupsIn = (chosen) => [...new Set(allBy.filter((row) => row[column] && chosen.includes(row[0])).map((row) => groupNames[row[1]]))];
   const wanted = groupsIn([square]);
   const others = groupsIn(squaresAround(square, meta.squares, at)).filter((name) => !wanted.includes(name));
@@ -180,7 +180,7 @@ export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickS
   };
 
   const btn = el('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'field-today-list', onclick: toggle }, t(wanted.length ? 'fieldTodayButton' : 'fieldSearchNear', dateText));
-  if (!wanted.length) box.append(el('p', { class: 'note' }, t('fieldNoneHere')));
+  if (!wanted.length && !empty) box.append(el('p', { class: 'note' }, t('fieldNoneHere')));
   box.append(el('p', { class: 'field-action' }, btn, status), listBox);
   if (autoOpen) queueMicrotask(toggle);
   return box;

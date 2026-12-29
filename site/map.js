@@ -288,7 +288,7 @@ function fill(box) {
     el('p', { class: 'square-actions' }, button(t('close'), () => { picked = null; mark(); panel(); note(); }),
       el('button', { type: 'button', class: 'link mobile-only', onclick: () => { $('map').closest('figure').scrollIntoView({ block: 'start' }); $('map').focus({ preventScroll: true }); } }, t('backToMap')))];
   if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[found?.state ?? 'none']));
-  const field = species === null && group === 'all' && fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: gapColumn(column()), autoOpen: openField,
+  const field = species === null && group === 'all' && fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: gapColumn(column()), autoOpen: openField, empty: !found?.n,
     onPickSquare: (sq, open) => { autoField = Boolean(open); if (byFinger.matches) zoom(sq); pick(sq); $('square').scrollIntoView({ block: 'start' }); } });
   if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t(!found || ticked('alone') || ticked('nophoto') ? 'nothing' : 'squareNone')), ...(field ? [field] : []));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
