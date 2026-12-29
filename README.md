@@ -90,6 +90,7 @@ uv run python -m what_to_check.references data/raw/obs.zip data
 uv run python -m what_to_check.names data
 uv run python -m what_to_check.compare data/snapshot2023.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes.parquet
 uv run python -m what_to_check.compare data/snapshot2022.parquet data/snapshot2023.parquet data/taxa.parquet data/changes2022to2023.parquet
+uv run python -m what_to_check.compare data/snapshot2022.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes2022.parquet
 uv run python -m what_to_check.compare data/snapshot2025.parquet data/obs/occurrence.parquet data/taxa.parquet data/changes2025.parquet
 uv run python -m what_to_check.backtest data
 # How many mix-ups the list would catch, simulated with the name pairs of real renames.

@@ -61,22 +61,32 @@ def distances(rows: pd.DataFrame, spots: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(parts)
 
 
+def strata(table: pd.DataFrame) -> list[str]:
+    """Compare within a species, and within one snapshot where a table holds more than one."""
+    return [column for column in ("species", "snapshot") if column in table]
+
+
+def compared(table: pd.DataFrame, flag: str) -> pd.DataFrame:
+    """Per stratum the corrected records, how many are flagged and how many that would be."""
+    by = strata(table)
+    others = table[~table.corrected].groupby(by)[flag].mean()
+    per = table[table.corrected].groupby(by)[flag].agg(["sum", "size"])
+    per = per[per.index.isin(others.index)]
+    return per.assign(base=others[per.index] * per["size"])
+
+
 def within_species(table: pd.DataFrame, flag: str) -> tuple[float, float]:
     """Share flagged among corrected records, and among others of the same species mix."""
-    cases = table[table.corrected]
-    others = table[~table.corrected].groupby("species")[flag].mean()
-    cases = cases[cases.species.isin(others.index)]
-    return cases[flag].mean(), others[cases.species].mean()
+    per = compared(table, flag)
+    return per["sum"].sum() / per["size"].sum(), per.base.sum() / per["size"].sum()
 
 
 def interval(table: pd.DataFrame, flag: str, draws: int = 2000, seed: int = 1) -> np.ndarray:
     """95% interval of the ratio of the two shares, resampling species."""
-    others = table[~table.corrected].groupby("species")[flag].mean()
-    cases = table[table.corrected & table.species.isin(others.index)]
-    per = cases.groupby("species")[flag].agg(["sum", "size"])
-    base = (others[per.index] * per["size"]).to_numpy()
+    per = compared(table, flag).groupby(level="species").sum()
     pick = np.random.default_rng(seed).integers(0, len(per), (draws, len(per)))
-    return np.quantile(per["sum"].to_numpy()[pick].sum(1) / base[pick].sum(1), [0.025, 0.975])
+    hits, base = per["sum"].to_numpy(), per.base.to_numpy()
+    return np.quantile(hits[pick].sum(1) / base[pick].sum(1), [0.025, 0.975])
 
 
 def write_past(
@@ -228,6 +238,21 @@ def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:
     return result
 
 
+def still_automatic(tables: dict[str, pd.DataFrame]) -> dict:
+    """Renamed records without an expert's approval today, against those never renamed.
+
+    The others keep their expert approvals. Those approved automatically under their old name are
+    rarely far from known places, so against them alone the ratio would be several times as high.
+    A record in more than one snapshot counts once, in the first.
+    """
+    table = pd.concat([t.assign(snapshot=name) for name, t in tables.items()])
+    others = table[~table.corrected]
+    cases = table[table.corrected & ~table.expert].drop_duplicates("id")
+    cases = cases.merge(others[strata(table)].drop_duplicates())
+    result = summarise(pd.concat([others, cases]), LIST_RULES)
+    return result | {"photo": int(cases.photo.sum())}
+
+
 def main(data: Path) -> None:
     db = connect(data / "obs", data / "taxa.parquet")
     view_elsewhere(db, data)
@@ -251,9 +276,14 @@ def main(data: Path) -> None:
     write_past(db, data, "snapshot2022", "snapshot2023", "changes2022to2023")
     result["before"] = summarise(score(db), LIST_RULES)
     result["order_before"] = order_test(db)
+    write_past(db, data, "snapshot2022", changes="changes2022")
+    earliest = score(db)
     # The latest renames, closest to approval today. They overlap with the first set.
     write_past(db, data, "snapshot2025", changes="changes2025")
-    result["recent"] = summarise(score(db), LIST_RULES) | {"order": order_test(db)}
+    latest = score(db)
+    result["recent"] = summarise(latest, LIST_RULES) | {"order": order_test(db)}
+    result["automatic"] = still_automatic({"2022": earliest, "2023": table, "2025": latest})
+    result["automatic"]["latest"] = still_automatic({"2025": latest})
     result["groups"] = {}
     for name, part in table.groupby("group"):
         cases = part[part.corrected]

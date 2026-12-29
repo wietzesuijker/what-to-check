@@ -57,3 +57,30 @@ def test_company_counts_other_visits_beside_isolated_finds_whatever_became_of_th
     result = backtest.company(db, past)
     assert result["corrected"] == 3
     assert result["rules"]["beside"][:2] == [round(2 / 3, 4)] * 2
+
+
+def test_still_automatic_counts_a_record_once_and_compares_within_its_snapshot():
+    columns = ["id", "species", "corrected", "expert", "listed", "far_2", "off_season", "photo"]
+    old = pd.DataFrame(
+        [
+            (1, "a", True, False, True, True, False, False),
+            (2, "a", True, True, True, True, False, False),  # An expert approved the new name.
+            (3, "a", False, True, True, True, False, False),
+            (4, "a", False, False, False, False, False, False),
+            (5, "b", True, False, True, True, False, False),  # Nothing to compare with.
+        ],
+        columns=columns,
+    )
+    new = pd.DataFrame(
+        [
+            (1, "a", True, False, True, True, False, False),
+            (6, "a", True, False, False, False, False, True),
+            (3, "a", False, True, True, True, False, False),
+        ],
+        columns=columns,
+    )
+    result = backtest.still_automatic({"old": old, "new": new})
+    assert (result["corrected"], result["species"], result["photo"]) == (2, 1, 1)
+    # Record 1 against half of the others in the old snapshot, record 6 against all in the new one.
+    # One species in two snapshots is resampled as one, so the interval has no width.
+    assert result["rules"]["far_2"] == [0.5, 0.75, 0.6667, 0.6667, 0.6667]
