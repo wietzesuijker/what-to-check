@@ -47,8 +47,8 @@ const dutch = {
     ['Is dat met weinig controles op te lossen?', '50 soorten met 1.000 goedkeuringen', '44 soorten met 1.450'],
     ['Begint het seizoen later zonder kenners?', '2 dagen', '1,3 dag'],
     ['Mist minstens drie kwart van de downloads van GBIF de status van goedkeuring?', 'Ondergrens 75%', '74,7% (72,8–76,4)'],
-    ['Verschuift de noordgrens van soorten in Nederland anders als alleen goedkeuringen door kenners tellen?', 'Verschil van 5 km per decennium, met een marge voorbij 2 km', 'Met alleen kenners 1,9 km per decennium meer naar het noorden (0,5–3,0), over 1.048 soorten waarvan het automatische aandeel sterk groeide. Geteld per vak in plaats van per foto, achteraf berekend, draait de richting om'],
-    ['Werkt het aantal foto’s rond de datum daarvoor beter dan het aandeel van de meldingen van de soort?', '5 punten meer in de top 10, ondergrens boven 0 in 2024 en 2025', '−0,8 punt (−3,2 tot 1,9) en +0,4 punt (−1,7 tot 2,8). De volgorde op de kaart bleef zoals die was'],
+    ['Verschuift de noordgrens van soorten in Nederland anders als alleen goedkeuringen door kenners tellen?', 'Verschil van 5 km per decennium, met een marge voorbij 2 km', 'Met alleen kenners 1,9 km per decennium meer naar het noorden (0,5–3,0), over 1.048 soorten waarvan het aandeel zonder kenner sterk groeide. Geteld per vak in plaats van per foto, achteraf berekend, draait de richting om'],
+    ['Voorspelt het aantal foto’s rond de datum eerste foto’s beter dan het aandeel van de meldingen van de soort?', '5 punten meer in de top 10, ondergrens boven 0 in 2024 en 2025', '−0,8 punt (−3,2 tot 1,9) en +0,4 punt (−1,7 tot 2,8). De volgorde op de kaart bleef zoals die was'],
   ],
 };
 
@@ -97,7 +97,7 @@ const english = {
     ['Does the season start later without experts?', '2 days', '1.3 days'],
     ['Do at least three quarters of downloads from GBIF lack the approval status?', 'Lower limit 75%', '74.7% (72.8–76.4)'],
     ['Does the northern limit of species in the Netherlands shift differently when only expert approvals count?', 'A difference of 5 km per decade, with a margin beyond 2 km', 'With experts alone 1.9 km per decade more to the north (0.5–3.0), over 1,048 species whose automatic share grew strongly. Counted per square instead of per photo, calculated afterwards, the direction reverses'],
-    ['Does the number of photos around the date work better for that than the share of the species’ records?', '5 points more in the top 10, lower limit above 0 in 2024 and 2025', '−0.8 points (−3.2 to 1.9) and +0.4 points (−1.7 to 2.8). The order on the map stayed as it was'],
+    ['Does the number of photos around the date predict first photos better than the share of the species’ records?', '5 points more in the top 10, lower limit above 0 in 2024 and 2025', '−0.8 points (−3.2 to 1.9) and +0.4 points (−1.7 to 2.8). The order on the map stayed as it was'],
   ],
 };
 
