@@ -288,15 +288,13 @@ function fill(box) {
     el('p', { class: 'square-actions' }, button(t('close'), () => { picked = null; mark(); panel(); note(); }),
       el('button', { type: 'button', class: 'link mobile-only', onclick: () => { $('map').closest('figure').scrollIntoView({ block: 'start' }); $('map').focus({ preventScroll: true }); } }, t('backToMap')))];
   if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[found?.state ?? 'none']));
-  if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t(!found || ticked('alone') || ticked('nophoto') ? 'nothing' : 'squareNone')));
+  const field = species === null && group === 'all' && fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: gapColumn(column()), autoOpen: openField,
+    onPickSquare: (sq, open) => { autoField = Boolean(open); if (byFinger.matches) zoom(sq); pick(sq); $('square').scrollIntoView({ block: 'start' }); } });
+  if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t(!found || ticked('alone') || ticked('nophoto') ? 'nothing' : 'squareNone')), ...(field ? [field] : []));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
   parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())), el('p', { class: 'note' }, t('squareCare')),
     squareCsvButton({ square: picked, wanted: group === 'all' ? Object.keys(meta.groups) : [group], meta, only: () => TICKS.filter(ticked), fits }));
-  if (group === 'all') {
-    const field = fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: gapColumn(column()), autoOpen: openField,
-      onPickSquare: (sq, open) => { autoField = Boolean(open); if (byFinger.matches) zoom(sq); pick(sq); $('square').scrollIntoView({ block: 'start' }); } });
-    return box.replaceChildren(...parts, ...(field ? [field] : []), el('p', {}, t('chooseGroup')), rowsOfGroups());
-  }
+  if (group === 'all') return box.replaceChildren(...parts, ...(field ? [field] : []), el('p', {}, t('chooseGroup')), rowsOfGroups());
   const rank = ([index, , photo, , flags]) => (data.species[index][2] ? 0 : 4) + (flags & 1 ? 0 : 2) + (photo ? 0 : 1);
   const matched = data.lone.filter((row) => row[1] === picked && fits(row));
   if (ticked('nophoto') && data.season) return box.replaceChildren(...parts, ...seasonedGroupNodes(matched, data, firstOf, speciesItem));

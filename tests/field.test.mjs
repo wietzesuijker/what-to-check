@@ -57,6 +57,8 @@ test('seasonNeighbors counts species in season over all groups, inside the map a
   assert.deepEqual(seasonNeighbors(0, files, squares, at, undefined, 35), [[2, 2], [1, 1]]);
   assert.deepEqual(seasonNeighbors(0, files, squares, at, (r) => !(r[4] & 2), 35), [[2, 1], [1, 1]]);
   assert.deepEqual(seasonNeighbors(0, files, squares, at, undefined, 5), []);
+  const east = { season: [winter, winter, winter], lone: [row(0, 1), row(1, 1), row(2, 1)] };
+  assert.deepEqual(seasonNeighbors(0, [...files, east], squares, at, undefined, 35), [[1, 4], [2, 2]]);
 });
 
 test('gapColumn finds the count of species without a photo for every filter', () => {

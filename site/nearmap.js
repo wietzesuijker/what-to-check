@@ -103,7 +103,7 @@ export function renderNearMap({ container, loc, km, rows, meta, pinnedSquare, ac
   }
   const m = buildNearMapModel({ loc, km, rows, meta, group });
   // One stop for the Tab key, arrow keys move between squares. A redraw keeps the focus in the map.
-  const held = container.contains(document.activeElement);
+  const held = container.contains(document.activeElement) ? document.activeElement.tagName : null;
   const has = (square) => m.active.some((cell) => cell.square === square);
   const entry = [held ? Number(document.activeElement.dataset.square ?? pinnedSquare ?? activeSquare) : null, pinnedSquare, activeSquare]
     .find((square) => square !== null && has(square)) ?? m.active[0]?.square;
@@ -195,5 +195,5 @@ export function renderNearMap({ container, loc, km, rows, meta, pinnedSquare, ac
 
   container.hidden = false;
   container.replaceChildren(el('div', { class: 'plate near-plate' }, map), info);
-  if (held) rects.get(entry)?.focus({ preventScroll: true });
+  if (held) (info.querySelector(held) ?? rects.get(entry))?.focus({ preventScroll: true });
 }
