@@ -1,6 +1,7 @@
 import { el, load, options, remember, svg, undelta } from './dom.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
+import { fieldTodayControl, seasonShare, seasonSpark, seasonedGroupNodes } from './field.js';
 import { bindMapLocate } from './near.js';
 import { squareCsvButton } from './tables.js';
 import { CITIES, bare, common, groupName, placeName, plain, provinceLink, recordUrl, tags, title } from './names.js';
@@ -8,7 +9,7 @@ import { CITIES, bare, common, groupName, placeName, plain, provinceLink, record
 const STEPS = 4;
 const $ = (id) => document.getElementById(id);
 // The group on the map changes together with its data. The form can already show the next one.
-let meta, data, group, expert, picked = null, species = null, values = new Map(), at, frame, near = null, mapLocate;
+let meta, data, group, expert, picked = null, species = null, values = new Map(), at, frame, near = null, mapLocate, autoField = false;
 
 const form = () => $('map-filters').elements;
 // The order in which the counts in g/all.json combine these filters.
@@ -195,11 +196,14 @@ const button = (text, onclick) => el('button', { type: 'button', class: 'link', 
 function speciesItem([index, , photo, noPhoto, flags, newest, year]) {
   const names = data.species[index];
   const counts = [photo && t('withPhoto', num(photo)), noPhoto && t('withoutPhoto', num(noPhoto))].filter(Boolean).join(', ');
-  const notes = [!photo && t('needsVisit', year), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
+  const encoded = !photo ? data.season?.[index] : '';
+  const share = encoded ? seasonShare(encoded) : null;
+  const notes = [!photo && t('needsVisit', year), share !== null && t('seasonShareNote', num(share)), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
   return el('li', {},
     el('p', { class: 'species' }, title(names), ' ', tags(names)),
-    el('p', { class: 'note' }, `${counts}. ${notes} `, newest && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null,
-      newest ? [' ', el('a', { href: recordUrl(newest), rel: 'noopener' }, t('openNewest'))] : null));
+    el('p', { class: encoded ? 'field-meta' : 'note' }, encoded ? seasonSpark(encoded) : null,
+      el('span', { class: 'note' }, `${counts}. ${notes} `, newest && (flags & 1 || names[2]) ? checkLink(names[0], flags & 1 ? 'unusual' : 'gap') : null,
+        newest ? [' ', el('a', { href: recordUrl(newest), rel: 'noopener' }, t('openNewest'))] : null)));
 }
 
 // Every choice is in the address, so a view can be shared.
@@ -277,6 +281,7 @@ function panel() {
 }
 
 function fill(box) {
+  const openField = autoField; autoField = false;
   if (picked === null) return box.replaceChildren(...overview());
   const found = values.get(picked);
   const parts = [el('h2', {}, placeName(meta.squares[picked], meta)),
@@ -287,10 +292,15 @@ function fill(box) {
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
   parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())), el('p', { class: 'note' }, t('squareCare')),
     squareCsvButton({ square: picked, wanted: group === 'all' ? Object.keys(meta.groups) : [group], meta, only: () => TICKS.filter(ticked), fits }));
-  if (group === 'all') return box.replaceChildren(...parts, el('p', {}, t('chooseGroup')), rowsOfGroups());
+  if (group === 'all') {
+    const field = fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: column() | 4, autoOpen: openField,
+      onPickSquare: (sq, open) => { autoField = Boolean(open); if (byFinger.matches) zoom(sq); pick(sq); $('square').scrollIntoView({ block: 'start' }); } });
+    return box.replaceChildren(...parts, ...(field ? [field] : []), el('p', {}, t('chooseGroup')), rowsOfGroups());
+  }
   const rank = ([index, , photo, , flags]) => (data.species[index][2] ? 0 : 4) + (flags & 1 ? 0 : 2) + (photo ? 0 : 1);
-  const rows = data.lone.filter((row) => row[1] === picked && fits(row))
-    .sort((a, b) => rank(a) - rank(b) || (b[6] ?? 0) - (a[6] ?? 0) || common(data.species[a[0]]).localeCompare(common(data.species[b[0]]), lang()));
+  const matched = data.lone.filter((row) => row[1] === picked && fits(row));
+  if (ticked('nophoto') && data.season) return box.replaceChildren(...parts, ...seasonedGroupNodes(matched, data, firstOf, speciesItem));
+  const rows = matched.sort((a, b) => rank(a) - rank(b) || (b[6] ?? 0) - (a[6] ?? 0) || common(data.species[a[0]]).localeCompare(common(data.species[b[0]]), lang()));
   box.replaceChildren(...parts, ...firstOf(60, rows, speciesItem, { class: 'list' }));
 }
 
@@ -320,22 +330,18 @@ function pick(square) {
   mark(); panel(); note();
 }
 function under(event) {
-  const map = $('map');
-  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(map.getScreenCTM().inverse());
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform($('map').getScreenCTM().inverse());
   return at.get(`${Math.floor(point.x / frame.EW) + frame.left},${frame.top - Math.floor(point.y / frame.NS)}`);
 }
-
 function hover(event) {
   if (event.pointerType === 'touch') return;
-  const tip = $('map-tip');
-  const square = under(event);
+  const tip = $('map-tip'), square = under(event);
   tip.hidden = !values.has(square);
   if (tip.hidden) return;
   tip.replaceChildren(el('b', {}, describe(square)), ` ${placeName(meta.squares[square], meta)}`);
-  const frame = $('map').parentElement.getBoundingClientRect();
-  const x = event.clientX - frame.left;
-  tip.style.left = `${Math.min(x + 14, frame.width - tip.offsetWidth)}px`;
-  tip.style.top = `${event.clientY - frame.top + 18}px`;
+  const box = $('map').parentElement.getBoundingClientRect();
+  tip.style.left = `${Math.min(event.clientX - box.left + 14, box.width - tip.offsetWidth)}px`;
+  tip.style.top = `${event.clientY - box.top + 18}px`;
 }
 
 function keys(event) {
@@ -389,8 +395,7 @@ function visit([name, x, y]) {
   const square = at.get(`${x},${y}`);
   if (!values.has(square)) { $('find-note').textContent = t('placeNone', name); return; }
   if (byFinger.matches) zoom(square);
-  pick(square);
-  reveal();
+  pick(square); reveal();
 }
 
 // Goes to a species, or to the square of a town.
@@ -418,8 +423,7 @@ async function find(text) {
 }
 
 function syncMapMore() {
-  const open = $('map-filters').classList.contains('all');
-  const active = open ? 0 : TICKS.filter(ticked).length;
+  const active = $('map-filters').classList.contains('all') ? 0 : TICKS.filter(ticked).length;
   $('map-more-filters').textContent = active ? t('moreFiltersCount', active) : t('moreFilters');
 }
 function allMapFilters(open) {
@@ -459,12 +463,9 @@ export function init(loaded, report) {
     done.catch((error) => { if (mine === latest) fail(error); });
   });
   $('map-more-filters').addEventListener('click', () => allMapFilters(!$('map-filters').classList.contains('all')));
-  mapLocate = bindMapLocate({
-    getMeta: () => meta,
-    isHidden: () => $('view-kaart').hidden,
+  mapLocate = bindMapLocate({ getMeta: () => meta, isHidden: () => $('view-kaart').hidden,
     onNote: (text) => { $('find-note').textContent = text; },
-    onSquare: (square) => { if (byFinger.matches) zoom(square); pick(square); $('map').closest('figure').scrollIntoView({ block: 'start' }); },
-  });
+    onSquare: (square) => { if (byFinger.matches) zoom(square); pick(square); $('map').closest('figure').scrollIntoView({ block: 'start' }); } });
   $('map-filters').addEventListener('submit', (event) => event.preventDefault());
   // While its suggestions are open, Safari sends no change event on Enter, only a late one when the field is left.
   let sought;
