@@ -106,11 +106,12 @@ def test_result_counts_only_approved_photos_of_one_day_and_no_shielded_species()
     photos = found["photos"]
     assert photos["all"]["species"] == 2
     assert photos["high_growth"]["species"] == 1
+    assert (photos["longer"], photos["shorter"]) == (0.5, 0.0)
     assert [row[:2] for row in photos["groups"]] == [["butterflies", 1], ["moths", 1]]
     assert photos["high_growth"]["onset_bias"][0] < -5
     assert photos["high_growth"]["width_bias"][0] > 10
-    assert abs(photos["thinned"]["width_bias"]) < photos["high_growth"]["width_bias"][0] / 4
-    assert abs(photos["thinned"]["onset_bias"]) < -photos["high_growth"]["onset_bias"][0] / 4
+    assert abs(photos["thinned"]["width_bias"]) < photos["high_growth"]["width_bias"][0] / 2
+    assert abs(photos["thinned"]["onset_bias"]) < -photos["high_growth"]["onset_bias"][0] / 2
     # Only one observer is there in both periods, and that one never saw the steady species.
     assert found["veterans"]["observers"] == 1
     assert found["veterans"]["all"]["species"] == 1

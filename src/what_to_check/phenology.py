@@ -344,6 +344,8 @@ def result(db: duckdb.DuckDBPyConnection) -> dict:
             "corr_width": round(float(np.corrcoef(photos.width_bias, photos.d_auto)[0, 1]), 2)
             if len(photos) > 2
             else 0.0,
+            "longer": round(float((photos.width_bias > 0).mean()), 4),
+            "shorter": round(float((photos.width_bias < 0).mean()), 4),
             "groups": group_rows,
             "thinned": thinned(hist, np.random.default_rng(7)),
         },
