@@ -128,10 +128,38 @@ def test_result_counts_only_approved_photos_of_one_day_and_no_shielded_species()
     assert years[2025] == [2, round(73 / 134 / 2, 4), 5.0]
 
 
-def test_median_and_its_margin_follow_the_middle_value():
-    values = np.array([0.0, 1.0, 2.0, 3.0, 100.0])
-    median, low, high = phenology._boot_median(values, np.random.default_rng(1))
-    assert median == 2.0
+def yearly_of(*trends):
+    """Species whose expert trend is a straight line and whose trend over all photos is flat."""
+    years = np.arange(11.0)
+    return np.stack([[0 * years, t * years, 0 * years, -t * years] for t in trends])
+
+
+def test_median_and_its_margin_follow_the_middle_species():
+    found = phenology.medians(yearly_of(0, 0.1, 0.2, 0.3, 10), np.random.default_rng(1))
+    middle, low, high = found["onset_bias"]
+    assert middle == 2.0
     assert low < 2.0 < high
+    assert found["width_expert"][0] == found["width_bias"][0] == -2.0
+    assert found["onset_all"] == [0.0, 0.0, 0.0]
+
+
+def test_margin_grows_when_one_year_moves_every_species():
+    calm = yearly_of(*[0.2] * 200)
+    warm = calm.copy()
+    warm[:, 1, 10] += 30
+    steady = phenology.medians(calm, np.random.default_rng(1))["onset_bias"]
+    moved = phenology.medians(warm, np.random.default_rng(1))["onset_bias"]
+    assert steady == [2.0, 2.0, 2.0]
+    assert moved[1] <= 2.0
+    assert moved[2] > moved[0] > 5
+
+
+def test_a_missing_year_does_not_change_a_straight_trend():
+    yearly = yearly_of(0.5)
+    yearly[..., [0, 4]] = np.nan
+    assert phenology.slopes(yearly, np.ones(11))[0].tolist() == pytest.approx([0, 5, 0, -5])
+
+
+def test_no_species_is_an_error():
     with pytest.raises(ValueError, match="no species left"):
-        phenology._boot_median(np.array([]), np.random.default_rng(1))
+        phenology._summarise(phenology.species_trends(pd.DataFrame()), np.random.default_rng(1))
