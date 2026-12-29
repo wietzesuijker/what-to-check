@@ -78,13 +78,18 @@ export function buildNearMapModel({ loc, km, rows, meta, group }) {
   };
 }
 
-// The nearest drawn square in the direction of an arrow key.
+// Left and right walk all drawn squares row by row, so every square can be reached.
+// Up and down take the nearest square in that direction.
 export function nextCell(cells, from, key) {
-  const [dx, dy] = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[key];
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    const order = [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
+    return order[order.indexOf(from) + (key === 'ArrowRight' ? 1 : -1)] ?? null;
+  }
+  const dy = key === 'ArrowDown' ? 1 : -1;
   let best = null, least = Infinity;
   for (const cell of cells) {
-    const ahead = (cell.x - from.x) * dx + (cell.y - from.y) * dy;
-    const aside = Math.abs((cell.x - from.x) * dy) + Math.abs((cell.y - from.y) * dx);
+    const ahead = (cell.y - from.y) * dy;
+    const aside = Math.abs(cell.x - from.x);
     if (ahead > 0.01 && ahead + 2 * aside < least) { best = cell; least = ahead + 2 * aside; }
   }
   return best;
@@ -180,7 +185,7 @@ export function renderNearMap({ container, loc, km, rows, meta, pinnedSquare, ac
     info.append(
       el('p', {}, m.totalSquares
         ? t('nearMapSummary', placeLabel, num(m.totalSpots), num(m.totalSquares))
-        : t('nearMapEmpty', placeLabel)),
+        : rows.length ? t('nearMapOutside', num(rows.length)) : t('nearMapEmpty', placeLabel)),
     );
   }
   if (m.homeSquare >= 0) {

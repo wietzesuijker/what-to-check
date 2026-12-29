@@ -70,6 +70,14 @@ test('arrow keys move to the nearest square in their direction and stop at the e
   assert.equal(nextCell([a, b, c], a, 'ArrowLeft'), null);
 });
 
+test('every square can be reached from the first with the right arrow, also one far from the rest', () => {
+  const cells = [{ x: 90, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }, { x: 10, y: 10 }];
+  const seen = [];
+  for (let at = cells[1]; at; at = nextCell(cells, at, 'ArrowRight')) seen.push(at);
+  assert.equal(new Set(seen).size, cells.length);
+  assert.equal(nextCell(cells, cells[1], 'ArrowDown'), cells[3]);
+});
+
 test('the summary counts only squares that are drawn', () => {
   const m = buildNearMapModel({ loc: { lat: 52.0907, lon: 5.1214 }, km: Infinity, rows: [[[1, 0, 0]], [[2, 0, 3]]], meta: META, group: 'all' });
   assert.deepEqual([m.totalSpots, m.totalSquares, m.active.length], [1, 1, 1]);

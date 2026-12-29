@@ -23,7 +23,7 @@ const dutch = {
     ['Houden regel en volgorde stand bij de nieuwste naamswijzigingen, sinds oktober 2025?', 'Verhouding met ondergrens boven 1, en in de eerste 1.000 en 2.500 minstens zoveel wijzigingen als op afstand alleen', '2,5 keer (2,1–3,0), 11 tegen 6 en 24 tegen 11. Voor de volgorde is dit geen onafhankelijke toets, want de weging is deels op dezelfde periode gekozen'],
     ['Blijft het verschil in seizoenstrend weg bij even weinig willekeurige foto’s?', 'Hoogstens 20% van het verschil, voor lengte en begin', 'Minder dan 1%'],
     ['Houdt dat verschil stand als ook de jaren worden geloot?', 'Lengte: ondergrens boven 5 dagen per decennium, en één jaar weglaten verschuift die hoogstens een derde. Begin: bovengrens onder 0. Beide met twee rekenwijzen', '+10,1 (+5,7 tot +13,0) en −4,7 (−6,3 tot −2,7) dagen. Eén jaar weglaten verschuift de lengte hoogstens 10%. Met drie jaren tegelijk geloot, achteraf berekend, is de ondergrens voor de lengte 1,4, lager dan de eis van 5'],
-    ['Voorspelt de tijd van het jaar welke soorten zonder foto een eerste foto krijgen?', 'Meer in de top 10 dan op aantal foto’s zonder datum, ondergrens boven 0 in 2024 en 2025', '21,1 punten (18,9–23,5) en 21,6 punten (19,2–23,8) meer'],
+    ['Voorspelt de tijd van het jaar welke soorten zonder foto een eerste foto krijgen?', 'Volgorde op aantal foto’s rond de datum: meer in de top 10 dan op aantal foto’s zonder datum, ondergrens boven 0 in 2024 en 2025', '21,1 punten (18,9–23,5) en 21,6 punten (19,2–23,8) meer'],
   ],
   failed: [
     ['Slaat een nieuwer fotomodel alarm bij fouten waar een ouder model zeker van was?', '40% van de fouten', '21%'],
@@ -71,7 +71,7 @@ const english = {
     ['Do the rule and the order hold for the newest name changes, since October 2025?', 'Ratio with a lower limit above 1, and in the first 1,000 and 2,500 at least as many changes as by distance alone', '2.5 times (2.1–3.0), 11 against 6 and 24 against 11. For the order this is no independent test, as the weighing was partly chosen on the same period'],
     ['Does the difference in season trend stay away with equally few random photos?', 'At most 20% of the difference, for length and onset', 'Under 1%'],
     ['Does that difference hold when years are drawn too?', 'Length: lower limit above 5 days per decade, and leaving out one year shifts it by a third at most. Onset: upper limit below 0. Both with two methods', '+10.1 (+5.7 to +13.0) and −4.7 (−6.3 to −2.7) days. Leaving out one year shifts the length by 10% at most. Drawn three years at a time, calculated afterwards, the lower limit for length is 1.4, below the required 5'],
-    ['Does the time of year predict which photo-less species get a first photo?', 'More in the top 10 than by number of photos without a date, lower limit above 0 in 2024 and 2025', '21.1 points (18.9–23.5) and 21.6 points (19.2–23.8) more'],
+    ['Does the time of year predict which photo-less species get a first photo?', 'Order by number of photos around the date: more in the top 10 than by number of photos without a date, lower limit above 0 in 2024 and 2025', '21.1 points (18.9–23.5) and 21.6 points (19.2–23.8) more'],
   ],
   failed: [
     ['Does a newer photo model raise the alarm at mistakes an older one was sure of?', '40% of the mistakes', '21%'],

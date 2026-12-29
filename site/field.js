@@ -63,42 +63,44 @@ export function sortFieldRows(rows, seasons, species, bin = todayBin()) {
   });
 }
 
-// Neighboring in-frame squares (3x3) that have photo-less species in g/all.json.
-export function nearbyPhotoGapSquares(square, allBy, squares, at, column = 6) {
+// Columns 6 to 9 of g/all.json count the species without a photo, 2 to 5 count all of them.
+export const gapColumn = (column) => (column < 6 ? column + 4 : column);
+
+// The up to eight squares around a square that lie inside the map.
+export function squaresAround(square, squares, at) {
   const [x, y] = squares[square];
-  const counts = new Map();
-  for (const row of allBy) {
-    const n = row[column];
-    if (n) counts.set(row[0], (counts.get(row[0]) ?? 0) + n);
-  }
   const found = [];
   for (let dx = -1; dx <= 1; dx++) {
     for (let dy = -1; dy <= 1; dy++) {
-      if (!dx && !dy) continue;
-      const sq = at.get(`${x + dx},${y + dy}`);
-      if (sq !== undefined && inFrame(squares[sq]) && counts.get(sq)) found.push([sq, counts.get(sq)]);
+      const sq = dx || dy ? at.get(`${x + dx},${y + dy}`) : undefined;
+      if (sq !== undefined && inFrame(squares[sq])) found.push(sq);
     }
   }
-  return found.sort((a, b) => b[1] - a[1]);
+  return found;
+}
+
+// The neighbouring squares with most species in season without a photo, over all given group files.
+export function seasonNeighbors(square, files, squares, at, fits = () => true, bin = todayBin()) {
+  const counts = new Map();
+  for (const file of files) {
+    for (const row of file.lone) {
+      if (row[2] || !fits(row, file) || !((seasonShare(file.season?.[row[0]], bin) ?? -1) >= ACTIVE_PCT)) continue;
+      counts.set(row[1], (counts.get(row[1]) ?? 0) + 1);
+    }
+  }
+  return squaresAround(square, squares, at).filter((sq) => counts.has(sq))
+    .map((sq) => [sq, counts.get(sq)]).sort((a, b) => b[1] - a[1]);
 }
 
 // One-tap cross-group field checklist inside a selected square when group === 'all'.
 export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickSquare, fits = () => true, column = 6, autoOpen = false }) {
-  const wanted = [];
-  for (const row of allBy) if (row[0] === square && row[column]) wanted.push(groupNames[row[1]]);
+  const groupsIn = (chosen) => [...new Set(allBy.filter((row) => row[column] && chosen.includes(row[0])).map((row) => groupNames[row[1]]))];
+  const wanted = groupsIn([square]);
+  const others = groupsIn(squaresAround(square, meta.squares, at)).filter((name) => !wanted.includes(name));
+  if (!wanted.length && !others.length) return null;
   const box = el('div', { class: 'field-today' });
   const bin = todayBin();
   const dateText = todayLabel();
-
-  if (!wanted.length) {
-    const neighbors = nearbyPhotoGapSquares(square, allBy, meta.squares, at, column);
-    if (!neighbors.length) return null;
-    const [bestSq, bestN] = neighbors[0];
-    box.append(el('p', { class: 'note' }, t('fieldNoneHere'), ' ',
-      el('button', { type: 'button', class: 'link', onclick: () => onPickSquare(bestSq, true) },
-        t('fieldNeighbor', placeName(meta.squares[bestSq], meta), num(bestN)))));
-    return box;
-  }
 
   const listBox = el('div', { id: 'field-today-list', class: 'field-list', hidden: true });
   const status = el('span', { role: 'status', class: 'note' });
@@ -112,6 +114,17 @@ export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickS
       el('p', { class: 'field-meta' }, seasonSpark(encoded, bin), el('span', { class: 'note' }, `${groupName(group)} · ${t('needsVisit', year)}${pctText}${extra}`)));
   };
 
+  const itemsHere = (files) => files.flatMap((file, i) => file.lone
+    .filter((row) => row[1] === square && !row[2] && fits(row, file))
+    .map((row) => ({
+      names: file.species[row[0]],
+      group: wanted[i],
+      year: row[6],
+      far: Boolean(row[4] & 1),
+      encoded: file.season?.[row[0]] ?? '',
+      share: seasonShare(file.season?.[row[0]], bin),
+    })));
+
   const toggle = async () => {
     if (busy || !box.isConnected) return;
     if (loaded) {
@@ -123,24 +136,18 @@ export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickS
     busy = true;
     btn.setAttribute('aria-busy', 'true');
     status.textContent = ` ${t('loading')}`;
-    let files;
-    try { files = await Promise.all(wanted.map((name) => load(`g/${name}`))); }
-    catch { if (box.isConnected) status.textContent = ` ${t('failed')}`; return; }
+    const read = (names) => Promise.all(names.map((name) => load(`g/${name}`)));
+    let files, items, active;
+    try {
+      files = await read(wanted);
+      items = itemsHere(files);
+      active = items.filter((it) => (it.share ?? -1) >= ACTIVE_PCT);
+      if (!active.length) files = files.concat(await read(others));
+    } catch { if (box.isConnected) status.textContent = ` ${t('failed')}`; return; }
     finally { busy = false; btn.removeAttribute('aria-busy'); }
     if (!box.isConnected) return;
     status.textContent = '';
-    const items = files.flatMap((file, i) => file.lone
-      .filter((row) => row[1] === square && !row[2] && fits(row, file))
-      .map((row) => ({
-        names: file.species[row[0]],
-        group: wanted[i],
-        year: row[6],
-        far: Boolean(row[4] & 1),
-        encoded: file.season?.[row[0]] ?? '',
-        share: seasonShare(file.season?.[row[0]], bin),
-      })));
-    const active = items.filter((it) => (it.share ?? -1) >= ACTIVE_PCT)
-      .sort((a, b) => b.share - a.share || (b.names[2] ? 1 : 0) - (a.names[2] ? 1 : 0) || Number(b.far) - Number(a.far) || (b.year ?? 0) - (a.year ?? 0) || common(a.names).localeCompare(common(b.names), lang()));
+    active.sort((a, b) => b.share - a.share || (b.names[2] ? 1 : 0) - (a.names[2] ? 1 : 0) || Number(b.far) - Number(a.far) || (b.year ?? 0) - (a.year ?? 0) || common(a.names).localeCompare(common(b.names), lang()));
     const quiet = items.length - active.length;
     if (active.length) {
       const shown = active.slice(0, 12);
@@ -158,16 +165,13 @@ export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickS
       parts.push(el('p', { class: 'note' }, t('photoCare')));
       listBox.replaceChildren(...parts);
     } else {
-      const inSeason = files.flatMap((file) => file.lone
-        .filter((row) => !row[2] && fits(row, file) && (seasonShare(file.season?.[row[0]], bin) ?? -1) >= ACTIVE_PCT)
-        .map((row) => [row[1], 0, 1]));
-      const neighbors = nearbyPhotoGapSquares(square, inSeason, meta.squares, at, 2);
-      const parts = [el('p', { class: 'note' }, t('fieldNoneToday', dateText, num(items.length)))];
+      const neighbors = seasonNeighbors(square, files, meta.squares, at, fits, bin);
+      const parts = items.length ? [el('p', { class: 'note' }, t('fieldNoneToday', dateText, num(items.length)))] : [];
       if (neighbors.length) {
         const [bestSq, bestN] = neighbors[0];
         parts.push(el('p', {}, el('button', { type: 'button', class: 'link', onclick: () => onPickSquare(bestSq, true) },
           t('fieldNeighbor', placeName(meta.squares[bestSq], meta), num(bestN)))));
-      }
+      } else parts.push(el('p', { class: 'note' }, t('fieldNoNeighbor', dateText)));
       listBox.replaceChildren(...parts);
     }
     loaded = true; open = true;
@@ -175,7 +179,8 @@ export function fieldTodayControl({ square, groupNames, allBy, meta, at, onPickS
     btn.setAttribute('aria-expanded', 'true');
   };
 
-  const btn = el('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'field-today-list', onclick: toggle }, t('fieldTodayButton', dateText));
+  const btn = el('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'field-today-list', onclick: toggle }, t(wanted.length ? 'fieldTodayButton' : 'fieldSearchNear', dateText));
+  if (!wanted.length) box.append(el('p', { class: 'note' }, t('fieldNoneHere')));
   box.append(el('p', { class: 'field-action' }, btn, status), listBox);
   if (autoOpen) queueMicrotask(toggle);
   return box;

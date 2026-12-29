@@ -1,7 +1,7 @@
 import { el, load, options, remember, svg, undelta } from './dom.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
-import { fieldTodayControl, seasonShare, seasonSpark, seasonedGroupNodes, shareNote } from './field.js';
+import { fieldTodayControl, gapColumn, seasonShare, seasonSpark, seasonedGroupNodes, shareNote } from './field.js';
 import { bindMapLocate } from './near.js';
 import { squareCsvButton } from './tables.js';
 import { CITIES, bare, common, groupName, placeName, plain, provinceLink, recordUrl, tags, title } from './names.js';
@@ -293,7 +293,7 @@ function fill(box) {
   parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())), el('p', { class: 'note' }, t('squareCare')),
     squareCsvButton({ square: picked, wanted: group === 'all' ? Object.keys(meta.groups) : [group], meta, only: () => TICKS.filter(ticked), fits }));
   if (group === 'all') {
-    const field = fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: column() + (ticked('nophoto') ? 0 : 4), autoOpen: openField,
+    const field = fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: gapColumn(column()), autoOpen: openField,
       onPickSquare: (sq, open) => { autoField = Boolean(open); if (byFinger.matches) zoom(sq); pick(sq); $('square').scrollIntoView({ block: 'start' }); } });
     return box.replaceChildren(...parts, ...(field ? [field] : []), el('p', {}, t('chooseGroup')), rowsOfGroups());
   }
