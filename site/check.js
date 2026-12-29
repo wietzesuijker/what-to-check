@@ -7,6 +7,7 @@ import { once } from './tables.js';
 import { DEFAULT_RADIUS, RADII, formatNearParam, nextRadius, parseNearParam, shareLabel, squareDistanceKm } from './locate.js';
 import { createLightbox } from './lightbox.js';
 import { createNear } from './near.js';
+import { renderNearMap } from './nearmap.js';
 import { common, groupName, placeName, recordUrl, title } from './names.js';
 
 const SIZE = 12;
@@ -22,7 +23,7 @@ let rows = [], first = 0, chosen = 0;
 // The address names the record once the visitor has moved, so a reload or a shared link opens it.
 let moved = false, noting, written;
 // The record a link asked for, as long as the list lacks it and the visitor has not moved on.
-let missing, distCache = null;
+let missing, distCache = null, pinnedSquare = null, nearRows = [];
 
 const KEY = 'seen';
 // Record number to 'looked' or 'opened', kept in this browser.
@@ -40,7 +41,7 @@ const near = createNear({
   isHidden: () => $('view-nakijken').hidden,
   isProvinceAll: () => form().province.value === 'all',
   onApply: () => {
-    distCache = null; moved = false;
+    distCache = null; pinnedSquare = null; moved = false;
     form().province.value = 'all';
     setOwn('province', 'all');
     if (!form().km.value) form().km.value = String(DEFAULT_RADIUS);
@@ -49,7 +50,7 @@ const near = createNear({
     draw(); keep();
   },
   onClear: ({ redraw }) => {
-    distCache = null;
+    distCache = null; pinnedSquare = null;
     if (form().order.value === 'near') form().order.value = 'far';
     if (redraw) { moved = false; draw(); keep(); }
   },
@@ -73,11 +74,12 @@ function awayText(square) {
   return away === 0 ? t('sameSpot') : t('awayFrom', num(Math.max(1, Math.round(away))), shortLocation());
 }
 
-function filtered(list = form().list.value, { useRadius = true } = {}) {
+function filtered(list = form().list.value, { useRadius = true, usePinned = true } = {}) {
   const { group, province, species, red, alone, museum } = form();
   const gap = list === 'gap';
   const wanted = species.value.trim().toLowerCase();
   const limit = useRadius ? maxKm() : Infinity;
+  const pin = usePinned ? pinnedSquare : null;
   let found = data.records.filter((record) => {
     const [, index, square, , , , , , , , sources] = record;
     const names = data.species[index];
@@ -87,7 +89,8 @@ function filtered(list = form().list.value, { useRadius = true } = {}) {
       && (!red.checked || names[2]) && (!alone.checked || !sources)
       && (!museum.checked || data.specimens[`${index},${square}`])
       && (!wanted || names[0].toLowerCase().includes(wanted) || names[1]?.toLowerCase().includes(wanted))
-      && (limit === Infinity || distOf(square) <= limit);
+      && (limit === Infinity || distOf(square) <= limit)
+      && (pin === null || square === pin);
   });
   const rank = (row) => SEVERITY.indexOf(data.species[row[1]][2]);
   if (gap) found = found.sort((a, b) => rank(a) - rank(b));
@@ -154,6 +157,10 @@ function draw(kept) {
   syncOrderOptions();
   near.sync();
   const loc = near.current();
+  if (!loc) pinnedSquare = null;
+  const unpinned = loc ? bySpot(filtered(form().list.value, { usePinned: false })) : [];
+  if (pinnedSquare !== null && !unpinned.some((row) => row[0][2] === pinnedSquare)) pinnedSquare = null;
+  nearRows = unpinned;
   const records = filtered();
   const gap = form().list.value === 'gap';
   const nearOrder = Boolean(loc) && form().order.value === 'near';
@@ -235,6 +242,12 @@ function record() {
   } else {
     lightbox?.close();
   }
+  renderNearMap({
+    container: $('near-map'), loc: near.current(), km: maxKm(), rows: nearRows, meta,
+    pinnedSquare, activeSquare: rows[chosen]?.[0][2] ?? null, group: form().group.value,
+    placeLabel: shortLocation(),
+    onPin: (sq) => { pinnedSquare = sq; moved = false; draw(); },
+  });
   progress();
 }
 
@@ -436,7 +449,12 @@ export function init(loaded) {
 
 export async function show(query) {
   data = await load('check');
-  if (!meta.places.length) load('places').then((list) => { meta.places = list; }, () => {});
+  if (!meta.places.length) {
+    load('places').then((list) => {
+      meta.places = list;
+      if (near.current()) record();
+    }, () => {});
+  }
   const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().list, [['unusual', t('listUnusual')], ['gap', t('listGap')]]);
   const wanted = query.get('group');
