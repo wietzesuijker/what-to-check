@@ -141,9 +141,10 @@ figcaption { margin-top: 1rem; color: var(--soft); font-size: 1rem; }
 .latin { font-weight: 400; color: var(--soft); }
 .note { color: var(--soft); font-size: 1rem; }
 .rank { display: grid; }
-.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(min(4.5rem, 20%), auto); gap: 1rem; align-items: center; min-height: 2.75rem; border-bottom: 1px solid var(--line); font-variant-numeric: lining-nums tabular-nums; }
-.rank button.link { padding-block: .55rem; text-align: left; }
-.rank span { text-align: right; color: var(--soft); }
+.rank li { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 1rem; align-items: center; min-height: 2.75rem; border-bottom: 1px solid var(--line); font-variant-numeric: lining-nums tabular-nums; }
+/* The numbers move to their own line once the longest word of a name leaves no room for them. */
+.rank button.link { flex: 1 1 min-content; padding-block: .55rem; text-align: left; }
+.rank span { min-width: min(4.5rem, 20%); text-align: right; color: var(--soft); }
 .square-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
 .field-today { display: grid; gap: .75rem; }
 .field-action { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
@@ -292,7 +293,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .prose h2:focus { outline: none; }
 .prose h1 { margin-bottom: 1.25rem; }
 .prose h2 { margin: 2.75rem 0 .7rem; }
-.text li { overflow-wrap: anywhere; }
+.text :is(p, li) { overflow-wrap: anywhere; }
 .prose p + p, .prose ul + p, .prose details + p { margin-top: .9rem; }
 .prose ul { list-style: disc; padding-left: 1.2rem; display: grid; gap: .45rem; margin-top: .7rem; }
 .prose table { width: 100%; margin-top: 1rem; }
@@ -347,8 +348,9 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
   .filters { gap: .6rem .75rem; margin-bottom: .9rem; }
   .filters label:not(.tick), .place-filter, .map-find { flex: 1 1 100%; max-width: none; }
   .filters label.half { flex: 1 1 8.5rem; max-width: none; }
-  .place-row { flex-wrap: nowrap; gap: .45rem; }
-  .combo { flex: 1 1 auto; width: auto; min-width: 0; }
+  .place-row { flex-wrap: wrap; gap: .45rem; }
+  .map-find input[type=search] { flex-basis: 6rem; }
+  .combo { flex: 1 1 6rem; width: auto; min-width: 0; }
   .suggestions { right: 0; width: auto; max-width: none; }
   #locate-me, #map-locate { padding-inline: .65rem; font-size: 1rem; }
   #radius-field { flex: 1 1 9rem; max-width: none; }
