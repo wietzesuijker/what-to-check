@@ -372,6 +372,11 @@ def main(data: Path, out: Path, archive: str) -> None:
             "revisit": json.loads((data / "revisit.json").read_text()),
             "photo_test": json.loads((data / "photo_test.json").read_text()),
             "rarity": json.loads((data / "rarity.json").read_text()),
+            **(
+                {"phenology": json.loads((data / "phenology.json").read_text())}
+                if (data / "phenology.json").exists()
+                else {}
+            ),
             "second_look": json.loads((data / "second_look.json").read_text()),
             "spread": new_squares(db, int(archive[:4]) - 1),
             "provinces": provinces,
