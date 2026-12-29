@@ -20,6 +20,8 @@ const dutch = {
     ['Zijn er genoeg met een foto?', '100 vondsten met een foto uit Naturalis', '197'],
     ['Keurt een model met afstand en aantal minder fouten goed?', '25% minder fouten, ondergrens boven 10%', '35,3% minder, maar het laat zeldzame soorten vallen. Niet aangeraden'],
     ['Keurt een kenner na een eerste foto in 2024 of 2025 iets goed op die plek?', 'Bij de helft, ook aan de ondergrens', '58,4% (56,2–60,6). Dat blijkt vooral het gewone aandeel bij foto’s. De tabel hierboven telt elk jaar apart en komt lager uit'],
+    ['Blijft het verschil in seizoenstrend weg bij even weinig willekeurige foto’s?', 'Hoogstens 20% van het verschil, voor lengte en begin', 'Minder dan 1%'],
+    ['Houdt dat verschil stand als ook de jaren worden geloot?', 'Voor de lengte een ondergrens boven 5 dagen per decennium, voor het begin een bovengrens onder 0, op twee manieren berekend, en geen enkel jaar dat het verschil in lengte meer dan een derde verschuift', '+10,1 (+5,7 tot +13,0) en −4,7 (−6,3 tot −2,7) dagen. De ruimste verschuiving door één jaar is 10%'],
   ],
   failed: [
     ['Slaat een nieuwer fotomodel alarm bij fouten waar een ouder model zeker van was?', '40% van de fouten', '21%'],
@@ -62,6 +64,8 @@ const english = {
     ['Do enough of them have a photo?', '100 finds with a photo from Naturalis', '197'],
     ['Does a model approve fewer mistakes with distance and number?', '25% fewer mistakes, lower limit above 10%', '35.3% fewer, but it drops rare species. Not advised'],
     ['Does an expert approve something at a place after a first photo in 2024 or 2025?', 'At half of them, also at the lower limit', '58.4% (56.2–60.6). That turns out to be mostly the usual share for photos. The table above counts each year apart and comes out lower'],
+    ['Does the difference in season trend stay away with equally few random photos?', 'At most 20% of the difference, for length and onset', 'Under 1%'],
+    ['Does that difference hold when years are drawn too?', 'For length a lower limit above 5 days per decade, for onset an upper limit below 0, calculated in two ways, and no single year that moves the difference in length by more than a third', '+10.1 (+5.7 to +13.0) and −4.7 (−6.3 to −2.7) days. The largest shift by one year is 10%'],
   ],
   failed: [
     ['Does a newer photo model raise the alarm at mistakes an older one was sure of?', '40% of the mistakes', '21%'],
