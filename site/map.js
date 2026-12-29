@@ -1,7 +1,7 @@
 import { el, load, options, remember, svg, undelta } from './dom.js';
 import { lang, num, pct, t } from './i18n.js';
 import { grid, inFrame } from './evidence.js';
-import { fieldTodayControl, seasonShare, seasonSpark, seasonedGroupNodes } from './field.js';
+import { fieldTodayControl, gapColumn, seasonShare, seasonSpark, seasonedGroupNodes, shareNote } from './field.js';
 import { bindMapLocate } from './near.js';
 import { squareCsvButton } from './tables.js';
 import { CITIES, bare, common, groupName, placeName, plain, provinceLink, recordUrl, tags, title } from './names.js';
@@ -198,7 +198,7 @@ function speciesItem([index, , photo, noPhoto, flags, newest, year]) {
   const counts = [photo && t('withPhoto', num(photo)), noPhoto && t('withoutPhoto', num(noPhoto))].filter(Boolean).join(', ');
   const encoded = !photo ? data.season?.[index] : '';
   const share = encoded ? seasonShare(encoded) : null;
-  const notes = [!photo && t('needsVisit', year), share !== null && t('seasonShareNote', num(share)), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
+  const notes = [!photo && t('needsVisit', year), share !== null && shareNote(share), flags & 1 && t('isFar'), flags & 2 && t('hasElsewhere')].filter(Boolean).join(' ');
   return el('li', {},
     el('p', { class: 'species' }, title(names), ' ', tags(names)),
     el('p', { class: encoded ? 'field-meta' : 'note' }, encoded ? seasonSpark(encoded) : null,
@@ -288,15 +288,13 @@ function fill(box) {
     el('p', { class: 'square-actions' }, button(t('close'), () => { picked = null; mark(); panel(); note(); }),
       el('button', { type: 'button', class: 'link mobile-only', onclick: () => { $('map').closest('figure').scrollIntoView({ block: 'start' }); $('map').focus({ preventScroll: true }); } }, t('backToMap')))];
   if (species !== null && found?.state !== 'auto') return box.replaceChildren(...parts, el('p', {}, t('squareStates')[found?.state ?? 'none']));
-  if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t(!found || ticked('alone') || ticked('nophoto') ? 'nothing' : 'squareNone')));
+  const field = species === null && group === 'all' && fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: gapColumn(column()), autoOpen: openField, empty: !found?.n,
+    onPickSquare: (sq, open) => { autoField = Boolean(open); if (byFinger.matches) zoom(sq); pick(sq); $('square').scrollIntoView({ block: 'start' }); } });
+  if (species === null && !found?.n) return box.replaceChildren(...parts, el('p', {}, t(!found || ticked('alone') || ticked('nophoto') ? 'nothing' : 'squareNone')), ...(field ? [field] : []));
   if (species !== null) return box.replaceChildren(...parts, el('ul', { class: 'list' }, data.lone.filter((row) => row[0] === species && row[1] === picked).map(speciesItem)));
   parts.push(el('p', {}, t('squareSummary', num(found.n), num(found.total), kept())), el('p', { class: 'note' }, t('squareCare')),
     squareCsvButton({ square: picked, wanted: group === 'all' ? Object.keys(meta.groups) : [group], meta, only: () => TICKS.filter(ticked), fits }));
-  if (group === 'all') {
-    const field = fieldTodayControl({ square: picked, groupNames: Object.keys(meta.groups), allBy: data.by, meta, at, fits, column: column() | 4, autoOpen: openField,
-      onPickSquare: (sq, open) => { autoField = Boolean(open); if (byFinger.matches) zoom(sq); pick(sq); $('square').scrollIntoView({ block: 'start' }); } });
-    return box.replaceChildren(...parts, ...(field ? [field] : []), el('p', {}, t('chooseGroup')), rowsOfGroups());
-  }
+  if (group === 'all') return box.replaceChildren(...parts, ...(field ? [field] : []), el('p', {}, t('chooseGroup')), rowsOfGroups());
   const rank = ([index, , photo, , flags]) => (data.species[index][2] ? 0 : 4) + (flags & 1 ? 0 : 2) + (photo ? 0 : 1);
   const matched = data.lone.filter((row) => row[1] === picked && fits(row));
   if (ticked('nophoto') && data.season) return box.replaceChildren(...parts, ...seasonedGroupNodes(matched, data, firstOf, speciesItem));

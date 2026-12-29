@@ -246,7 +246,7 @@ function record() {
     container: $('near-map'), loc: near.current(), km: maxKm(), rows: nearRows, meta,
     pinnedSquare, activeSquare: rows[chosen]?.[0][2] ?? null, group: form().group.value,
     placeLabel: shortLocation(),
-    onPin: (sq) => { pinnedSquare = sq; moved = false; draw(); },
+    onPin: (sq) => { pinnedSquare = sq; moved = false; draw(); keep(); },
   });
   progress();
 }
@@ -463,8 +463,10 @@ export async function show(query) {
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   options(form().km, [...RADII.map((r) => [String(r), t('withinKm', num(r))]), ['all', t('allCountry')]]);
   $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
+  const before = near.current();
   const loc = near.restore(parseNearParam(query.get('near')), query.get('place')?.trim() || '');
   distCache = null;
+  if (before?.lat !== loc?.lat || before?.lon !== loc?.lon) pinnedSquare = null;
   const kmParam = query.get('km');
   form().km.value = loc && (kmParam === 'all' || RADII.includes(Number(kmParam))) ? kmParam : String(DEFAULT_RADIUS);
   form().list.value = query.get('list') ?? START.list;
