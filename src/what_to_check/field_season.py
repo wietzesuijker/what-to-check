@@ -4,8 +4,8 @@ For species resting in a square on automatic approvals without a photo, only a n
 photo lets an expert judge the record. This module builds compact 36-period (10-day) seasonal
 profiles from dated records and runs a leak-free backtest on 2024 and 2025: for each first-photo
 visit in a square with more than ten photo-less candidates, it compares date-aware ordering
-(30-day circular window share from prior years) against date-blind ordering (Red List and invasive
-first, then latest year).
+(30-day circular window share from prior years) against a date-free ordering by how many photo
+records the species has in the country. Ties count as the middle of the tied places.
 Run as: python -m what_to_check.field_season data
 """
 
@@ -48,6 +48,12 @@ def encode_season(counts: np.ndarray) -> str:
         return ""
     shares = window_shares(arr[None, :])[0]
     return "".join(ALPHABET[min(35, int(round(s * 100)))] for s in shares)
+
+
+def middle_rank(values: np.ndarray, pos: int) -> float:
+    """Rank from the top, ties at the middle of their places so no order gains from them."""
+    ahead = (values > values[pos]).sum()
+    return float(ahead + ((values == values[pos]).sum() + 1) / 2)
 
 
 def quarter_of(day: int) -> str:
@@ -99,7 +105,8 @@ def evaluate_year(db: duckdb.DuckDBPyConnection, year: int) -> dict:
         """
         WITH sp AS (SELECT DISTINCT species FROM cand)
         SELECT r.species, least((r.day_start - 1) // 10, 35) AS b,
-          count(*) FILTER (WHERE r.expert) AS exp_n, count(*) AS all_n
+          count(*) FILTER (WHERE r.expert) AS exp_n, count(*) AS all_n,
+          count(*) FILTER (WHERE r.photos > 0) AS photo_n
         FROM records r SEMI JOIN sp USING (species)
         WHERE r.year < $year AND r.day_start IS NOT NULL AND r.day_start = r.day_end
         GROUP BY 1, 2
@@ -122,8 +129,10 @@ def evaluate_year(db: duckdb.DuckDBPyConnection, year: int) -> dict:
     sp_idx = {s: i for i, s in enumerate(sp_list)}
     exp_mat = np.zeros((len(sp_list), PERIODS), dtype=float)
     all_mat = np.zeros((len(sp_list), PERIODS), dtype=float)
+    photo_n = np.zeros(len(sp_list))
     for row in pheno.itertuples(index=False):
         i = sp_idx[row.species]
+        photo_n[i] += row.photo_n
         exp_mat[i, int(row.b)] = row.exp_n
         all_mat[i, int(row.b)] = row.all_n
     use_mat = np.where(exp_mat.sum(axis=1, keepdims=True) >= MIN_EXPERT, exp_mat, all_mat)
@@ -148,32 +157,32 @@ def evaluate_year(db: duckdb.DuckDBPyConnection, year: int) -> dict:
         b = min((int(h.day) - 1) // 10, PERIODS - 1)
         pos = int(np.where(si_arr == sp_idx[h.species])[0][0])
         s_arr = shares[si_arr, b]
-        blind_rank = int((blind_arr > blind_arr[pos]).sum()) + 1
+        common_rank = middle_rank(photo_n[si_arr], pos)
         pheno_key = s_arr * 1e9 + blind_arr * 1e-3
-        pheno_rank = int((pheno_key > pheno_key[pos]).sum()) + 1
+        pheno_rank = middle_rank(pheno_key, pos)
         rows.append(
             (
                 h.species,
                 h.observer,
                 bool(h.reviewed),
                 quarter_of(int(h.day)),
-                blind_rank,
+                common_rank,
                 pheno_rank,
             )
         )
 
     ev = pd.DataFrame(
-        rows, columns=["species", "observer", "reviewed", "quarter", "blind", "pheno"]
+        rows, columns=["species", "observer", "reviewed", "quarter", "common", "pheno"]
     )
     return {
         "candidates": int(len(cand)),
         "hits": int(len(ev)),
         "reviewed": int(ev["reviewed"].sum()),
-        "top5": boot_diff(ev, "pheno", "blind", 5),
-        "top10": boot_diff(ev, "pheno", "blind", 10),
-        "top10_reviewed": boot_diff(ev[ev["reviewed"]], "pheno", "blind", 10),
+        "top5": boot_diff(ev, "pheno", "common", 5),
+        "top10": boot_diff(ev, "pheno", "common", 10),
+        "top10_reviewed": boot_diff(ev[ev["reviewed"]], "pheno", "common", 10),
         "quarters": {
-            q: [int(len(part)), *boot_diff(part, "pheno", "blind", 10)]
+            q: [int(len(part)), *boot_diff(part, "pheno", "common", 10)]
             for q in ("winter", "spring", "summer", "autumn")
             if not (part := ev[ev["quarter"] == q]).empty
         },
