@@ -86,6 +86,7 @@ def example(data: Path, shielded: str | None = None) -> None:
     (data / "training.json").write_text("{}")
     (data / "caution.json").write_text("{}")
     (data / "revisit.json").write_text("{}")
+    (data / "field_season.json").write_text("{}")
     (data / "photo_test.json").write_text("{}")
     (data / "rarity.json").write_text("{}")
     (data / "second_look.json").write_text("{}")
@@ -116,6 +117,8 @@ def test_site_data_from_a_small_archive(tmp_path):
         "cells": 4, "lone": 3, "far": 2, "elsewhere": 1, "red": 2, "no_photo": 1,
     }  # fmt: skip
     group = read["g/butterflies.json"]
+    assert len(group["season"]) == len(group["species"])
+    assert len(group["season"][0]) == 36 and group["season"][1] == ""
     square = {tuple(s[:2]): i for i, s in enumerate(meta["squares"])}
     near = square[103, 1041]
     assert group["lone"] == [

@@ -10,7 +10,9 @@ export const points = (values) => {
   return `${value} (${low} ${lang() === 'nl' ? 'tot' : 'to'} ${high})`;
 };
 // Safari does not let the keyboard scroll a wide table, so a table that does not fit can take the focus.
-const fits = new ResizeObserver((entries) => entries.forEach(({ target }) => { const box = target.closest('.scroll'); box.tabIndex = box.scrollWidth > box.clientWidth ? 0 : -1; }));
+const fits = typeof ResizeObserver === 'function'
+  ? new ResizeObserver((entries) => entries.forEach(({ target }) => { const box = target.closest('.scroll'); box.tabIndex = box.scrollWidth > box.clientWidth ? 0 : -1; }))
+  : { observe() {} };
 export const scroll = (table) => {
   const box = el('div', { class: 'scroll', role: 'group', 'aria-label': [...table.tHead.querySelectorAll('th')].map((cell) => cell.textContent).join(', ') }, table);
   fits.observe(box);
