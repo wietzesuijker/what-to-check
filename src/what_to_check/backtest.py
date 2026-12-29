@@ -228,6 +228,22 @@ def summarise(table: pd.DataFrame, rules: tuple[str, ...]) -> dict:
     return result
 
 
+def still_automatic(tables: dict[str, pd.DataFrame]) -> dict:
+    """Renamed records without an expert's approval today, against all others of their species.
+
+    The others keep their expert approvals. Those approved automatically under their old name are
+    rarely far from known places, so against them alone the ratio would be several times as high.
+    A record in more than one snapshot counts once, in the first.
+    """
+    # Compare within one snapshot: the same species has other known places in the next.
+    table = pd.concat([t.assign(species=name + " " + t.species) for name, t in tables.items()])
+    others = table[~table.corrected]
+    cases = table[table.corrected & ~table.expert].drop_duplicates("id")
+    cases = cases[cases.species.isin(others.species)]
+    count = cases.species.str.split(" ", n=1).str[1].nunique()
+    return summarise(pd.concat([others, cases]), LIST_RULES) | {"species": count}
+
+
 def main(data: Path) -> None:
     db = connect(data / "obs", data / "taxa.parquet")
     view_elsewhere(db, data)
@@ -251,9 +267,13 @@ def main(data: Path) -> None:
     write_past(db, data, "snapshot2022", "snapshot2023", "changes2022to2023")
     result["before"] = summarise(score(db), LIST_RULES)
     result["order_before"] = order_test(db)
+    write_past(db, data, "snapshot2022", changes="changes2022")
+    earliest = score(db)
     # The latest renames, closest to approval today. They overlap with the first set.
     write_past(db, data, "snapshot2025", changes="changes2025")
-    result["recent"] = summarise(score(db), LIST_RULES) | {"order": order_test(db)}
+    latest = score(db)
+    result["recent"] = summarise(latest, LIST_RULES) | {"order": order_test(db)}
+    result["automatic"] = still_automatic({"2022": earliest, "2023": table, "2025": latest})
     result["groups"] = {}
     for name, part in table.groupby("group"):
         cases = part[part.corrected]
