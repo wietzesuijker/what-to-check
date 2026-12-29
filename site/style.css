@@ -80,7 +80,7 @@ button.link:focus-visible { outline: 3px solid var(--action); outline-offset: 2p
 .suggestions li + li { border-top: 1px solid var(--line); }
 .suggestions li:hover, .suggestions li[aria-selected=true] { background: var(--sheet); }
 .place-type { color: var(--soft); font-size: .9rem; white-space: nowrap; }
-#locate-me, #map-locate { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; white-space: nowrap; flex: none; }
+#locate-me, #map-locate { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; max-width: 100%; flex: none; }
 #locate-me .ico, #map-locate .ico { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
 #locate-me[aria-pressed=true] { background: var(--action); color: var(--on-action); border-color: var(--action); }
 .button:active, #locate-me[aria-pressed=true]:active, .answers button[aria-pressed=true]:active { opacity: .88; }
@@ -143,7 +143,7 @@ figcaption { margin-top: 1rem; color: var(--soft); font-size: 1rem; }
 .rank { display: grid; }
 .rank li { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 1rem; align-items: center; min-height: 2.75rem; border-bottom: 1px solid var(--line); font-variant-numeric: lining-nums tabular-nums; }
 /* The numbers move to their own line once the longest word of a name leaves no room for them. */
-.rank button.link { flex: 1 1 min-content; padding-block: .55rem; text-align: left; }
+.rank button.link { flex: 1; padding-block: .55rem; text-align: left; }
 .rank span { min-width: min(4.5rem, 20%); text-align: right; color: var(--soft); }
 .square-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
 .field-today { display: grid; gap: .75rem; }

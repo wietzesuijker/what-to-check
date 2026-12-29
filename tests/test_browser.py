@@ -257,15 +257,18 @@ def test_a_privacy_signal_stops_the_location_request(visit, signal):
 
 @pytest.mark.parametrize("language", ["nl", "en"])
 @pytest.mark.parametrize(
-    "view", ["nakijken", "kaart", "kaart?group=birds", "steekproef", "methode"]
+    "view",
+    ["nakijken", "kaart", "kaart?group=birds", "kaart?square=141,1046", "steekproef", "methode"],
 )
 def test_doubled_text_on_a_narrow_screen_stays_readable(visit, view, language):
     page = visit(f"#{view}", width=320, script=f"localStorage.setItem('language', '{language}')")
     expect(page.locator("html")).to_have_attribute("lang", language)
     expect(page.locator("main > section:visible")).to_have_count(1)
     if view.startswith("kaart"):
-        expect(page.locator(".rank li").nth(5)).to_be_visible()
+        expect(page.locator(".rank li").nth(3)).to_be_visible()
     page.evaluate("document.documentElement.style.fontSize = '200%'")
+    label = "all => all.forEach(e => { e.textContent = 'Finding location…'; })"
+    page.locator("#locate-label, #map-locate-label").evaluate_all(label)
     assert page.evaluate("document.documentElement.scrollWidth") == 320
     # Text that is wider than its own box runs through what stands beside it.
     wide = "all => all.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)"
