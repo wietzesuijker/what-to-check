@@ -26,8 +26,11 @@ MIN_EXPERT, MIN_ALL = 15, 20
 SEASON_MIN, SEASON_MAX = 45, 320
 HIGH_GROWTH = 0.50
 VETERAN_MIN = 10
-DRAWS = 1000
+DRAWS = 10_000
+MIN_DRAWN_YEARS = 5
 THINNINGS = 20
+TRENDS = ("onset_all", "onset_expert", "width_all", "width_expert", "onset_bias", "width_bias")
+COLUMNS = ["species", "group", "d_auto", "auto_late", *TRENDS, "yearly"]
 GROUPS = ("butterflies", "hoverflies", "plants", "dragonflies", "bees", "moths", "beetles")
 
 
@@ -40,32 +43,51 @@ def weighted_quantiles(days: np.ndarray, weights: np.ndarray) -> tuple[float, fl
     )
 
 
-def _boot_median(values: np.ndarray, rng: np.random.Generator) -> list[float]:
-    if not len(values):
-        raise ValueError("no species left to summarise")
-    med = float(np.median(values))
-    idx = rng.integers(0, len(values), size=(DRAWS, len(values)))
-    lo, hi = np.percentile(np.median(values[idx], axis=1), [2.5, 97.5])
-    return [round(med, 2), round(float(lo), 2), round(float(hi), 2)]
+def slopes(yearly: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    """Change per decade along the last axis (years), each year counted `weights` times.
+
+    A missing year is nan. Fewer than two different years give nan.
+    """
+    w = np.where(np.isnan(yearly), 0.0, weights)
+    years = np.arange(yearly.shape[-1])
+    with np.errstate(invalid="ignore"):
+        away = years - (w @ years / w.sum(-1))[..., None]
+        return 10 * (w * away * np.nan_to_num(yearly)).sum(-1) / (w * away**2).sum(-1)
+
+
+def _with_differences(found: np.ndarray) -> np.ndarray:
+    """Add expert minus all, for onset and length. Rounded, so that equal trends differ by 0."""
+    return np.concatenate(
+        [found, (found[:, [1, 3]] - found[:, [0, 2]]).round(9)],
+        axis=1,
+    )
+
+
+def medians(yearly: np.ndarray, rng: np.random.Generator) -> dict:
+    """Median over species with a 95% margin over draws of species and years together.
+
+    All species share the drawn years, because a warm spring moves many of them at once.
+    """
+    span = yearly.shape[-1]
+    drawn = []
+    while len(drawn) < DRAWS:
+        weights = np.bincount(rng.integers(0, span, span), minlength=span).astype(float)
+        if np.count_nonzero(weights) < MIN_DRAWN_YEARS:
+            continue
+        species = rng.integers(0, len(yearly), len(yearly))
+        drawn.append(np.nanmedian(_with_differences(slopes(yearly[species], weights)), axis=0))
+    middle = np.median(_with_differences(slopes(yearly, np.ones(span))), axis=0)
+    low, high = np.percentile(drawn, [2.5, 97.5], axis=0)
+    return {
+        name: [round(float(value), 2) for value in row]
+        for name, row in zip(TRENDS, zip(middle, low, high, strict=True), strict=True)
+    }
 
 
 def species_trends(hist: pd.DataFrame) -> pd.DataFrame:
     """Compute per-species 2015-2025 decadal slopes (days/decade) from a day-of-year histogram."""
     if hist.empty:
-        return pd.DataFrame(
-            columns=[
-                "species",
-                "group",
-                "d_auto",
-                "auto_late",
-                "onset_all",
-                "onset_exp",
-                "width_all",
-                "width_exp",
-                "onset_bias",
-                "width_bias",
-            ]
-        )
+        return pd.DataFrame(columns=COLUMNS)
     yr_rows = []
     for (sp, yr), g in hist.groupby(["species", "year"], sort=False):
         n_all = int(g.n_all.sum())
@@ -77,20 +99,7 @@ def species_trends(hist: pd.DataFrame) -> pd.DataFrame:
         p10_e, p90_e = weighted_quantiles(d, g.n_exp.to_numpy())
         yr_rows.append((sp, g["group"].iloc[0], yr, n_all, n_exp, p10_a, p90_a, p10_e, p90_e))
     if not yr_rows:
-        return pd.DataFrame(
-            columns=[
-                "species",
-                "group",
-                "d_auto",
-                "auto_late",
-                "onset_all",
-                "onset_exp",
-                "width_all",
-                "width_exp",
-                "onset_bias",
-                "width_bias",
-            ]
-        )
+        return pd.DataFrame(columns=COLUMNS)
     yr_df = pd.DataFrame(
         yr_rows,
         columns=["species", "group", "year", "n_all", "n_exp", "p10_a", "p90_a", "p10_e", "p90_e"],
@@ -108,36 +117,16 @@ def species_trends(hist: pd.DataFrame) -> pd.DataFrame:
             continue
         auto_early = float(early.n_auto.sum() / early.n_all.sum())
         auto_late = float(late.n_auto.sum() / late.n_all.sum())
-        x = g.year.to_numpy(dtype=float)
-        x = x - x.mean()
-        denom = float(np.sum(x * x))
-        if denom == 0:
-            continue
-
-        def slope(y: np.ndarray, dx: np.ndarray = x, d: float = denom) -> float:
-            return 10.0 * float(np.sum(dx * (y - y.mean()))) / d
-
-        oa = slope(g.p10_a.to_numpy())
-        oe = slope(g.p10_e.to_numpy())
-        wa = slope((g.p90_a - g.p10_a).to_numpy())
-        we = slope((g.p90_e - g.p10_e).to_numpy())
-        out.append((sp, g["group"].iloc[0], auto_late - auto_early, auto_late, oa, oe, wa, we))
-    res = pd.DataFrame(
-        out,
-        columns=[
-            "species",
-            "group",
-            "d_auto",
-            "auto_late",
-            "onset_all",
-            "onset_exp",
-            "width_all",
-            "width_exp",
-        ],
-    )
-    res["onset_bias"] = res.onset_exp - res.onset_all
-    res["width_bias"] = res.width_exp - res.width_all
-    return res
+        yearly = np.full((4, LAST - FIRST + 1), np.nan)
+        yearly[:, g.year.to_numpy() - FIRST] = (
+            g.p10_a,
+            g.p10_e,
+            g.p90_a - g.p10_a,
+            g.p90_e - g.p10_e,
+        )
+        found = _with_differences(slopes(yearly, np.ones(yearly.shape[1]))[None])[0]
+        out.append((sp, g["group"].iloc[0], auto_late - auto_early, auto_late, *found, yearly))
+    return pd.DataFrame(out, columns=COLUMNS)
 
 
 def thinned(hist: pd.DataFrame, rng: np.random.Generator) -> dict:
@@ -162,15 +151,9 @@ def thinned(hist: pd.DataFrame, rng: np.random.Generator) -> dict:
 
 
 def _summarise(df: pd.DataFrame, rng: np.random.Generator) -> dict:
-    return {
-        "species": int(len(df)),
-        "onset_all": _boot_median(df.onset_all.to_numpy(), rng),
-        "onset_expert": _boot_median(df.onset_exp.to_numpy(), rng),
-        "onset_bias": _boot_median(df.onset_bias.to_numpy(), rng),
-        "width_all": _boot_median(df.width_all.to_numpy(), rng),
-        "width_expert": _boot_median(df.width_exp.to_numpy(), rng),
-        "width_bias": _boot_median(df.width_bias.to_numpy(), rng),
-    }
+    if df.empty:
+        raise ValueError("no species left to summarise")
+    return {"species": len(df), **medians(np.stack(df.yearly.to_list()), rng)}
 
 
 def _histogram(
@@ -330,9 +313,9 @@ def result(db: duckdb.DuckDBPyConnection) -> dict:
                 int(len(sub)),
                 round(float(sub.d_auto.median()), 3),
                 round(float(sub.onset_all.median()), 1),
-                round(float(sub.onset_exp.median()), 1),
+                round(float(sub.onset_expert.median()), 1),
                 round(float(sub.width_all.median()), 1),
-                round(float(sub.width_exp.median()), 1),
+                round(float(sub.width_expert.median()), 1),
                 round(float(sub.width_bias.median()), 1),
             ]
         )

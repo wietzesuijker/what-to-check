@@ -20,6 +20,8 @@ const dutch = {
     ['Zijn er genoeg met een foto?', '100 vondsten met een foto uit Naturalis', '197'],
     ['Keurt een model met afstand en aantal minder fouten goed?', '25% minder fouten, ondergrens boven 10%', '35,3% minder, maar het laat zeldzame soorten vallen. Niet aangeraden'],
     ['Keurt een kenner na een eerste foto in 2024 of 2025 iets goed op die plek?', 'Bij de helft, ook aan de ondergrens', '58,4% (56,2–60,6). Dat blijkt vooral het gewone aandeel bij foto’s. De tabel hierboven telt elk jaar apart en komt lager uit'],
+    ['Blijft het verschil in seizoenstrend weg bij even weinig willekeurige foto’s?', 'Hoogstens 20% van het verschil, voor lengte en begin', 'Minder dan 1%'],
+    ['Houdt dat verschil stand als ook de jaren worden geloot?', 'Lengte: ondergrens boven 5 dagen en geen jaar dat een derde uitmaakt. Begin: bovengrens onder 0', '+10,1 (+5,7 tot +13,0) en −4,7 (−6,3 tot −2,7) dagen. Eén jaar maakt voor de lengte hoogstens 10% uit'],
   ],
   failed: [
     ['Slaat een nieuwer fotomodel alarm bij fouten waar een ouder model zeker van was?', '40% van de fouten', '21%'],
@@ -62,6 +64,8 @@ const english = {
     ['Do enough of them have a photo?', '100 finds with a photo from Naturalis', '197'],
     ['Does a model approve fewer mistakes with distance and number?', '25% fewer mistakes, lower limit above 10%', '35.3% fewer, but it drops rare species. Not advised'],
     ['Does an expert approve something at a place after a first photo in 2024 or 2025?', 'At half of them, also at the lower limit', '58.4% (56.2–60.6). That turns out to be mostly the usual share for photos. The table above counts each year apart and comes out lower'],
+    ['Does the difference in season trend stay away with equally few random photos?', 'At most 20% of the difference, for length and onset', 'Under 1%'],
+    ['Does that difference hold when years are drawn too?', 'Length: lower limit above 5 days, and no year that accounts for a third. Onset: upper limit below 0', '+10.1 (+5.7 to +13.0) and −4.7 (−6.3 to −2.7) days. For length, one year accounts for 10% at most'],
   ],
   failed: [
     ['Does a newer photo model raise the alarm at mistakes an older one was sure of?', '40% of the mistakes', '21%'],
@@ -103,7 +107,7 @@ export function bars() {
     list(nl ? 'Geslaagd' : 'Passed', passed),
     list(nl ? 'Gezakt' : 'Failed', failed),
     el('p', {}, nl
-      ? 'Drie toetsen tellen niet mee, en de loting loopt nog tot 2028. Bij de nagespeelde verwisselingen is de eis beoordeeld met een verkeerde verdeling van soorten, en daarna niet opnieuw. De vergelijking van dezelfde vondsten op Observation.org en iNaturalist haalde de eis, maar een eerdere meting op deels dezelfde vondsten was toen al bekend. Na de eerste uitkomst zijn ook verkeerd gekoppelde soortnamen hersteld, en ook daarvoor was de eis gehaald. Dezelfde persoon kan een vondst op beide sites plaatsen, dus gelijke namen zijn geen onafhankelijke controle. Meer afwisseling in de lijst bleek al bereikt. Andere ideeën vielen af zonder eis vooraf.'
-      : 'Three tests are not counted, and the random draw runs until 2028. For the simulated mix-ups, the requirement was judged with a wrong division of species, and not again afterwards. The comparison of the same finds on Observation.org and iNaturalist met its requirement, but an earlier measurement on partly the same finds was already known by then. Wrongly linked species names were also repaired after the first outcome, and the requirement was met before that too. The same person can post a find on both sites, so matching names are not an independent check. More variety in the list turned out to be there already. Other ideas were dropped without a requirement beforehand.'),
+      ? 'Vier toetsen tellen niet mee, en de loting loopt nog tot 2028. Bij de nagespeelde verwisselingen is de eis beoordeeld met een verkeerde verdeling van soorten, en daarna niet opnieuw. De vergelijking van dezelfde vondsten op Observation.org en iNaturalist haalde de eis, maar een eerdere meting op deels dezelfde vondsten was toen al bekend. Na de eerste uitkomst zijn ook verkeerd gekoppelde soortnamen hersteld, en ook daarvoor was de eis gehaald. Dezelfde persoon kan een vondst op beide sites plaatsen, dus gelijke namen zijn geen onafhankelijke controle. Bij latere naamswijzigingen die nu automatisch zijn goedgekeurd, werd de eis gehaald met een vergelijking die achteraf te gunstig bleek. Daarom staat hierboven alleen de ruimere vergelijking. Meer afwisseling in de lijst bleek al bereikt. Andere ideeën vielen af zonder eis vooraf.'
+      : 'Four tests are not counted, and the random draw runs until 2028. For the simulated mix-ups, the requirement was judged with a wrong division of species, and not again afterwards. The comparison of the same finds on Observation.org and iNaturalist met its requirement, but an earlier measurement on partly the same finds was already known by then. Wrongly linked species names were also repaired after the first outcome, and the requirement was met before that too. The same person can post a find on both sites, so matching names are not an independent check. For later name changes that are approved automatically today, the requirement was met with a comparison that turned out to be too favourable. So only the wider comparison is given above. More variety in the list turned out to be there already. Other ideas were dropped without a requirement beforehand.'),
   ];
 }
