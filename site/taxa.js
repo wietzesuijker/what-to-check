@@ -44,6 +44,8 @@ export function outline(box, data, records, group, taxon, link, first) {
     return el('li', {}, el('a', { href: link(group, name), 'aria-current': name === genus && 'true' },
       latin(name, rank), ' ', el('span', { class: 'n' }, num(n), el('span', { class: 'unseen' }, ` ${t('taxonCount')}`)), bar));
   }));
+  const chosen = rows.findIndex(([name]) => name === genus);
+  if (chosen >= first) rows.splice(first - 1, 0, ...rows.splice(chosen, 1));
   const rest = rows.slice(first);
   box.replaceChildren(...[
     el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus ? (rows.some(([name]) => name !== genus) ? 'otherGenus' : 'chosenGenus') : !rows.length ? 'chosenFamily' : rank ? 'pickGenus' : 'pickFamily'), rows.length > 0 && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
