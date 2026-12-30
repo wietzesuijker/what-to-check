@@ -329,6 +329,16 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .sureness .range { stroke: var(--here); stroke-width: 3; }
 .sureness .odd { fill: var(--here); }
 .sureness .rest { fill: var(--page); stroke: var(--soft); stroke-width: 2; }
+.years { display: grid; gap: 1.25rem; margin: 1.25rem 0 2rem; }
+.years svg { display: block; width: 100%; overflow: visible; }
+.years .axis { stroke: var(--soft); }
+.years .line { stroke: var(--here); stroke-width: 2; }
+.years .odd { fill: var(--here); stroke: var(--page); stroke-width: 2; paint-order: stroke; }
+.years rect { fill: transparent; }
+.years .spot:hover circle { stroke: var(--here); }
+.years text { font-size: 1rem; font-weight: 700; fill: var(--ink); }
+.years .year, .trends .plot text { font-size: .95rem; font-weight: 400; fill: var(--soft); }
+.trends .zero { stroke: var(--soft); }
 .tested.narrow :is(th, td):not(:last-child) { padding-right: .5rem; }
 .bar span { display: block; height: .9rem; margin-top: .35rem; min-width: 1px; background: var(--s2); border-radius: 0 4px 4px 0; }
 

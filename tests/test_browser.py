@@ -4,8 +4,10 @@ import json
 import os
 import re
 from collections import Counter
+from decimal import ROUND_HALF_UP, Decimal
 from functools import cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from itertools import pairwise
 from pathlib import Path
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
@@ -273,6 +275,67 @@ def test_doubled_text_on_a_narrow_screen_stays_readable(visit, view, language):
     # Text that is wider than its own box runs through what stands beside it.
     wide = "all => all.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)"
     assert page.locator(".rank button.link").evaluate_all(wide) == []
+
+
+def test_the_season_charts_show_the_published_numbers(visit):
+    page = visit("?lang=en#methode")
+    season = read("meta")["phenology"]
+    years = page.locator("figure.years svg")
+    expect(years).to_have_count(2)
+
+    def signed(value):
+        tenths = Decimal(str(value)).quantize(Decimal("0.1"), ROUND_HALF_UP)
+        return f"{tenths:+}".replace("-", "−") if tenths else "0.0"
+
+    shows = [lambda row: f"{100 * row[2]:.1f}%", lambda row: f"{signed(row[3])} days"]
+    titles = page.locator("figure.years > div > p")
+    expect(titles).to_have_text(
+        [re.compile("^Photos approved auto"), re.compile("^Extra season days")]
+    )
+    ends = [str(season["by_year"][i][0]) for i in (0, -1)]
+    for chart, column, show in zip(years.all(), (2, 3), shows, strict=True):
+        edges = [show(season["by_year"][i]) for i in (0, -1)]
+        expect(chart.locator("> text")).to_have_text([*edges, *ends])
+        expect(chart).to_have_attribute(
+            "aria-label",
+            re.compile(f"from {re.escape(edges[0])} in .* to {re.escape(edges[1])} in"),
+        )
+        across = [
+            float(dot.get_attribute("cx")[:-1]) for dot in chart.locator(".spot circle").all()
+        ]
+        assert across == sorted(across)
+        lines = chart.locator(".line")
+        joined = [[float(line.get_attribute(y)) for y in ("y1", "y2")] for line in lines.all()]
+        spots = [f"{row[0]}: {show(row)}" for row in season["by_year"]]
+        expect(chart.locator(".spot title")).to_have_text(spots)
+        values = [row[column] for row in season["by_year"]]
+        heights = [float(dot.get_attribute("cy")) for dot in chart.locator(".spot circle").all()]
+        base = float(chart.locator(".axis").get_attribute("y1"))
+        per = (base - min(heights)) / max(values)
+        assert heights == pytest.approx([base - value * per for value in values], abs=0.01)
+        assert joined == [list(pair) for pair in pairwise(heights)]
+    heads = page.locator("table.trends thead th")
+    expect(heads).to_have_text(["Group", "All photos", "Expert only"])
+    scale = page.locator("table.trends thead .plot text")
+    expect(scale.first).to_have_text("0")
+    marks = [(float(m.get_attribute("x")[:-1]), int(m.inner_html())) for m in scale.all()]
+    (origin, _), (end, most) = marks
+    expect(heads.nth(1).locator(".rest")).to_have_count(1)
+    expect(heads.nth(2).locator(".odd")).to_have_count(1)
+    rows = page.locator("table.trends tbody tr")
+    expect(rows).to_have_count(len(season["photos"]["groups"]))
+    for row, (name, *_, every, expert, _) in zip(
+        rows.all(), season["photos"]["groups"], strict=True
+    ):
+        expect(row.locator("th")).to_have_text(name.capitalize())
+        expect(row.locator("td:not(.plot)")).to_have_text([signed(every), signed(expert)])
+        dots = [row.locator(f".plot .{name}").bounding_box() for name in ("rest", "odd")]
+        gap = dots[1]["x"] + dots[1]["width"] / 2 - dots[0]["x"] - dots[0]["width"] / 2
+        assert (gap > 1) == (expert > every)
+        assert float(row.locator(".zero").get_attribute("x1")[:-1]) == origin
+        for kind, value in (("rest", every), ("odd", expert)):
+            place = float(row.locator(f".plot .{kind}").get_attribute("cx")[:-1])
+            assert place == pytest.approx(origin + value * (end - origin) / most, abs=0.01)
 
 
 def test_the_name_search_finds_a_family(visit):
