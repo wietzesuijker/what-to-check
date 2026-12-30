@@ -10,7 +10,7 @@ In the Netherlands, people share the plants and animals they see on Waarneming.n
 
 Imagine someone photographs a hoverfly, and the record is approved automatically. The nearest place where an expert has confirmed that species is 10 kilometres away.
 
-Perhaps it is a look-alike. Perhaps it is a good find in a new place. An expert can often tell from the photo.
+It may be a look-alike, or a good find in a new place. An expert can often tell from the photo.
 
 The site lists photos like this one, from an unusual place or time of year. Researchers use these records, so a wrong name can end up in their results.
 
@@ -27,7 +27,7 @@ The site lists photos like this one, from an unusual place or time of year. Rese
 - **How many automatic approvals are wrong is not known.** The sample is there to measure it.
 - **The list misses most known mix-ups.** Records that later got another species name had met its rules 2.8 times as often as others of the same species. But where more than 70% of a species' photo records are approved automatically, only 2 of 190 renamed records had met them.
 - **Some finds are missing on purpose.** Vulnerable species on a national list are left out to protect them. For a test until 2028, 728 other finds were kept off the list at random.
-- **On a computer, an outside service estimates where you are** from your internet address, to offer finds near you. Do Not Track turns this off.
+- **On a computer, an outside service estimates where you are** from your internet address. Do Not Track turns this off.
 - **This is an independent project.** Naturalis and Observation.org, the organisation behind Waarneming.nl, did not make or endorse it.
 
 Questions? [Open an issue](https://github.com/wietzesuijker/what-to-check/issues).
@@ -75,7 +75,7 @@ Expect about 1 in 10 records to find no row, mostly because vulnerable species a
 
 ## Which approved names to check first?
 
-This is for people who let software name photos. When newer software comes out, check first where it gives another name. In a test on iNaturalist photos, this found 59 of 150 mistakes in 1% of the photos. The script is [rank.py](src/what_to_check/rank.py).
+Say software has named 19,330 photos, and 150 names are wrong. Which photos should an expert check first? Let newer software name them too, and start where the two disagree. In a test, checking 193 photos this way found 59 of the 150 mistakes. Picking 193 at random finds about 1. The script is [rank.py](src/what_to_check/rank.py).
 
 <details>
 <summary>The test, and how to try it on your own names</summary>
