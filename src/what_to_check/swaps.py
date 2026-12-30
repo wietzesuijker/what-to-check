@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 
+from what_to_check.backtest import summarise as compare
 from what_to_check.risk import MIN_SEASON, SEASON_DAYS
 from what_to_check.status import connect
 
@@ -69,13 +70,14 @@ def summarise(pairs: pd.DataFrame, seen: pd.Series, draws: int = 2000, seed: int
 
 
 def report(
-    table: pd.DataFrame, renamed: pd.DataFrame, automatic: pd.DataFrame, listed: pd.DataFrame
+    table: pd.DataFrame, tested: pd.DataFrame, automatic: pd.DataFrame, listed: pd.DataFrame
 ) -> dict:
     """The simulation beside the real renames, for all species and the mostly automatic ones.
 
-    ``automatic`` holds the result of ``shares``.
+    ``tested`` is the table of ``backtest``, ``automatic`` holds the result of ``shares``.
     """
-    renamed = renamed[renamed.species.isin(table.was)]
+    tested = tested[tested.species.isin(table.was)]
+    renamed = tested[tested.corrected]
     mostly = set(automatic.index[automatic > MOSTLY])
 
     def within(species: set) -> dict:
@@ -85,7 +87,8 @@ def report(
     def band(low: float, high: float) -> dict:
         species = set(automatic.index[(automatic > low) & (automatic <= high)])
         part = round(float(listed.species.isin(species).mean()), 4)
-        return {"from": max(low, 0), "to": high, "list": part, **within(species)}
+        ratio = compare(tested[tested.species.isin(species)], ("listed",))["rules"]["listed"]
+        return {"from": max(low, 0), "to": high, "list": part, "ratio": ratio, **within(species)}
 
     return {
         "all": summarise(table, renamed.listed),
@@ -134,7 +137,7 @@ def main(data: Path) -> None:
     """).df()
     tested = pd.read_parquet(data / "backtest.parquet", columns=["species", "corrected", "listed"])
     table = caught(pairs, others, squares, days)
-    result = report(table, tested[tested.corrected], shares(db), listed)
+    result = report(table, tested, shares(db), listed)
     (data / "swaps.json").write_text(json.dumps(result))
     print(json.dumps(result, indent=1))
 

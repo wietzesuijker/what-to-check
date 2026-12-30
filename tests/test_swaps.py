@@ -31,20 +31,23 @@ def test_the_report_splits_species_by_their_share_of_automatic_approvals():
         [("a", 1, 0.0), ("b", 1, 0.5), ("c", 2, 1.0), ("e", 1, 0.0)],
         columns=["was", "n", "caught"],
     )
-    renamed = pd.DataFrame(
-        [("a", False), ("b", True), ("c", True), ("e", False), ("shielded", True)],
-        columns=["species", "listed"],
+    renamed = [("a", False), ("b", True), ("c", True), ("e", False), ("shielded", True)]
+    tested = pd.DataFrame(
+        [(species, False, listed) for species, _ in renamed for listed in (True, False)]
+        + [(species, True, listed) for species, listed in renamed],
+        columns=["species", "corrected", "listed"],
     )
     automatic = pd.Series([0.6, 0.3, 0.0, 0.9, 0.9], index=["a", "b", "c", "e", "shielded"])
     listed = pd.DataFrame(
         [("a", True, 2), ("a", True, 4), ("c", False, 0), ("d", True, 2)],
         columns=["species", "far", "squares"],
     )
-    got = swaps.report(table, renamed, automatic, listed)
+    got = swaps.report(table, tested, automatic, listed)
     assert [got["all"][k] for k in ("renames", "seen")] == [4, 2]
     assert [got["mostly"][k] for k in ("renames", "seen")] == [2, 0]
     bands = [(b["to"], b["renames"], b["seen"], b["list"]) for b in got["bands"]]
     assert bands == [(0.1, 1, 1, 0.25), (0.5, 1, 1, 0), (0.7, 1, 0, 0.5), (1, 1, 0, 0)]
+    assert [band["ratio"][2] for band in got["bands"]] == [2, 2, 0, 0]
     assert got["nearest"] == 0.6667
 
 
