@@ -42,7 +42,7 @@ uv run python -m what_to_check.second_look recount results/photo_names.parquet
 
 ## Using these records from GBIF?
 
-GBIF offers three kinds of files: a simple download, a Darwin Core Archive, and a monthly copy of all records. Only the Darwin Core Archive says how a record was approved. For the other two, [results/approval_by_species.csv](results/approval_by_species.csv) gives the counts per species, for the Dutch records in the Observation.org archive of 22 December 2026. Every record in that archive is approved, by an expert or automatically. Keep only the Dutch Observation.org records of your GBIF file and join on the column `species`:
+A simple download from GBIF and its [monthly copy of all records](https://registry.opendata.aws/gbif/) do not say how a record was approved. For those files, [results/approval_by_species.csv](results/approval_by_species.csv) gives the counts per species, for the Dutch records in the Observation.org archive of 22 December 2026. Every record in that archive is approved, by an expert or automatically. Keep only the Dutch Observation.org records of your GBIF file and join on the column `species`:
 
 ```python
 import pandas as pd
@@ -61,18 +61,18 @@ Expect about 1 in 10 records to find no row, mostly because vulnerable species a
 
 | Column | Meaning |
 | --- | --- |
-| `species` | Name on GBIF, as of October 2025. If GBIF gave most records of a name no species, the name in the archive |
+| `species` | Name on GBIF, as of October 2025. A name in the archive that GBIF did not clearly put under one species is kept as it is |
 | `other_archive_names` | Other names in the archive counted in this row, separated by `; `. Search here if a name finds no row |
 | `dutch_name`, `group` | Dutch name, and species group on the site |
 | `expert`, `automatic` | Records approved by an expert, and automatically |
 | `share_automatic` | `automatic` as a share of both, from 0 to 1 |
 | `expert_photo`, `automatic_photo`, `share_automatic_photo` | The same for records with a photo. The share is empty if there are none |
 
-- **It holds no error rate.** A high share does not mean many mistakes. It means that few records were approved by an expert.
-- **The counts are for a species, not for a record.** To know it per record, choose Darwin Core Archive when you download from GBIF (a free account is needed) and look up the `gbifID` in `occurrence.txt`. The column `identificationVerificationStatus` holds `Approved | Automated`, `Approved | Expert` or `Approved | Expert | Evidence`.
+- **It holds no error rate.** A high share does not mean many mistakes. It means that an expert approved only a small share of the records.
+- **The counts are for a species, not for a record.** To know it per record, choose Darwin Core Archive when you download from GBIF (a free account is needed) and look up the `gbifID` in `occurrence.txt`. The column `identificationVerificationStatus` holds `Approved | Automated`, `Approved | Expert` or `Approved | Expert | Evidence`. This table counts the last two together.
 - **They cover all Dutch records of all years.** Your own selection can have another share.
-- **A species that is missing** is often on the [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/). Those are left out, with their synonyms on GBIF and any species with the same Dutch name. If it is not on that list, your file probably has another name for it.
-- **Some records cannot find a row.** GBIF gives about 2 in 100 of these records no species. Records named only to a genus or a species group are not counted. Subspecies count with their species here, while GBIF treats a few as a species of their own, such as the hooded crow.
+- **A species that is missing** is often on the [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/). Those are left out, with names that GBIF puts or has put under them, and any species with the same Dutch name. If it is not on that list, search `other_archive_names`.
+- **Some records cannot find a row.** GBIF gives about 2 in 100 Dutch Observation.org records no species. Records named only to a genus or a species group are not counted here, but GBIF gives some of them a species, such as the common dandelion. Subspecies count with their species here. GBIF treats a few as a species of their own, such as the hooded crow, and those records find no row.
 
 ## Does the list point at the right records?
 

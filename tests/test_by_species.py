@@ -24,6 +24,11 @@ def test_counts_go_to_the_name_on_gbif_and_leave_vulnerable_species_out(tmp_path
             (14, "Boletus junquilleus", HAND),
             (15, "Humulus lupulus", HAND),
             (16, "Tapinoma nigerrimum-complex", HAND),
+            (17, "Anopheles maculipennis-groep", HAND),
+            (18, "Aphodius prodromus-gr", HAND),
+            (19, "Hyla orientalis", AUTO),
+            (20, "Porzana parva", AUTO),
+            (21, "Taraxacum rubicundum", HAND),
         ],
         columns=["id", "name", "status"],
     ).assign(family="X", vernacular=None, lon=None, lat=None, year=2025)
@@ -31,36 +36,59 @@ def test_counts_go_to_the_name_on_gbif_and_leave_vulnerable_species_out(tmp_path
     pd.DataFrame({"id": [3, 5], "photos": [1, 2], "open_photo": [False] * 2}).to_parquet(
         tmp_path / "obs/media.parquet"
     )
+    wren = "Troglodytes troglodytes"
+    extra = ["Nannus troglodytes", wren, "Hyla arborea", "Zapornia parva"]
     pd.DataFrame(
         {
-            "name": ["Athene noctua", "Crex crex", "Boletus junquilleus", "Humulus lupulus"],
-            "species": ["Athene vidalii", "Crex crex", "Boletus junquilleus", "Humulus lupulus"],
-            "group": ["birds", "birds", "fungi", "plants"],
-            "exotic": [False] * 4,
-            "invasive": [False] * 4,
-            "red_list": ["VU"] * 4,
-            "dutch": ["Steenuil", "Kwartelkoning", "Narcisboleet", "Hop"],
-            "shielded": [None, "yes", None, None],
+            "name": [
+                "Athene noctua",
+                "Crex crex",
+                "Boletus junquilleus",
+                "Humulus lupulus",
+                *extra,
+            ],
+            "species": ["Athene vidalii", "Crex crex", "Boletus junquilleus", "Humulus lupulus"]
+            + extra,
+            "group": ["birds", "birds", "fungi", "plants", "old", "birds", "amphibians", "birds"],
+            "exotic": [False] * 8,
+            "invasive": [False] * 8,
+            "red_list": ["VU"] * 8,
+            "dutch": ["Steenuil", "Kwartelkoning", "Narcisboleet", "Hop", "Oude naam"]
+            + ["Winterkoning", "Boomkikker", "Klein waterhoen"],
+            "shielded": [None, "yes", None, None, None, None, "yes", "yes"],
         }
     ).to_parquet(tmp_path / "taxa.parquet")
     (tmp_path / "lists").mkdir()
-    pd.DataFrame({"nederlandse_naam": ["narcisboleet", "Hop", None]}).to_csv(
+    pd.DataFrame({"nederlandse_naam": ["narcisboleet ", "Hop", None]}).to_csv(
         tmp_path / "lists/lks.csv", index=False
     )
     # GBIF files most records of Nannus under Troglodytes, and Ortygometra under a vulnerable name.
-    wren = "Troglodytes troglodytes"
     pd.DataFrame(
         {
-            "id": [1, 3, 4, 5, 6, 10, 11, 12, 13, 1000],
+            "id": [1, 3, 4, 5, 6, 10, 11, 12, 13, 1000, 19, 20, 21],
             "species": ["Athene noctua", wren, wren, wren, "Nannus troglodytes", "Crex crex"]
-            + ["Rhinanthus minor", None, None, "Puffinus puffinus"],
+            + [
+                "Rhinanthus minor",
+                None,
+                None,
+                "Puffinus puffinus",
+                "Hyla orientalis",
+                "Zapornia parva",
+                "Taraxacum",
+            ],
         }
     ).to_parquet(tmp_path / "snapshot2025.parquet")
+    for year, frog in ((2022, "Hyla arborea"), (2023, "Hyla orientalis")):
+        pd.DataFrame({"id": [19, 9], "species": [frog, "Vetus nomen"]}).to_parquet(
+            tmp_path / f"snapshot{year}.parquet"
+        )
     out = tmp_path / "out.csv"
     by_species.write(status.connect(tmp_path / "obs", tmp_path / "taxa.parquet"), tmp_path, out)
     got = pd.read_csv(out).set_index("species")
     stay = ["Rhinanthus angustifolius", "Somateria fischeri"]
+    stay.append("Taraxacum rubicundum")
     assert list(got.index) == ["Athene noctua", "Humulus lupulus", "Novus nomen", *stay, wren]
+    assert got.loc[wren, ["dutch_name", "group"]].tolist() == ["Winterkoning", "birds"]
     assert got.loc["Athene noctua", "dutch_name"] == "Steenuil"
     assert got.loc[wren, "other_archive_names"] == "Nannus troglodytes"
     counts = ["expert", "automatic", "share_automatic", "expert_photo", "automatic_photo"]

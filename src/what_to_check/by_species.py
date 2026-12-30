@@ -2,7 +2,8 @@
 
 GBIF files the records of some names under another name. A name in the archive therefore moves to
 the species that more than half of its records had in GBIF's snapshot of October 2025. The other
-names keep their own.
+names keep their own. A name that any snapshot had mostly under a vulnerable species is left
+out.
 Run as: python -m what_to_check.by_species data results/approval_by_species.csv
 """
 
@@ -21,36 +22,50 @@ from what_to_check.status import AUTOMATIC, EXPERT, connect
 MIN_COVER = 0.005
 # These only share a Dutch name with another species on the NDFF list.
 NOT_LISTED = {"Humulus lupulus", "Pandemis cinnamomeana"}
+GROUPS = ("-group", "-groep", "-gr", "-complex")
 
 
 def write(db: duckdb.DuckDBPyConnection, data: Path, out: Path) -> None:
     names = db.sql("SELECT * FROM names").df()
     names["own"] = names.name.map(binomial)
-    names = names[~names.own.str.endswith(("-group", "-complex"))]
+    names = names[~names.own.str.endswith(GROUPS)]
     # The list can know a species by another scientific name, but the Dutch name is then the same.
     listed = pd.read_csv(data / "lists/lks.csv", dtype=str).nederlandse_naam.dropna()
     same = names.dutch.str.lower().isin(listed.str.strip().str.lower())
     names.loc[same & ~names.own.isin(NOT_LISTED), "shielded"] = "name"
     db.register("named", names)
+    placed = " UNION ALL ".join(
+        f"""
+          SELECT {year} AS year, n.own, s.species, count(*) AS n
+          FROM '{data}/snapshot{year}.parquet' s JOIN '{data}/obs/occurrence.parquet' o USING (id)
+          JOIN named n ON n.name = o.name GROUP BY ALL"""
+        for year in (2022, 2023, 2025)
+    )
+    db.execute(f"""
+        CREATE TABLE placed AS
+        FROM ({placed}) QUALIFY n > sum(n) OVER (PARTITION BY year, own) / 2
+    """)
+    db.execute(f"""
+        CREATE TABLE vulnerable AS
+        SELECT unnest([name, species]) AS species FROM '{data}/taxa.parquet'
+        WHERE shielded IS NOT NULL UNION SELECT own FROM named WHERE shielded IS NOT NULL
+    """)
     db.execute(f"""
         CREATE TABLE filed AS
-        WITH placed AS (
-          SELECT n.own, s.species, count(*) AS n
-          FROM '{data}/snapshot2025.parquet' s JOIN '{data}/obs/occurrence.parquet' o USING (id)
-          JOIN named n ON n.name = o.name GROUP BY ALL
-        ), archive AS (
+        WITH archive AS (
           SELECT n.own, count(*) AS records
           FROM '{data}/obs/occurrence.parquet' o JOIN named n USING (name) GROUP BY ALL
         )
         SELECT own, species FROM placed JOIN archive USING (own)
-        QUALIFY species LIKE '% %' AND n >= {MIN_COVER} * records
-          AND n > sum(n) OVER (PARTITION BY own) / 2
+        WHERE year = 2025 AND species LIKE '% %' AND n >= {MIN_COVER} * records
     """)
     db.execute(f"""
         CREATE TABLE totals AS
         SELECT coalesce(f.species, n.own) AS species, n.own,
           any_value(n.dutch) AS dutch, any_value(n."group") AS "group",
-          bool_or(n.shielded IS NOT NULL) AS shielded, count(*) AS records,
+          n.own IN (
+            FROM vulnerable UNION SELECT own FROM placed SEMI JOIN vulnerable USING (species)
+          ) AS shielded, count(*) AS records,
           count(*) FILTER ({EXPERT}) AS expert, count(*) FILTER ({AUTOMATIC}) AS automatic,
           count(*) FILTER ({EXPERT} AND m.photos > 0) AS expert_photo,
           count(*) FILTER ({AUTOMATIC} AND m.photos > 0) AS automatic_photo
@@ -70,9 +85,7 @@ def write(db: duckdb.DuckDBPyConnection, data: Path, out: Path) -> None:
             round(sum(automatic_photo) / nullif(sum(expert_photo + automatic_photo), 0), 4)
               AS share_automatic_photo
           FROM totals GROUP BY species
-          HAVING NOT bool_or(shielded) AND species NOT IN (
-            SELECT unnest([name, species]) FROM '{data}/taxa.parquet' WHERE shielded IS NOT NULL
-          ) ORDER BY species
+          HAVING NOT bool_or(shielded) ORDER BY species
         ) TO '{out}' (HEADER)
     """)
 

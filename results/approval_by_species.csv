@@ -1566,7 +1566,6 @@ Anomoeoneis sphaerophora,,,other,3,0,0.0,1,0,0.0
 Anomoia purmunda,,Meidoornboorvlieg,flies,1003,1087,0.5201,674,725,0.5182
 Anopheles algeriensis,,,flies,2,0,0.0,2,0,0.0
 Anopheles claviger,,,flies,27,0,0.0,22,0,0.0
-Anopheles maculipennis-groep,,,flies,354,0,0.0,279,0,0.0
 Anopheles messeae,,,flies,1,0,0.0,1,0,0.0
 Anopheles plumbeus,,Loodgrijze malariamug,flies,34,0,0.0,27,0,0.0
 Anoplius alpinobalticus,,Noordse borstelspinnendoder,wasps_ants,18,0,0.0,3,0,0.0
@@ -1910,12 +1909,10 @@ Aphis verbasci,,Toortsluis,bugs,30,0,0.0,19,0,0.0
 Aphis viburni,,Zwarte sneeuwballuis,bugs,11,0,0.0,9,0,0.0
 Aphodius brevis,,,beetles,8,0,0.0,8,0,0.0
 Aphodius consputus,,,beetles,9,0,0.0,9,0,0.0
-Aphodius contaminatus-gr,,,beetles,59,0,0.0,53,0,0.0
 Aphodius fasciatus,,,beetles,4,0,0.0,4,0,0.0
 Aphodius foetidus,,,beetles,13,0,0.0,8,0,0.0
 Aphodius luridus,,Geelbruine veldmestkever,beetles,45,0,0.0,40,0,0.0
 Aphodius obliteratus,,,beetles,2,0,0.0,2,0,0.0
-Aphodius prodromus-gr,,,beetles,118,0,0.0,90,0,0.0
 Aphodius pusillus,,,beetles,1,0,0.0,1,0,0.0
 Aphodius rufus,,,beetles,6,0,0.0,5,0,0.0
 Aphomia sociella,,Hommelnestmot,moths,13117,14843,0.5309,8666,6613,0.4328
@@ -12062,7 +12059,6 @@ Hydroptila occulta,,,other_insects,5,0,0.0,2,0,0.0
 Hydroptila pulchricornis,,,other_insects,6,0,0.0,1,0,0.0
 Hydroptila simulans,,,other_insects,8,6,0.4286,4,0,0.0
 Hydroptila sparsa,,Gewone tweeband-mini,other_insects,561,25,0.0427,368,0,0.0
-Hydroptila sparsa-groep,,,other_insects,50,2,0.0385,46,0,0.0
 Hydroptila tineoides,,,other_insects,2,0,0.0,0,0,
 Hydroptila vectis,,,other_insects,18,8,0.3077,10,0,0.0
 Hydropunctaria maura,,Zwarte zeestippelkorst,lichens,220,0,0.0,112,0,0.0
@@ -12130,9 +12126,7 @@ Hygrotus nigrolineatus,,,beetles,26,0,0.0,18,0,0.0
 Hygrotus novemlineatus,,,beetles,2,0,0.0,2,0,0.0
 Hygrotus parallellogrammus,,,beetles,11,0,0.0,11,0,0.0
 Hygrotus versicolor,,,beetles,124,0,0.0,58,0,0.0
-Hyla intermedia,,Italiaanse boomkikker,amphibians,58,2,0.0333,12,0,0.0
 Hyla meridionalis,,Streeploze boomkikker,amphibians,3,0,0.0,1,0,0.0
-Hyla orientalis,,Oostelijke boomkikker,amphibians,2964,60,0.0198,1090,0,0.0
 Hylaea fasciaria,,Rode dennenspanner,moths,4194,4611,0.5237,2568,1699,0.3982
 Hylaeus annularis,,Duinmaskerbij,bees,39,0,0.0,29,0,0.0
 Hylaeus brevicornis,,Kortsprietmaskerbij,bees,33,0,0.0,25,0,0.0
@@ -15901,7 +15895,6 @@ Mycetophagus quadripustulatus,,Viervlekschimmelkever,beetles,25,0,0.0,18,0,0.0
 Mycetophila blanda,,,flies,1,0,0.0,1,0,0.0
 Mycetophila curviseta,,,flies,3,0,0.0,3,0,0.0
 Mycetophila fungorum,,,flies,1,0,0.0,0,0,
-Mycetophila fungorum-groep,,,flies,2,0,0.0,2,0,0.0
 Mycetophila signatoides,,,flies,2,0,0.0,2,0,0.0
 Mycetophila tridentata,,,flies,1,0,0.0,1,0,0.0
 Mycetophila trinotata,,,flies,1,0,0.0,1,0,0.0
@@ -17263,7 +17256,6 @@ Ornithopus perpusillus,,Klein vogelpootje,plants,6893,12167,0.6384,2068,3749,0.6
 Ornithopus sativus,,Serradelle,plants,671,296,0.3061,414,183,0.3065
 Orobanche amethystea,,Violette bremraap,plants,222,62,0.2183,140,0,0.0
 Orobanche caryophyllacea,,Walstrobremraap,plants,7368,1911,0.2059,4623,0,0.0
-Orobanche elatior,,Centauriebremraap,plants,1,0,0.0,1,0,0.0
 Orobanche flava,,,plants,3,0,0.0,1,0,0.0
 Orobanche gracilis,,Bloedrode bremraap,plants,31,2,0.0606,17,0,0.0
 Orobanche hederae,,Klimopbremraap,plants,4010,754,0.1583,2558,0,0.0
@@ -21010,7 +21002,6 @@ Ramalina canariensis,,Breed takmos,lichens,151,0,0.0,80,0,0.0
 Ramalina farinacea,,Melig takmos,lichens,14820,3730,0.2011,8633,1898,0.1802
 Ramalina fastigiata,,Trompettakmos,lichens,4782,961,0.1673,2761,494,0.1518
 Ramalina lacera,,Waaiertakmos,lichens,503,0,0.0,318,0,0.0
-Ramalina subfarinacea,,Melig kusttakmos,lichens,27,0,0.0,16,0,0.0
 Ramaria paraconcolor,,,fungi,431,0,0.0,254,0,0.0
 Ramaria stricta,,Rechte koraalzwam,fungi,2659,0,0.0,1519,0,0.0
 Ramariopsis crocea,,Oranjegeel koraaltje,fungi,15,0,0.0,9,0,0.0
@@ -21947,7 +21938,6 @@ Salvia verticillata,,Kranssalie,plants,616,269,0.304,355,0,0.0
 Salvia viridis,,,plants,102,0,0.0,71,0,0.0
 Salvia viscosa,,,plants,1,0,0.0,1,0,0.0
 Salvia yangii,Perovskia atriplicifolia,,plants,20,1,0.0476,11,0,0.0
-Salvinia minima,,Amerikaanse vlotvaren,plants,21,0,0.0,14,0,0.0
 Salvinia molesta,,Grote vlotvaren,plants,47,1,0.0208,17,0,0.0
 Sambucus canadensis,,Amerikaanse vlier,plants,23,3,0.1154,12,0,0.0
 Sambucus ebulus,,Kruidvlier,plants,1302,1107,0.4595,716,523,0.4221
@@ -22394,7 +22384,6 @@ Scymnus limbatus,,Gerand kapoentje,beetles,3,0,0.0,3,0,0.0
 Scymnus nigrinus,,Groot zwart kapoentje,beetles,60,0,0.0,41,0,0.0
 Scymnus rubromaculatus,,Roodkopkapoentje,beetles,15,0,0.0,14,0,0.0
 Scymnus schmidti,,Gemaskeerd kapoentje,beetles,9,0,0.0,9,0,0.0
-Scymnus schmidti-gr,,,beetles,2,0,0.0,1,0,0.0
 Scymnus suffrianioides,,,beetles,1,0,0.0,1,0,0.0
 Scymnus suturalis,,Dennenkapoentje,beetles,56,0,0.0,48,0,0.0
 Scythioria phlogina,,Boomcitroenkorst,lichens,740,0,0.0,365,0,0.0
@@ -23531,7 +23520,6 @@ Stigmella prunetorum,,Spiraalmineermot,moths,210,0,0.0,130,0,0.0
 Stigmella pyri,,Perenbladmineermot,moths,123,0,0.0,83,0,0.0
 Stigmella regiella,,Veelkleurige mineermot,moths,133,0,0.0,71,0,0.0
 Stigmella roborella,,Gewone eikenmineermot,moths,67,0,0.0,41,0,0.0
-Stigmella ruficapitella-groep,,,moths,216,0,0.0,128,0,0.0
 Stigmella sakhalinella,,Bladrandberkenmineermot,moths,589,0,0.0,240,0,0.0
 Stigmella salicis,,Gewone wilgenmineermot,moths,296,0,0.0,179,0,0.0
 Stigmella samiatella,,Bruine eikenmineermot,moths,35,0,0.0,21,0,0.0
