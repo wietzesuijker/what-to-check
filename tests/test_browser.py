@@ -273,3 +273,24 @@ def test_doubled_text_on_a_narrow_screen_stays_readable(visit, view, language):
     # Text that is wider than its own box runs through what stands beside it.
     wide = "all => all.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)"
     assert page.locator(".rank button.link").evaluate_all(wide) == []
+
+
+def test_the_season_charts_show_the_published_numbers(visit):
+    page = visit("?lang=en#methode")
+    season = read("meta")["phenology"]
+    years = page.locator("figure.years svg")
+    expect(years).to_have_count(2)
+    for chart in years.all():
+        expect(chart.locator(".spot")).to_have_count(len(season["by_year"]))
+    first, last = season["by_year"][0], season["by_year"][-1]
+    expect(years.first).to_contain_text(f"{last[0]}")
+    expect(years.first).to_contain_text(f"{100 * last[2]:.1f}%")
+    expect(years.first).to_contain_text(f"{100 * first[2]:.1f}%")
+    rows = page.locator("table.trends tbody tr")
+    expect(rows).to_have_count(len(season["photos"]["groups"]))
+    for row, (*_, every, expert, _) in zip(rows.all(), season["photos"]["groups"], strict=True):
+        shown = [f"{value:+.1f}".replace("-", "−") for value in (every, expert)]
+        expect(row.locator("td:not(.plot)")).to_have_text(shown)
+        dots = [row.locator(f".plot .{name}").bounding_box() for name in ("rest", "odd")]
+        gap = dots[1]["x"] + dots[1]["width"] / 2 - dots[0]["x"] - dots[0]["width"] / 2
+        assert (gap > 1) == (expert > every)

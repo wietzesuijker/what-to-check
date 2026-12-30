@@ -1,12 +1,13 @@
 import { el } from './dom.js';
 import { lang, num, pct } from './i18n.js';
 import { groupName } from './names.js';
+import { overYears, perGroup } from './seasonchart.js';
 import { fold, once, table } from './tables.js';
 
 const p = (...parts) => el('p', {}, ...parts);
-const signed = (n) => {
-  const size = once(Math.abs(n));
-  return size === once(0) ? size : `${n > 0 ? '+' : '−'}${size}`;
+const signed = (n, digits = 1) => {
+  const size = once(Math.abs(n), digits);
+  return size === once(0, digits) ? size : `${n > 0 ? '+' : '−'}${size}`;
 };
 const margin = ([value, low, high]) => `${signed(value)} (${signed(low)} ${lang() === 'nl' ? 'tot' : 'to'} ${signed(high)})`;
 
@@ -29,13 +30,16 @@ export function phenology({ phenology: ph }) {
     signed(wExp),
     signed(wBias),
   ]);
+  const charts = [overYears(ph.by_year, signed), ...perGroup(ph.photos.groups, signed)];
   const yearRows = ph.by_year.map(([year, n, auto, gap]) => [String(year), num(n), pct(auto), signed(gap)]);
 
   return nl ? [
     heading('Met alleen foto’s die een kenner goedkeurde, valt de trend in seizoenslengte vaak hoger uit'),
+    ...charts,
     p(`Gebruik je voor fenologie alleen foto’s die een kenner goedkeurde, dan kan de trend anders uitvallen. Bij ${num(hi.species)} seizoensgebonden soorten steeg het aandeel automatisch goedgekeurde foto’s tussen ${first}–${first + 2} en ${last - 2}–${last} met minstens 50 procentpunt. Per soort is het mediane verschil met alle goedgekeurde foto’s ${margin(hi.width_bias)} dagen per decennium voor de lengte van het seizoen en ${margin(hi.onset_bias)} voor het begin. De mediane trend in lengte is ${margin(hi.width_all)} met alle foto’s en ${margin(hi.width_expert)} met alleen kenners. Voor het begin is dat ${margin(hi.onset_all)} en ${margin(hi.onset_expert)}. Het verschil is dus duidelijker dan de trends zelf. Een afwijkend jaar verschuift beide trends samen en telt daardoor minder mee in het verschil. Over alle ${num(ph.photos.all.species)} soorten is het mediane verschil in lengte ${signed(ph.photos.all.width_bias[0])}. Bij ${pct(ph.photos.longer)} is de trend in lengte groter met alleen kenners, bij ${pct(ph.photos.shorter)} kleiner en bij de rest gelijk. Welke trend klopt, is niet bekend: ook alle goedgekeurde foto’s samen zijn geen vaste steekproef.`),
-    table(['Groep (soorten)', 'Groei auto', 'Alle foto’s', 'Alleen kenner', 'Verschil'], groupRows, 'tested narrow'),
-    p('De groei van automatische goedkeuring staat in procentpunten. ‘Alle foto’s’ en ‘Alleen kenner’ geven de trend in lengte, in dagen per decennium. ‘Verschil’ is de trend met alleen kenners min die met alle foto’s. De tabel toont niet alle groepen. Alle cijfers zijn medianen per groep. Het mediane verschil per soort is niet gelijk aan het verschil tussen de medianen.'),
+    fold('De cijfers per groep',
+      table(['Groep (soorten)', 'Groei auto', 'Alle foto’s', 'Alleen kenner', 'Verschil'], groupRows, 'tested narrow'),
+      p('De groei van automatische goedkeuring staat in procentpunten. ‘Alle foto’s’ en ‘Alleen kenner’ geven de trend in lengte, in dagen per decennium. ‘Verschil’ is de trend met alleen kenners min die met alle foto’s. De tabel toont niet alle groepen. Alle cijfers zijn medianen per groep. Het mediane verschil per soort is niet gelijk aan het verschil tussen de medianen.')),
     p(`Het verschil komt niet alleen door nieuwe waarnemers. Bij ${num(ph.veterans.observers)} waarnemers met minstens 10 foto’s in zowel ${first}–${first + 2} als ${last - 2}–${last} is het ongeveer even groot: ${margin(vet.width_bias)} dagen per decennium voor de lengte en ${margin(vet.onset_bias)} voor het begin (${num(vet.species)} soorten). Ook het kleinere aantal foto’s verklaart het verschil niet. Worden bij de ${num(hi.species)} soorten per jaar willekeurig evenveel foto’s gekozen als de kenners goedkeurden, dan is het verschil ${signed(thin.width_bias)} voor de lengte en ${signed(thin.onset_bias)} voor het begin.`),
     p(`In ${last} waren vroege en late foto’s vaker door een kenner goedgekeurd dan foto’s midden in het seizoen, bij dezelfde waarnemer en soort: gemiddeld ${pct(wo.all.tail)} tegen ${pct(wo.all.core)}. Dat is ${times(wo.all)} keer zo vaak, bij dagvlinders ${times(wo.butterflies)} en bij nachtvlinders ${times(wo.moths)} keer. Dit geldt voor soorten waarvan minstens de helft van de foto’s automatisch is goedgekeurd. Bij die soorten was van de vroege en late foto’s gemiddeld ${pct(1 - wo.all.tail)} per waarnemer en soort automatisch goedgekeurd.`),
     fold('Zo is het seizoen gemeten, en het beeld met waarnemingen zonder foto',
@@ -46,9 +50,11 @@ export function phenology({ phenology: ph }) {
       table(['Jaar', 'Soorten', 'Automatisch, gemiddeld per soort', 'Gem. verschil lengte (d)'], yearRows, 'tested narrow')),
   ] : [
     heading('With expert-approved photos alone, the trend in season length often comes out higher'),
+    ...charts,
     p(`If you use only expert-approved photos for phenology, the trend can come out differently. In ${num(hi.species)} seasonal species, the automatically approved share of photos rose by at least 50 percentage points between ${first}–${first + 2} and ${last - 2}–${last}. Per species, the median difference from all approved photos is ${margin(hi.width_bias)} days per decade for season length and ${margin(hi.onset_bias)} for onset. The median trend in length is ${margin(hi.width_all)} with all photos and ${margin(hi.width_expert)} with experts alone. For onset it is ${margin(hi.onset_all)} and ${margin(hi.onset_expert)}. So the difference is clearer than the trends themselves. An unusual year shifts both trends together, so it counts for less in the difference. Across all ${num(ph.photos.all.species)} species, the median difference in length is ${signed(ph.photos.all.width_bias[0])}. The trend in length is larger with experts alone in ${pct(ph.photos.longer)}, smaller in ${pct(ph.photos.shorter)} and equal in the rest. Which trend is right is not known: all approved photos together are not a fixed sample either.`),
-    table(['Group (species)', 'Auto growth', 'All photos', 'Expert only', 'Gap'], groupRows, 'tested narrow'),
-    p('The growth of automatic approval is in percentage points. ‘All photos’ and ‘Expert only’ give the trend in length, in days per decade. ‘Gap’ is the trend with experts alone minus that with all photos. The table does not show all groups. All figures are group medians. The median difference per species is not the difference between the medians.'),
+    fold('The figures per group',
+      table(['Group (species)', 'Auto growth', 'All photos', 'Expert only', 'Gap'], groupRows, 'tested narrow'),
+      p('The growth of automatic approval is in percentage points. ‘All photos’ and ‘Expert only’ give the trend in length, in days per decade. ‘Gap’ is the trend with experts alone minus that with all photos. The table does not show all groups. All figures are group medians. The median difference per species is not the difference between the medians.')),
     p(`New observers alone do not explain the difference. Among ${num(ph.veterans.observers)} observers with at least 10 photos in both ${first}–${first + 2} and ${last - 2}–${last} it is about as large: ${margin(vet.width_bias)} days per decade for length and ${margin(vet.onset_bias)} for onset (${num(vet.species)} species). Having fewer photos does not explain it either. If as many photos as the experts approved are picked at random per year for the ${num(hi.species)} species, the difference is ${signed(thin.width_bias)} for length and ${signed(thin.onset_bias)} for onset.`),
     p(`In ${last}, early and late photos were expert-approved more often than mid-season photos by the same observer of the same species: ${pct(wo.all.tail)} against ${pct(wo.all.core)} on average. That is ${times(wo.all)} times as often, ${times(wo.butterflies)} times for butterflies and ${times(wo.moths)} times for moths. This covers species with at least half of their photos approved automatically. In those species, an average of ${pct(1 - wo.all.tail)} of early and late photos per observer and species was approved automatically.`),
     fold('How the season was measured, and the picture including records without a photo',
