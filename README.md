@@ -26,7 +26,7 @@ The site lists photos like this one, from an unusual place or time of year.
 - **Listed does not mean wrong.** It means worth checking.
 - **How many automatic approvals are wrong is not known.** The sample is there to measure it.
 - **The list misses most known mix-ups.** Records that later got another species name had met its rules 2.8 times as often as others of the same species. But where more than 70% of a species' photo records are approved automatically, only 2 of 190 renamed records had met them.
-- **Some finds are missing on purpose.** Species whose locations are kept secret are left out. So are 728 random finds, to test by 2028 whether the list helps experts.
+- **Some finds are missing on purpose.** Species whose locations are kept secret are left out. So are 728 random finds, to test in 2028 whether the list helps experts.
 - **An outside service may estimate where you are** from your internet address. Do Not Track turns this off.
 - **This is an independent project.** Naturalis and Observation.org, which runs Waarneming.nl, did not make or endorse it.
 
