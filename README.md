@@ -40,6 +40,34 @@ The names both models gave are in [results/photo_names.parquet](results/photo_na
 uv run python -m what_to_check.second_look recount results/photo_names.parquet
 ```
 
+## Using these records from GBIF?
+
+GBIF's monthly copies, and its simple downloads, do not say how a record was approved. [results/approval_by_species.csv](results/approval_by_species.csv) gives the counts per species, for the Dutch records in the Observation.org archive of 22 December 2026. Join it on the column `species` of a GBIF file:
+
+```python
+import pandas as pd
+
+table = pd.read_csv(
+    "https://raw.githubusercontent.com/wietzesuijker/what-to-check/main/results/approval_by_species.csv"
+)
+gbif = pd.read_csv("occurrence.csv", sep="\t", quoting=3)  # a simple download from GBIF
+species = gbif[["species"]].dropna().drop_duplicates().merge(table, how="left")
+```
+
+| Column | Meaning |
+| --- | --- |
+| `species` | Name on GBIF, as of October 2025. If GBIF did not have the name, the name in the archive |
+| `other_archive_names` | Other names in the archive counted in this row |
+| `dutch_name`, `group` | Dutch name, and species group on the site |
+| `expert`, `automatic` | Records approved by an expert, and automatically |
+| `share_automatic` | `automatic` as a share of both, from 0 to 1 |
+| `expert_photo`, `automatic_photo`, `share_automatic_photo` | The same for records with a photo |
+
+- **It holds no error rate.** A high share does not mean many mistakes. It means that few names were seen by an expert.
+- **The counts are for a species, not for a record.** To know it per record, request a Darwin Core Archive from GBIF and look at `identificationVerificationStatus`.
+- **They cover all Dutch records of all years.** Your own selection can have another share.
+- **A species that is missing** can be vulnerable and left out on purpose, together with every name GBIF puts under it. It can also have another name in your file, or no Dutch records. Subspecies count with their species. Records named only to a genus or a species group are not in it.
+
 ## Does the list point at the right records?
 
 **Names that changed later.** Records that later got another species name had stood out 2.8 times as often as other records of the same species. Bulk name changes are not counted. Experts may also look harder at unusual places, which would explain part of this. On German records the same rules gave a weaker result, 2.0 times as often. Part of that link comes from differences between regions, and within one region it is weaker still. The list still misses most known mix-ups. The more often a species is approved automatically, the smaller the share it finds. In species whose photo records are mostly approved automatically, only 69 of 777 renamed records had stood out. Above 70% automatic it is 2 of 190, so the list finds almost none of the known mix-ups there. That is too few hits to say whether standing out goes with a later rename. Yet 53% of the unusual records on the list belong to those species. A new name nearly always comes with an expert's approval. So this does not show how many mistakes remain among automatic approvals.
@@ -134,6 +162,9 @@ uv run python -m what_to_check.weights data
 
 uv run python -m what_to_check.build data site/data 2026-12-22
 
+# The table per species for people who use the records from GBIF.
+uv run python -m what_to_check.by_species data results/approval_by_species.csv
+
 # The error rate per group, once experts have sent their answers.
 uv run python -m what_to_check.score data/audit.parquet answers/*.csv
 # The trial: shown finds against those held back, in a later archive.
@@ -146,7 +177,8 @@ uv run python -m what_to_check.trial result data/trial.parquet data/obs/occurren
 
 - **Code**: no licence chosen yet.
 - **Data in `site/data`**: adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)), under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
-- **Data in `results`**: species names from iNaturalist through GBIF ([doi:10.15468/ab3s5x](https://doi.org/10.15468/ab3s5x), CC BY-NC 4.0), with the names two photo models gave. Record counts and distances come from the Observation.org archive above. The file is under CC BY-NC 4.0 too. Vulnerable species have a code instead of a name, as a courtesy and not as a secret.
+- **`results/approval_by_species.csv`**: counts from the same archive, with species names from GBIF and Dutch names from the Dutch Species Register, under CC BY-NC 4.0.
+- **`results/photo_names.parquet`**: species names from iNaturalist through GBIF ([doi:10.15468/ab3s5x](https://doi.org/10.15468/ab3s5x), CC BY-NC 4.0), with the names two photo models gave. Record counts and distances come from the Observation.org archive above. The file is under CC BY-NC 4.0 too. Vulnerable species have a code instead of a name, as a courtesy and not as a secret.
 - **Names and places**: Dutch Species Register (Naturalis), GRIIS and [GeoNames](https://www.geonames.org/), all CC BY 4.0. Live Dutch place, address and postcode lookups on `#nakijken` use the Kadaster [PDOK Locatieserver](https://www.pdok.nl/pdok-locatieserver) (CC0). `#nakijken` also asks [GeoJS](https://www.geojs.io/) (with [ipwho.is](https://ipwhois.io/) as fallback) for an approximate location from the visitor's IP address. This happens on opening, without a click, unless a place or province is chosen or Do Not Track or Global Privacy Control is on. In those cases it happens only on a click. Other GBIF sources are credited on the method page. The [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/) is used but not copied here.
 - **Photos**: not stored here. They load from observation.org under their own licence, and museum specimens from Naturalis (CC0). `site/data/check.json` holds the number and year of those specimens.
 - **Typeface**: Alegreya Sans, SIL Open Font License.
