@@ -1,3 +1,4 @@
+import { about } from './about.js';
 import { bars } from './bars.js';
 import { el, load } from './dom.js';
 import { fieldSeasonFold } from './field.js';
@@ -81,18 +82,15 @@ function newcomers(head, speciesHead, summary) {
 }
 
 const dutch = (f) => [
-  el('h1', {}, 'Zo is dit gemaakt, en dit is nog onbekend'),
-  p('Vrijwilligers en automatische goedkeuring maken samen een schat aan gegevens mogelijk. Kenners kunnen niet alles bekijken. Deze site wijst waarnemingen aan die een extra blik waard zijn. Of dat helpt, meet een proef.'),
-  h2('In het kort'),
-  ul(el('span', {}, 'Hoe vaak automatische goedkeuring fout is, is niet bekend. Daarvoor is de ', el('a', { href: '#steekproef' }, 'steekproef'), '.'),
+  ...about(meta),
+  fold('De belangrijkste cijfers', ul(
     `Waarnemingen die later een andere naam kregen, vielen ${once(meta.backtest.rules.listed[2])} keer zo vaak op volgens de regels van de lijst als andere waarnemingen van dezelfde soort. Toch mist de lijst de meeste bekende verwisselingen. Bij soorten die met foto meestal automatisch worden goedgekeurd, vielen maar ${num(mostly().seen)} van de ${num(mostly().renames)} hernoemde waarnemingen op. Boven de ${num(top().from * 100)}% automatisch waren dat er ${num(top().seen)} van de ${num(top().renames)}. De lijst vindt daar dus bijna geen bekende verwisselingen. Of opvallen er samengaat met een latere hernoeming, is met zo weinig treffers niet te zeggen. Toch hoort ${pct(top().list)} van de ongewone waarnemingen op de lijst bij die soorten. Een naamswijziging die bij 20 of meer waarnemingen voorkwam, telt hier niet mee.`,
     `De volgorde van de lijst is getoetst op oudere hernoemingen, zonder voorrang voor soorten van de Rode Lijst en invasieve exoten. Van de eerste ${num(unseen()[0])} waarnemingen waren er maar ${num(unseen()[1])} hernoemd, tegen ${once(unseen()[3])} bij een willekeurige keuze uit waarnemingen die ver genoeg lagen voor de lijst. Bijna al die ${num(unseen()[0])} zijn inmiddels door een kenner goedgekeurd. Over waarnemingen die niemand bekeek, zegt de toets dus weinig.`,
     `Een openbaar fotomodel, getoetst op foto’s van iNaturalist, had ${pct(repeat().sure.if_flagged[0])} van de namen op een opvallende plek fout, tegen ${pct(repeat().sure.otherwise[0])} van de andere. Het model was bij al die namen minstens 99% zeker. Bij ongeveer gelijke zekerheid is een opvallende naam nog ${ratio([0, 0, ...repeat().same_confidence])} keer zo vaak fout. Zijn de soorten ook ongeveer even zeldzaam, dan is dat ${ratio([0, 0, ...repeat().same_rarity])} keer. Beide vergelijkingen zijn achteraf gekozen. De meeste fouten mist de regel.`,
     `Komt er een nieuwer fotomodel, laat dat dan de goedgekeurde foto’s opnieuw bekijken en begin waar het een andere naam geeft. In een toets op iNaturalist, met namen waar het oudere model minstens 90% zeker van was, stonden ${num(looked().second.found)} van de ${num(looked().wrong)} fouten in de eerste 1%.`,
     `${pct(f.auto / f.records)} van de Nederlandse waarnemingen in het archief is automatisch goedgekeurd. Van die waarnemingen heeft ${pct(f.autoPhotos / f.auto)} een foto.`,
     `Bij ${pct(f.lone / f.cells)} van de combinaties van soort en kaartvak keurde nog geen kenner een waarneming goed.`,
-    `Van de combinaties die in 2021 nieuw waren en een foto hadden, heeft ${f.at(2021)} geen door een kenner goedgekeurde waarneming uit dat eerste jaar. Van die uit ${f.last[0]} is dat ${f.at(f.last[0])}. Sinds 2022 groeit dat aandeel niet duidelijk verder. Vóór 2018 werd bijna geen foto automatisch goedgekeurd, dus die jaren zijn niet te vergelijken.`,
-    el('span', {}, 'Alle code staat ', link('https://github.com/wietzesuijker/what-to-check', 'op GitHub'), ', met de opdrachten om de gegevens opnieuw te maken. Voor wie de waarnemingen van GBIF gebruikt is er een ', link('https://github.com/wietzesuijker/what-to-check#using-these-records-from-gbif', 'tabel per soort'), ' met het aandeel automatisch goedgekeurd.')),
+    `Van de combinaties die in 2021 nieuw waren en een foto hadden, heeft ${f.at(2021)} geen door een kenner goedgekeurde waarneming uit dat eerste jaar. Van die uit ${f.last[0]} is dat ${f.at(f.last[0])}. Sinds 2022 groeit dat aandeel niet duidelijk verder. Vóór 2018 werd bijna geen foto automatisch goedgekeurd, dus die jaren zijn niet te vergelijken.`)),
   fold('Zo lees je een verhouding en een marge',
     p(`Een verhouding vergelijkt twee aandelen. Van de later hernoemde waarnemingen voldeed ${pct(meta.backtest.rules.listed[0])} aan een regel van de lijst, van de andere ${pct(meta.backtest.rules.listed[1])}. Dat is ${ratio(meta.backtest.rules.listed)} keer zo vaak. Bij een verhouding van 1 is er geen verschil.`),
     p('Tussen haakjes staat de marge van 95%. Waarnemingen van één soort lijken op elkaar. Daarom is de berekening vele malen herhaald met telkens een andere trekking uit de soorten, en bij sommige cijfers ook uit de waarnemers of de jaren. De marge omvat de middelste 95% van die uitkomsten. Ligt 1 binnen de marge van een verhouding, of 0 binnen de marge van een verschil, dan is er geen duidelijk verschil. De marges van de loting en de steekproef worden anders berekend.'),
@@ -280,18 +278,15 @@ const dutch = (f) => [
 ];
 
 const english = (f) => [
-  el('h1', {}, 'How this was made, and what is not known'),
-  p('Volunteers and automatic approval together make a very large body of data possible. Experts cannot look at everything. This site points out records that are worth another look. A trial measures whether that helps.'),
-  h2('In short'),
-  ul(el('span', {}, 'How often automatic approval is wrong is not known. That is what the ', el('a', { href: '#steekproef' }, 'sample'), ' is for.'),
+  ...about(meta),
+  fold('The main numbers', ul(
     `Records that were given another name later met a rule of the list ${once(meta.backtest.rules.listed[2])} times as often as others of the same species. Still, the list misses most known mix-ups. In species whose photo records are mostly approved automatically, only ${num(mostly().seen)} of ${num(mostly().renames)} renamed records met a rule. Above ${num(top().from * 100)}% automatic it was ${num(top().seen)} of ${num(top().renames)}. So the list finds almost none of the known mix-ups there. With so few hits, it cannot be said whether standing out goes with a later rename. Yet ${pct(top().list)} of the unusual records on the list belong to those species. Name changes shared by 20 or more records are not counted here.`,
     `In a test of this order on older renames, without Red List and invasive species first, only ${num(unseen()[1])} of the first ${num(unseen()[0])} records had been renamed, against ${once(unseen()[3])} in a random pick from records far enough away for the list. An expert has by now approved nearly all of those ${num(unseen()[0])}. So the test says little about records nobody looked at.`,
     `A public photo model, tested on photos from iNaturalist, was mistaken in ${pct(repeat().sure.if_flagged[0])} of its names at an unusual place, against ${pct(repeat().sure.otherwise[0])} of the others. The model was at least 99% sure of all those names. At about equal confidence, a comparison chosen afterwards, an unusual name is still a mistake ${ratio([0, 0, ...repeat().same_confidence])} times as often, and ${ratio([0, 0, ...repeat().same_rarity])} times with only about equally rare species as well. The rule misses most mistakes.`,
     `When a newer photo model comes out, let it look at the approved photos again and start where it gives another name. In a test on iNaturalist, with names the older model was at least 90% sure of, ${num(looked().second.found)} of the ${num(looked().wrong)} mistakes were in the first 1%.`,
     `${pct(f.auto / f.records)} of the Dutch records in the archive were approved automatically. Of those, ${pct(f.autoPhotos / f.auto)} have a photo.`,
     `For ${pct(f.lone / f.cells)} of the combinations of species and map square, no expert has approved a record yet.`,
-    `Among new combinations with a photo, ${f.at(2021)} had no expert in their first year in 2021, and ${f.at(f.last[0])} in ${f.last[0]}. Since 2022 there is no clear further growth. Before 2018 almost no photo was approved automatically, so those years cannot be compared.`,
-    el('span', {}, 'All code is ', link('https://github.com/wietzesuijker/what-to-check', 'on GitHub'), ', with the commands to rebuild the data. For people who use the records from GBIF there is a ', link('https://github.com/wietzesuijker/what-to-check#using-these-records-from-gbif', 'table per species'), ' with the share approved automatically.')),
+    `Among new combinations with a photo, ${f.at(2021)} had no expert in their first year in 2021, and ${f.at(f.last[0])} in ${f.last[0]}. Since 2022 there is no clear further growth. Before 2018 almost no photo was approved automatically, so those years cannot be compared.`)),
   fold('How to read a ratio and a margin',
     p(`A ratio compares two shares. Of the records renamed later, ${pct(meta.backtest.rules.listed[0])} met a rule of the list, of the others ${pct(meta.backtest.rules.listed[1])}. That is ${ratio(meta.backtest.rules.listed)} times as often. A ratio of 1 means no difference.`),
     p('The margin of 95% stands in brackets. Records of one species are alike. So the calculation was repeated many times, each time with another draw from the species, and for some figures from the observers or the years too. The margin holds the middle 95% of those results. If 1 lies within the margin of a ratio, or 0 within that of a difference, there is no clear difference. The margins of the draw and the sample are calculated in another way.'),
