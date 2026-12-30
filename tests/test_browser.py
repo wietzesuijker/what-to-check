@@ -4,6 +4,7 @@ import json
 import os
 import re
 from collections import Counter
+from decimal import ROUND_HALF_UP, Decimal
 from functools import cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -280,17 +281,33 @@ def test_the_season_charts_show_the_published_numbers(visit):
     season = read("meta")["phenology"]
     years = page.locator("figure.years svg")
     expect(years).to_have_count(2)
-    for chart in years.all():
-        expect(chart.locator(".spot")).to_have_count(len(season["by_year"]))
-    first, last = season["by_year"][0], season["by_year"][-1]
-    expect(years.first).to_contain_text(f"{last[0]}")
-    expect(years.first).to_contain_text(f"{100 * last[2]:.1f}%")
-    expect(years.first).to_contain_text(f"{100 * first[2]:.1f}%")
+
+    def signed(value):
+        tenths = Decimal(str(value)).quantize(Decimal("0.1"), ROUND_HALF_UP)
+        return f"{tenths:+}".replace("-", "−") if tenths else "0.0"
+
+    shows = [lambda row: f"{100 * row[2]:.1f}%", lambda row: f"{signed(row[3])} days"]
+    for chart, column, show in zip(years.all(), (2, 3), shows, strict=True):
+        spots = [f"{row[0]}: {show(row)}" for row in season["by_year"]]
+        expect(chart.locator(".spot title")).to_have_text(spots)
+        values = [row[column] for row in season["by_year"]]
+        heights = [float(dot.get_attribute("cy")) for dot in chart.locator(".spot circle").all()]
+        base = float(chart.locator(".axis").get_attribute("y1"))
+        per = (base - min(heights)) / max(values)
+        assert heights == pytest.approx([base - value * per for value in values], abs=0.01)
+    heads = page.locator("table.trends thead th")
+    expect(heads.nth(1).locator(".rest")).to_have_count(1)
+    expect(heads.nth(2).locator(".odd")).to_have_count(1)
     rows = page.locator("table.trends tbody tr")
     expect(rows).to_have_count(len(season["photos"]["groups"]))
-    for row, (*_, every, expert, _) in zip(rows.all(), season["photos"]["groups"], strict=True):
-        shown = [f"{value:+.1f}".replace("-", "−") for value in (every, expert)]
-        expect(row.locator("td:not(.plot)")).to_have_text(shown)
+    for row, (name, *_, every, expert, _) in zip(
+        rows.all(), season["photos"]["groups"], strict=True
+    ):
+        expect(row.locator("th")).to_have_text(name.capitalize())
+        expect(row.locator("td:not(.plot)")).to_have_text([signed(every), signed(expert)])
         dots = [row.locator(f".plot .{name}").bounding_box() for name in ("rest", "odd")]
         gap = dots[1]["x"] + dots[1]["width"] / 2 - dots[0]["x"] - dots[0]["width"] / 2
         assert (gap > 1) == (expert > every)
+        zero = float(row.locator(".zero").get_attribute("x1").rstrip("%"))
+        place = float(row.locator(".rest").get_attribute("cx").rstrip("%"))
+        assert (place > zero) == (every > 0)

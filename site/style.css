@@ -320,7 +320,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .sureness .rest { fill: var(--page); stroke: var(--soft); stroke-width: 2; }
 .years { display: grid; gap: 1.25rem; margin: 1.25rem 0 2rem; }
 .years svg { display: block; width: 100%; overflow: visible; }
-.years .axis { stroke: var(--line); }
+.years .axis { stroke: var(--soft); }
 .years .line { stroke: var(--here); stroke-width: 2; }
 .years .odd { fill: var(--here); stroke: var(--page); stroke-width: 2; paint-order: stroke; }
 .years rect { fill: transparent; }
