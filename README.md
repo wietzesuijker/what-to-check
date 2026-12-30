@@ -1,46 +1,43 @@
 # Wat eerst nakijken? (what-to-check)
 
-**[Open the site](https://wietzesuijker.github.io/what-to-check/)** (Dutch, with an English version)
+[![Map of the Netherlands in small squares. The darker a square, the more species are known there only from automatic approvals.](site/preview.png)](https://wietzesuijker.github.io/what-to-check/?lang=en)
 
-People in the Netherlands report millions of plants and animals on Waarneming.nl. Experts cannot look at them all, and about 70% of the Dutch records in the public archive were approved automatically. This site helps experts choose what to look at first.
+**[Open the site in English](https://wietzesuijker.github.io/what-to-check/?lang=en)** or **[in het Nederlands](https://wietzesuijker.github.io/what-to-check/)**
 
-It is an independent project, not made or endorsed by Naturalis or Observation.org.
+In the Netherlands, people share the plants and animals they see on Waarneming.nl. The public archive holds 111 million approved Dutch records. About 7 in 10 were approved automatically, without an expert. This site helps experts choose which to check first.
+
+## An example
+
+Imagine someone photographs a hoverfly, and the record is approved automatically. The nearest place where an expert has confirmed that species is 10 kilometres away.
+
+It may be a look-alike, or a good find. An expert can often tell from the photo.
+
+The site lists photos like this one, from an unusual place or time of year.
 
 ## What you can do there
 
-- **Nakijken** (check): the site opens here. Pick a group you know or a place near you, go through the photos twelve at a time, compare each find with an expert-approved reference photo of the same species (matched by life stage and season) alongside where and when experts confirmed it, and open the record. The species is far from where experts have confirmed it, or it is an unusual time of year. A second list has Red List species that no expert has confirmed in that place. Some also have an old herbarium sheet from the same area beside them.
-- **Kaart** (map): see where a species is known only from automatic approvals.
-- **Steekproef** (sample): judge a set of photos and help measure how often automatic approval is right. No published figure was found.
-- **Methode** (method): read how it works, with all numbers, sources and limits.
+- **You can name moths, hoverflies or another species group.** Open [To check](https://wietzesuijker.github.io/what-to-check/?lang=en#nakijken) (Nakijken). Pick your group and compare each photo with an expert-approved one. If a name is wrong, validators (approved experts) can change it on Waarneming.nl.
+- **You want to help measure how often automatic approval is right.** Open [Sample](https://wietzesuijker.github.io/what-to-check/?lang=en#steekproef) (Steekproef). You judge 20 photos at a time and send in your answers as a file, with a free GitHub account. They count if you know the group well.
+- **You are curious about your area.** Open [Map](https://wietzesuijker.github.io/what-to-check/?lang=en#kaart) (Kaart). It shows where a species is known only from automatic approvals.
+- **You want to know how it works.** Open [Method](https://wietzesuijker.github.io/what-to-check/?lang=en#methode) (Methode).
 
-A record that stands out is worth checking. It is not necessarily wrong, and it can be a great find. Vulnerable species whose locations are kept secret are left out.
+## Good to know
 
-## Which approved names to check first?
+- **Listed does not mean wrong.** It means worth checking.
+- **How many automatic approvals are wrong is not known.** The sample is there to measure it.
+- **The list misses most known mix-ups.** Records that later got another species name had looked unusual 2.8 times as often as others of the same species. But where more than 70% of a species' photo records are approved automatically, only 2 of 190 renamed records had.
+- **Some finds are missing on purpose.** Species whose locations are kept secret are left out. So are 728 random finds, to test in 2028 whether listed finds get checked more often.
+- **An outside service may estimate where you are** from your internet address. Do Not Track turns this off.
+- **This is an independent project.** Naturalis and Observation.org, which runs Waarneming.nl, did not make or endorse it.
 
-When a newer photo model comes out, let it look again at the photos that were already approved. Check first the ones where it gives another name, then the ones it is least sure of. This was tested with two public AI models, BioCLIP 2 and the newer BioCLIP 2.5, on Dutch iNaturalist photos. Names the older model was at least 90% sure of stood in for approved names. There were 19,330, and 150 were wrong. An expert who checks only 1% of them finds:
-
-| What to check first | Mistakes found, of 150 |
-| --- | --- |
-| Photos picked at random | about 1 |
-| Names the older model was least sure of | 5 |
-| Names the newer model is least sure of | 32 |
-| **Photos where the two models disagree, then the newer model's doubt** | **59** |
-
-The two models make 102 of these mistakes together, so those never show up as a difference. This says nothing yet about the model of Observation.org, and the list on the site does not use it. [More about this test](https://wietzesuijker.github.io/what-to-check/#methode?nieuwer-model), also on what to do without a newer model.
-
-To try it on your own names, make a CSV with the columns `name`, `newer` and `newer_sure` (from 0 to 1) and run:
-
-```sh
-uv run python -m what_to_check.rank names.csv > order.csv
-```
-
-The names both models gave are in [results/photo_names.parquet](results/photo_names.parquet), so the table can be counted again without the photos:
-
-```sh
-uv run python -m what_to_check.second_look recount results/photo_names.parquet
-```
+Questions? [Open an issue](https://github.com/wietzesuijker/what-to-check/issues).
 
 ## Using these records from GBIF?
+
+These records are also in GBIF, a worldwide database. A simple download there does not say how a record was approved. This [table](results/approval_by_species.csv) counts it for 26,381 species.
+
+<details>
+<summary>How to use the table, and its limits</summary>
 
 A simple download from GBIF and its [monthly copy of all records](https://registry.opendata.aws/gbif/) do not say how a record was approved. For those files, [results/approval_by_species.csv](results/approval_by_species.csv) gives the counts per species, for the Dutch records in the Observation.org archive of 22 December 2026. Every record in that archive is approved, by an expert or automatically. Keep only the Dutch Observation.org records of your GBIF file and join on the column `species`:
 
@@ -74,7 +71,46 @@ Expect about 1 in 10 records to find no row, mostly because vulnerable species a
 - **A species that is missing** is often on the [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/). Those are left out, with names that GBIF puts or has put under them, species that GBIF puts one of them under, and species with the same Dutch name, apart from two that are not vulnerable. If it is not on that list, search `other_archive_names`.
 - **Some records cannot find a row.** GBIF gives about 2 in 100 Dutch Observation.org records no species. Records named only to a genus or a species group are not counted here, but GBIF gives some of them a species, such as the common dandelion. Subspecies count with their species here. GBIF treats a few as a species of their own, such as the hooded crow, and those records find no row.
 
+</details>
+
+## Which approved names to check first?
+
+Say software named 19,330 photos, and 150 names are wrong. Let newer software name them too. Start where the two disagree, then take the names the newer one is least sure of. In a test, checking 193 photos this way found 59 of the 150 mistakes. Picking 193 at random finds about 1. The script is [rank.py](src/what_to_check/rank.py).
+
+<details>
+<summary>The test, and how to try it on your own names</summary>
+
+When a newer photo model comes out, let it look again at the photos that were already approved. Check first the ones where it gives another name, then the ones it is least sure of. This was tested with two public AI models, BioCLIP 2 and the newer BioCLIP 2.5, on Dutch iNaturalist photos. Names the older model was at least 90% sure of stood in for approved names. There were 19,330, and 150 were wrong. An expert who checks only 1% of them finds:
+
+| What to check first | Mistakes found, of 150 |
+| --- | --- |
+| Photos picked at random | about 1 |
+| Names the older model was least sure of | 5 |
+| Names the newer model is least sure of | 32 |
+| **Photos where the two models disagree, then the newer model's doubt** | **59** |
+
+The two models make 102 of these mistakes together, so those never show up as a difference. This says nothing yet about the model of Observation.org, and the list on the site does not use it. [More about this test](https://wietzesuijker.github.io/what-to-check/#methode?nieuwer-model), also on what to do without a newer model.
+
+To try it on your own names, make a CSV with the columns `name`, `newer` and `newer_sure` (from 0 to 1) and run:
+
+```sh
+uv run python -m what_to_check.rank names.csv > order.csv
+```
+
+The names both models gave are in [results/photo_names.parquet](results/photo_names.parquet), so the table can be counted again without the photos:
+
+```sh
+uv run python -m what_to_check.second_look recount results/photo_names.parquet
+```
+
+</details>
+
 ## Does the list point at the right records?
+
+Only partly, see [Good to know](#good-to-know).
+
+<details>
+<summary>The three tests, and what they cannot show</summary>
 
 **Names that changed later.** Records that later got another species name had stood out 2.8 times as often as other records of the same species. Bulk name changes are not counted. Experts may also look harder at unusual places, which would explain part of this. On German records the same rules gave a weaker result, 2.0 times as often. Part of that link comes from differences between regions, and within one region it is weaker still. The list still misses most known mix-ups. The more often a species is approved automatically, the smaller the share it finds. In species whose photo records are mostly approved automatically, only 69 of 777 renamed records had stood out. Above 70% automatic it is 2 of 190, so the list finds almost none of the known mix-ups there. That is too few hits to say whether standing out goes with a later rename. Yet 53% of the unusual records on the list belong to those species. A new name nearly always comes with an expert's approval. So this does not show how many mistakes remain among automatic approvals.
 
@@ -84,9 +120,11 @@ Expect about 1 in 10 records to find no row, mostly because vulnerable species a
 
 The [method page](https://wietzesuijker.github.io/what-to-check/#methode) explains each test and what it cannot show.
 
+</details>
+
 ## Run it yourself
 
-The data for the site is included, so this is enough to see it on your own computer:
+Install [Python](https://www.python.org/downloads/). On this page, choose Code, then Download ZIP. Unpack it and open a terminal in that folder. The data is included. On Windows, type `py` instead of `python3`.
 
 ```sh
 python3 -m http.server --directory site
@@ -181,10 +219,17 @@ uv run python -m what_to_check.trial result data/trial.parquet data/obs/occurren
 
 ## Licences
 
+The code has no licence yet. The data files are under CC BY-NC 4.0, and photos have their own licences.
+
+<details>
+<summary>Sources and licences in full</summary>
+
 - **Code**: no licence chosen yet.
 - **Data in `site/data`**: adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)), under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 - **`results/approval_by_species.csv`**: counts from the same archive, with species names from the GBIF Backbone Taxonomy ([doi:10.15468/39omei](https://doi.org/10.15468/39omei), CC BY 4.0) and Dutch names from the Dutch Species Register, under CC BY-NC 4.0.
 - **`results/photo_names.parquet`**: species names from iNaturalist through GBIF ([doi:10.15468/ab3s5x](https://doi.org/10.15468/ab3s5x), CC BY-NC 4.0), with the names two photo models gave. Record counts and distances come from the Observation.org archive above. The file is under CC BY-NC 4.0 too. Vulnerable species have a code instead of a name, as a courtesy and not as a secret.
-- **Names and places**: Dutch Species Register (Naturalis), GRIIS and [GeoNames](https://www.geonames.org/), all CC BY 4.0. Live Dutch place, address and postcode lookups on `#nakijken` use the Kadaster [PDOK Locatieserver](https://www.pdok.nl/pdok-locatieserver) (CC0). `#nakijken` also asks [GeoJS](https://www.geojs.io/) (with [ipwho.is](https://ipwhois.io/) as fallback) for an approximate location from the visitor's IP address. This happens on opening, without a click, unless a place or province is chosen or Do Not Track or Global Privacy Control is on. In those cases it happens only on a click. Other GBIF sources are credited on the method page. The [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/) is used but not copied here.
+- **Names and places**: Dutch Species Register (Naturalis), GRIIS and [GeoNames](https://www.geonames.org/), all CC BY 4.0. Live Dutch place, address and postcode lookups on `#nakijken` use the Kadaster [PDOK Locatieserver](https://www.pdok.nl/pdok-locatieserver) (CC0). `#nakijken` also asks [GeoJS](https://www.geojs.io/) (with [ipwho.is](https://ipwhois.io/) as fallback) for an approximate location from the visitor's IP address. This happens on opening, without a click, unless a place or province is chosen or Do Not Track or Global Privacy Control is on. With a place or province chosen, it happens only on a click. With Do Not Track or Global Privacy Control on, it does not happen at all, and a click asks the browser for the location of the device. Other GBIF sources are credited on the method page. The [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/) is used but not copied here.
 - **Photos**: not stored here. They load from observation.org under their own licence, and museum specimens from Naturalis (CC0). `site/data/check.json` holds the number and year of those specimens.
 - **Typeface**: Alegreya Sans, SIL Open Font License.
+
+</details>
