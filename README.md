@@ -10,15 +10,15 @@ In the Netherlands, people share the plants and animals they see on Waarneming.n
 
 Imagine someone photographs a hoverfly, and the record is approved automatically. The nearest place where an expert has confirmed that species is 10 kilometres away.
 
-It may be a look-alike, or a good find in a new place. An expert can often tell from the photo.
+It may be a look-alike, or a good find. An expert can often tell from the photo.
 
-The site lists photos like this one, from an unusual place or time of year. Researchers use these records, so a wrong name can end up in their results.
+The site lists photos like this one, from an unusual place or time of year.
 
 ## What you can do there
 
-- **You can name moths, hoverflies or another species group.** Open [To check](https://wietzesuijker.github.io/what-to-check/?lang=en#nakijken) (Nakijken). Pick your group and compare each photo with an expert-approved one. If a name is wrong, validators can change it on Waarneming.nl.
-- **You want to help measure how often automatic approval is right.** Open [Sample](https://wietzesuijker.github.io/what-to-check/?lang=en#steekproef) (Steekproef). You judge 20 photos at a time and send in your answers as a file. They count if you know the group well.
-- **You are curious about your own area.** Open [Map](https://wietzesuijker.github.io/what-to-check/?lang=en#kaart) (Kaart). It shows where a species is known only from automatic approvals.
+- **You can name moths, hoverflies or another species group.** Open [To check](https://wietzesuijker.github.io/what-to-check/?lang=en#nakijken) (Nakijken). Pick your group and compare each photo with an expert-approved one. If a name is wrong, validators (approved experts) can change it on Waarneming.nl.
+- **You want to help measure how often automatic approval is right.** Open [Sample](https://wietzesuijker.github.io/what-to-check/?lang=en#steekproef) (Steekproef). You judge 20 photos at a time and send in your answers as a file, with a free GitHub account. They count if you know the group well.
+- **You are curious about your area.** Open [Map](https://wietzesuijker.github.io/what-to-check/?lang=en#kaart) (Kaart). It shows where a species is known only from automatic approvals.
 - **You want to know how it works.** Open [Method](https://wietzesuijker.github.io/what-to-check/?lang=en#methode) (Methode).
 
 ## Good to know
@@ -26,15 +26,15 @@ The site lists photos like this one, from an unusual place or time of year. Rese
 - **Listed does not mean wrong.** It means worth checking.
 - **How many automatic approvals are wrong is not known.** The sample is there to measure it.
 - **The list misses most known mix-ups.** Records that later got another species name had met its rules 2.8 times as often as others of the same species. But where more than 70% of a species' photo records are approved automatically, only 2 of 190 renamed records had met them.
-- **Some finds are missing on purpose.** Vulnerable species on a national list are left out to protect them. For a test until 2028, 728 other finds were kept off the list at random.
-- **On a computer, an outside service estimates where you are** from your internet address. Do Not Track turns this off.
-- **This is an independent project.** Naturalis and Observation.org, the organisation behind Waarneming.nl, did not make or endorse it.
+- **Some finds are missing on purpose.** Species whose locations are kept secret are left out. So are 728 random finds, to test by 2028 whether the list helps experts.
+- **An outside service may estimate where you are** from your internet address. Do Not Track turns this off.
+- **This is an independent project.** Naturalis and Observation.org, which runs Waarneming.nl, did not make or endorse it.
 
 Questions? [Open an issue](https://github.com/wietzesuijker/what-to-check/issues).
 
 ## Using these records from GBIF?
 
-These records are also in GBIF, a worldwide database of nature records. A simple download there does not say how a record was approved. This [table](results/approval_by_species.csv) counts it for 26,381 species.
+These records are also in GBIF, a worldwide database. A simple download there does not say how a record was approved. This [table](results/approval_by_species.csv) counts it for 26,381 species.
 
 <details>
 <summary>How to use the table, and its limits</summary>
@@ -75,7 +75,7 @@ Expect about 1 in 10 records to find no row, mostly because vulnerable species a
 
 ## Which approved names to check first?
 
-Say software has named 19,330 photos, and 150 names are wrong. Which photos should an expert check first? Let newer software name them too, and start where the two disagree. In a test, checking 193 photos this way found 59 of the 150 mistakes. Picking 193 at random finds about 1. The script is [rank.py](src/what_to_check/rank.py).
+Say software named 19,330 photos, and 150 names are wrong. Let newer software name them too. Start where the two disagree, then take the names the newer one is least sure of. In a test, checking 193 photos this way found 59 of the 150 mistakes. Picking 193 at random finds about 1. The script is [rank.py](src/what_to_check/rank.py).
 
 <details>
 <summary>The test, and how to try it on your own names</summary>
@@ -124,7 +124,7 @@ The [method page](https://wietzesuijker.github.io/what-to-check/#methode) explai
 
 ## Run it yourself
 
-The data for the site is included, so this is enough to see it on your own computer:
+Install [Python](https://www.python.org/downloads/). On this page, choose Code, then Download ZIP. Unpack it and open a terminal in that folder. The data is included. On Windows, type `python` instead of `python3`.
 
 ```sh
 python3 -m http.server --directory site
