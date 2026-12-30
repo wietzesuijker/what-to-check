@@ -1,3 +1,4 @@
+import csv
 import json
 from pathlib import Path
 
@@ -21,3 +22,15 @@ def test_no_published_file_but_the_name_search_holds_a_shielded_species():
     del files[DATA / "species.json"]
     assert shown & set().union(*files.values())
     assert {p.name: found for p, t in files.items() if (found := t & shielded)} == {}
+
+
+def test_the_table_per_species_leaves_shielded_species_out():
+    names = json.loads((DATA / "species.json").read_text())
+    shielded = {name for name, _, group in names if group is None}
+    with (DATA.parents[1] / "results/approval_by_species.csv").open(encoding="utf8") as file:
+        rows = list(csv.DictReader(file))
+    shown = {row["species"] for row in rows}
+    assert len(shown) == len(rows) > 20_000
+    for row in rows:
+        shown.update(row["other_archive_names"].split("; "))
+    assert not shown & shielded
