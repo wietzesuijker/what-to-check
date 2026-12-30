@@ -136,6 +136,7 @@ def test_site_data_from_a_small_archive(tmp_path):
 
     check = read["check.json"]
     assert [r[0] for r in check["records"]] == [62, 63, 66]
+    assert check["families"] == ["Nymphalidae"]
     # Far records in a square without an expert, one also out of season, and one near an expert.
     assert [r[6] for r in check["records"]] == [2, 3, 2]
     assert [r[5] > 0 for r in check["records"]] == [True, True, False]
