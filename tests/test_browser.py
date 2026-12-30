@@ -275,6 +275,15 @@ def test_doubled_text_on_a_narrow_screen_stays_readable(visit, view, language):
     assert page.locator(".rank button.link").evaluate_all(wide) == []
 
 
+def test_the_name_search_finds_a_family(visit):
+    page = visit("#nakijken?group=flies&taxon=Tephritidae")
+    shown = page.locator("#record-pos")
+    expect(shown).to_have_text(re.compile(r"/ \d+$"))
+    total = shown.inner_text()
+    page = visit("#nakijken?species=tephritidae")
+    expect(page.locator("#record-pos")).to_have_text(total)
+
+
 def test_a_group_leads_to_the_records_of_one_genus_without_typing(visit):
     page = visit("#nakijken?group=flies", width=390)
     shown = page.locator("#record-pos")

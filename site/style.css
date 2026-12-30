@@ -190,6 +190,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .taxa { flex-basis: 100%; min-width: 0; margin-bottom: .75rem; }
 .taxa p { margin: 0 0 .35rem; }
 #taxa-title { font-weight: 700; }
+#taxa-title .n { font-weight: 400; }
 .taxa ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.25rem, 100%), 1fr)); gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
 .taxa li a { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: end; gap: 0 .5rem; min-height: 2.75rem; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .taxa li a:hover { color: var(--action); }

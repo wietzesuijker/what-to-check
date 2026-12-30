@@ -90,7 +90,7 @@ function filtered(list = form().list.value, { useRadius = true, usePinned = true
       && (province.value === 'all' || meta.squares[square][2] === Number(province.value))
       && (!red.checked || names[2]) && (!alone.checked || !sources)
       && (!museum.checked || data.specimens[`${index},${square}`])
-      && (!wanted || names[0].toLowerCase().includes(wanted) || names[1]?.toLowerCase().includes(wanted))
+      && (!wanted || names[0].toLowerCase().includes(wanted) || names[1]?.toLowerCase().includes(wanted) || data.families[index].toLowerCase().startsWith(wanted))
       && (limit === Infinity || distOf(square) <= limit)
       && (pin === null || square === pin);
   });
@@ -471,7 +471,7 @@ export async function show(query) {
     el('input', { type: 'radio', name: 'group', value: name, checked: name === (groups.includes(wanted) ? wanted : 'all') }), el('span', {}, groupName(name)))));
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   options(form().km, [...RADII.map((r) => [String(r), t('withinKm', num(r))]), ['all', t('allCountry')]]);
-  $('species-names').replaceChildren(...data.species.map((species) => el('option', { value: common(species) })));
+  $('species-names').replaceChildren(...[...new Set([...data.species.map(common), ...data.families])].map((value) => el('option', { value })));
   const before = near.current();
   const loc = near.restore(parseNearParam(query.get('near')), query.get('place')?.trim() || '');
   distCache = null;
