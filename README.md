@@ -25,8 +25,8 @@ The site lists photos like this one, from an unusual place or time of year.
 
 - **Listed does not mean wrong.** It means worth checking.
 - **How many automatic approvals are wrong is not known.** The sample is there to measure it.
-- **The list misses most known mix-ups.** Records that later got another species name had met its rules 2.8 times as often as others of the same species. But where more than 70% of a species' photo records are approved automatically, only 2 of 190 renamed records had met them.
-- **Some finds are missing on purpose.** Species whose locations are kept secret are left out. So are 728 random finds, to test in 2028 whether the list helps experts.
+- **The list misses most known mix-ups.** Records that later got another species name had looked unusual 2.8 times as often as others of the same species. But where more than 70% of a species' photo records are approved automatically, only 2 of 190 renamed records had.
+- **Some finds are missing on purpose.** Species whose locations are kept secret are left out. So are 728 random finds, to test in 2028 whether listed finds get checked more often.
 - **An outside service may estimate where you are** from your internet address. Do Not Track turns this off.
 - **This is an independent project.** Naturalis and Observation.org, which runs Waarneming.nl, did not make or endorse it.
 
@@ -124,7 +124,7 @@ The [method page](https://wietzesuijker.github.io/what-to-check/#methode) explai
 
 ## Run it yourself
 
-Install [Python](https://www.python.org/downloads/). On this page, choose Code, then Download ZIP. Unpack it and open a terminal in that folder. The data is included. On Windows, type `python` instead of `python3`.
+Install [Python](https://www.python.org/downloads/). On this page, choose Code, then Download ZIP. Unpack it and open a terminal in that folder. The data is included. On Windows, type `py` instead of `python3`.
 
 ```sh
 python3 -m http.server --directory site

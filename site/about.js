@@ -18,7 +18,7 @@ const dutch = ({ records, share, ratio, top }) => [
   list(['Op de lijst staan betekent niet fout.', 'Het betekent dat nakijken de moeite waard is.'],
     ['Hoeveel automatische goedkeuringen fout zijn, is niet bekend.', 'Er is geen gepubliceerd cijfer gevonden. De ', a('#steekproef', 'steekproef'), ' is er om het te meten.'],
     ['De lijst mist de meeste bekende verwisselingen.', `Waarnemingen die later een andere soortnaam kregen, voldeden ${ratio} keer zo vaak aan een regel van de lijst als andere van dezelfde soort. Maar bij soorten waarvan meer dan ${top.from} van de fotowaarnemingen automatisch is goedgekeurd, voldeden maar ${top.seen} van de ${top.renames} hernoemde waarnemingen.`],
-    ['Sommige vondsten ontbreken met opzet.', 'Soorten waarvan de vindplaats geheim blijft om ze te beschermen, staan er niet op. Ook zijn andere vondsten door loting van de lijst gehouden. Zo is in 2028 te meten of de lijst kenners helpt.'],
+    ['Sommige vondsten ontbreken met opzet.', 'Soorten waarvan de vindplaats geheim blijft om ze te beschermen, staan er niet op. Ook zijn andere vondsten door loting van de lijst gehouden. Zo is in 2028 te meten of vondsten op de lijst vaker worden nagekeken.'],
     ['Voor wie met de gegevens werkt', 'is er een ', a(`${REPO}#using-these-records-from-gbif`, 'tabel per soort'), ', te gebruiken bij bestanden van GBIF. Alle ', a(REPO, 'code'), ' staat op GitHub.']),
 ];
 
@@ -32,7 +32,7 @@ const english = ({ records, share, ratio, top }) => [
   list(['Listed does not mean wrong.', 'It means worth checking.'],
     ['How many automatic approvals are wrong is not known.', 'No published figure was found. The ', a('#steekproef', 'sample'), ' is there to measure it.'],
     ['The list misses most known mix-ups.', `Records that later got another species name had met a rule of the list ${ratio} times as often as others of the same species. But where more than ${top.from} of a species’ photo records are approved automatically, only ${top.seen} of the ${top.renames} renamed records had.`],
-    ['Some finds are missing on purpose.', 'Species whose locations are kept secret to protect them are left out. Other finds were kept off the list at random, to measure in 2028 whether the list helps experts.'],
+    ['Some finds are missing on purpose.', 'Species whose locations are kept secret to protect them are left out. Other finds were kept off the list at random, to measure in 2028 whether finds on the list get checked more often.'],
     ['For people who work with the data', 'there is a ', a(`${REPO}#using-these-records-from-gbif`, 'table per species'), ' to use with files from GBIF. All ', a(REPO, 'code'), ' is on GitHub.']),
 ];
 
