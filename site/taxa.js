@@ -2,7 +2,6 @@ import { el } from './dom.js';
 import { num, t } from './i18n.js';
 import { groupName } from './names.js';
 
-const FIRST = 12;
 export const ranks = ({ families, species }, index) => [families[index], species[index][0].split(' ')[0]];
 export const holds = (data, group, taxon) => data.species.some((_, index) => data.groups[index] === group && ranks(data, index).includes(taxon));
 
@@ -30,7 +29,7 @@ const chain = (parts) => parts.flatMap((part, i) => (i ? [' › ', part] : [part
 
 export const lineage = (data, index, link) => el('p', { class: 'lineage' }, chain(ranks(data, index).map((name, rank) => el('a', { href: link(data.groups[index], name) }, latin(name, rank)))));
 
-export function outline(box, data, records, group, taxon, link) {
+export function outline(box, data, records, group, taxon, link, first) {
   const held = box.contains(document.activeElement);
   const wasOpen = box.querySelector('details')?.open && box.dataset.level;
   const { rank, family, genus, rows } = group === 'all' ? { rows: [] } : level(data, records, group, taxon);
@@ -45,14 +44,14 @@ export function outline(box, data, records, group, taxon, link) {
     return el('li', {}, el('a', { href: link(group, name) },
       latin(name, rank), ' ', el('span', { class: 'n' }, num(n), el('span', { class: 'unseen' }, ` ${t('taxonCount')}`)), bar));
   }));
-  const rest = rows.slice(FIRST);
+  const rest = rows.slice(first);
   box.replaceChildren(...[
-    el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus ? 'chosenGenus' : rank ? 'pickGenus' : 'pickFamily'), !genus && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
+    el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus ? 'chosenGenus' : !rows.length ? 'chosenFamily' : rank ? 'pickGenus' : 'pickFamily'), !genus && rows.length > 0 && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
     path.length > 1 && el('p', { class: 'path' }, chain(path.map((name, i) => {
       const label = i ? latin(name, name === genus) : name;
       return i === path.length - 1 ? el('b', {}, label) : el('a', { href: link(group, i ? name : '') }, label);
     }))),
-    !genus && list(rows.slice(0, FIRST)),
+    !genus && list(rows.slice(0, first)),
     !genus && rest.length > 0 && el('details', { open: wasOpen === box.dataset.level },
       el('summary', {}, t('moreTaxa', rest.length, rank)), list(rest)),
   ].filter(Boolean));

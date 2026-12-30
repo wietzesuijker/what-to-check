@@ -179,7 +179,7 @@ function draw(kept) {
   // A group without records in this list is no choice, unless it is the one chosen.
   const there = new Set(data.records.filter((record) => inList(record)).map((record) => data.groups[record[1]]));
   for (const { value, checked, parentElement } of form().group) parentElement.hidden = value !== 'all' && !checked && !there.has(value);
-  outline($('taxa'), data, bySpot(filtered(undefined, { useTaxon: false })).map(([first]) => first), form().group.value, form().taxon.value, link);
+  outline($('taxa'), data, (most ? route : bySpot)(filtered(undefined, { useTaxon: false }), meta.squares).map(([first]) => first), form().group.value, form().taxon.value, link, narrow() ? 6 : 12);
   $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
   const sortNote = most ? sortedMost(rows)
     : nearOrder ? t(gap ? 'sortedNearGap' : 'sortedNear', shortLocation())
@@ -378,7 +378,6 @@ function choices() {
   for (const name of TICKS) if (form()[name].checked) params.push([name, '1']);
   return params;
 }
-// The same list for one family or genus, with the other filters as they are.
 const link = (group, taxon) => `#nakijken?${new URLSearchParams([
   ...choices().filter(([name]) => !['group', 'taxon'].includes(name)), ...Object.entries({ group, taxon }).filter(([, value]) => value)])}`;
 function keep() {
@@ -466,9 +465,10 @@ export async function show(query) {
   }
   const groups = [...new Set(data.groups)].sort((a, b) => groupName(a).localeCompare(groupName(b), lang()));
   options(form().list, [['unusual', t('listUnusual')], ['gap', t('listGap')]]);
-  const wanted = query.get('group');
+  const [wanted, was] = [query.get('group'), form().group?.value];
   $('groups').replaceChildren(...['all', ...groups].map((name) => el('label', {},
     el('input', { type: 'radio', name: 'group', value: name, checked: name === (groups.includes(wanted) ? wanted : 'all') }), el('span', {}, groupName(name)))));
+  if (was && was !== form().group.value) carry(form().group.value);
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   options(form().km, [...RADII.map((r) => [String(r), t('withinKm', num(r))]), ['all', t('allCountry')]]);
   $('species-names').replaceChildren(...[...new Set([...data.species.map(common), ...data.families])].map((value) => el('option', { value })));

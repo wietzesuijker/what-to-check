@@ -8,7 +8,7 @@ from functools import cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from playwright.sync_api import Error, expect, sync_playwright
@@ -282,6 +282,34 @@ def test_the_name_search_finds_a_family(visit):
     total = shown.inner_text()
     page = visit("#nakijken?species=tephritidae")
     expect(page.locator("#record-pos")).to_have_text(total)
+
+
+@pytest.mark.parametrize("filters", ["order=most", "province=2", "list=gap&province=2"])
+def test_a_family_counts_what_the_other_filters_leave_and_keeps_them(visit, filters):
+    page = visit(f"#nakijken?group=plants&{filters}")
+    family = page.locator("#taxa li a").first
+    count = family.locator(".n").evaluate("(n) => `/ ${n.firstChild.data}`")
+    family.click()
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    expect(page.locator("#record-pos")).to_have_text(re.compile(f" {re.escape(count)}$"))
+    for part in filters.split("&"):
+        assert part in page.url
+
+
+def test_a_family_of_another_group_is_dropped(visit):
+    page = visit("#nakijken?group=bees&taxon=Tephritidae")
+    expect(page.locator("#record-pos")).to_have_text(re.compile(r"/ [1-9]"))
+    page.wait_for_url(lambda url: "group=bees" in url and "taxon" not in url)
+
+
+def test_the_family_on_a_record_leads_to_its_group_in_every_view(visit):
+    page = visit("#nakijken")
+    page.locator(".lineage a").first.click()
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    group = parse_qs(urlsplit(page.url).fragment.split("?")[1])["group"][0]
+    expect(page.locator(f"nav a[href='#kaart?group={group}']")).to_have_count(1)
+    page.go_back()
+    expect(page.locator("nav a[href='#kaart']")).to_have_count(1)
 
 
 def test_a_group_leads_to_the_records_of_one_genus_without_typing(visit):

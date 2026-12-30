@@ -25,6 +25,8 @@ from what_to_check.status import connect
 PERIODS = 36
 # Squares of one threatened or invasive species that may lead the list.
 LEAD = 3
+# The archive misspells one family and gives a subfamily for another.
+FAMILIES = {"Argyrestidae": "Argyresthiidae", "Dasypodainae": "Melittidae"}
 
 
 def dump(path: Path, value) -> None:
@@ -208,7 +210,7 @@ def write_check(
         {
             "species": species_rows(species),
             "groups": species.group.tolist(),
-            "families": [family[name] for name in species.species],
+            "families": [FAMILIES.get(family[name], family[name]) for name in species.species],
             "known": [int(n) for n in species.known],
             "sources": [[key, titles[key]] for key in sources],
             "stages": stages,
