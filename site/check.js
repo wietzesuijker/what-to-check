@@ -358,7 +358,7 @@ const OWN = ['group', 'province'];
 // The map and the sample open on the group chosen here.
 function carry(group) {
   const kept = new URLSearchParams(menu('kaart').hash.split('?')[1]);
-  for (const name of ['group', 'species', 'square']) kept.delete(name);
+  if ((kept.get('group') ?? 'all') !== group) for (const name of ['group', 'species', 'square']) kept.delete(name);
   if (group !== 'all') kept.set('group', group);
   menu('kaart').setAttribute('href', `#kaart${String(kept) && `?${kept}`}`);
   menu('steekproef').setAttribute('href', `#steekproef${meta.audit[group] ? `?group=${group}` : ''}`);
@@ -468,8 +468,8 @@ export async function show(query) {
   const [wanted, was] = [query.get('group'), form().group?.value];
   $('groups').replaceChildren(...['all', ...groups].map((name) => el('label', {},
     el('input', { type: 'radio', name: 'group', value: name, checked: name === (groups.includes(wanted) ? wanted : 'all') }), el('span', {}, groupName(name)))));
-  // A link from another view without a group says nothing about the group chosen on the map.
-  if ((was ?? own('group') ?? 'all') !== form().group.value && (groups.includes(wanted) || !$('view-nakijken').hidden)) carry(form().group.value);
+  // A link without a group says nothing about the map's group, and after a slow load the visitor may be there already.
+  if (!/^#(kaart|steekproef)/.test(location.hash) && (was ?? own('group') ?? 'all') !== form().group.value && (groups.includes(wanted) || !$('view-nakijken').hidden)) carry(form().group.value);
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   options(form().km, [...RADII.map((r) => [String(r), t('withinKm', num(r))]), ['all', t('allCountry')]]);
   $('species-names').replaceChildren(...[...new Set([...data.species.map(common), ...data.families])].map((value) => el('option', { value })));

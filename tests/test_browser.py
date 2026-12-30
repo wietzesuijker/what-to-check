@@ -337,6 +337,33 @@ def test_back_after_a_reload_gives_the_menu_its_group_again(visit):
     expect(page.locator("nav a[href='#kaart?group=bees']")).to_have_count(1)
 
 
+def test_back_after_a_reload_keeps_the_square_chosen_on_the_map(visit):
+    page = visit("#nakijken?group=plants")
+    expect(page.locator("nav a[href='#kaart?group=plants']")).to_have_count(1)
+    page.evaluate("location.hash = '#kaart?group=plants&square=106,1044'")
+    expect(page.locator("nav a[href^='#kaart?group=plants&square=106']")).to_have_count(1)
+    page.reload()
+    expect(page.locator("#view-kaart")).to_be_visible()
+    page.go_back()
+    expect(page.locator("#taxa li").first).to_be_visible()
+    expect(page.locator("nav a[href^='#kaart?group=plants&square=106']")).to_have_count(1)
+
+
+def test_a_slow_checklist_leaves_the_menu_of_the_map_alone(visit):
+    page = visit("#methode")
+    waiting = []
+    page.route("**/data/check.json*", waiting.append)
+    page.evaluate("location.hash = '#nakijken?group=bees'")
+    page.wait_for_timeout(300)
+    page.evaluate("location.hash = '#kaart?group=birds'")
+    expect(page.locator("nav a[href='#kaart?group=birds']")).to_have_count(1)
+    assert waiting, "the checklist was not held back"
+    for route in waiting:
+        route.continue_()
+    expect(page.locator("#taxa li")).not_to_have_count(0)
+    expect(page.locator("nav a[href='#kaart?group=birds']")).to_have_count(1)
+
+
 def test_a_family_from_the_fold_keeps_the_focus_on_the_screen(visit):
     page = visit("#nakijken?group=plants", width=390)
     expect(page.locator("#taxa ul").first.locator("li")).to_have_count(6)
