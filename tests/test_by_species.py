@@ -19,6 +19,11 @@ def test_counts_go_to_the_name_on_gbif_and_leave_vulnerable_species_out(tmp_path
             (8, "Chorthippus biguttulus-group", AUTO),
             (9, "Novus nomen", HAND),
             (10, "Ortygometra crex", AUTO),
+            *[(n, "Rhinanthus angustifolius", AUTO) for n in (11, 12, 13)],
+            *[(n, "Somateria fischeri", HAND) for n in range(1000, 1300)],
+            (14, "Boletus junquilleus", HAND),
+            (15, "Humulus lupulus", HAND),
+            (16, "Tapinoma nigerrimum-complex", HAND),
         ],
         columns=["id", "name", "status"],
     ).assign(family="X", vernacular=None, lon=None, lat=None, year=2025)
@@ -28,28 +33,34 @@ def test_counts_go_to_the_name_on_gbif_and_leave_vulnerable_species_out(tmp_path
     )
     pd.DataFrame(
         {
-            "name": ["Athene noctua", "Crex crex"],
-            "species": ["Athene vidalii", "Crex crex"],
-            "group": ["birds"] * 2,
-            "exotic": [False] * 2,
-            "invasive": [False] * 2,
-            "red_list": ["VU"] * 2,
-            "dutch": ["Steenuil", "Kwartelkoning"],
-            "shielded": [None, "yes"],
+            "name": ["Athene noctua", "Crex crex", "Boletus junquilleus", "Humulus lupulus"],
+            "species": ["Athene vidalii", "Crex crex", "Boletus junquilleus", "Humulus lupulus"],
+            "group": ["birds", "birds", "fungi", "plants"],
+            "exotic": [False] * 4,
+            "invasive": [False] * 4,
+            "red_list": ["VU"] * 4,
+            "dutch": ["Steenuil", "Kwartelkoning", "Narcisboleet", "Hop"],
+            "shielded": [None, "yes", None, None],
         }
     ).to_parquet(tmp_path / "taxa.parquet")
+    (tmp_path / "lists").mkdir()
+    pd.DataFrame({"nederlandse_naam": ["narcisboleet", "Hop", None]}).to_csv(
+        tmp_path / "lists/lks.csv", index=False
+    )
     # GBIF files most records of Nannus under Troglodytes, and Ortygometra under a vulnerable name.
     wren = "Troglodytes troglodytes"
     pd.DataFrame(
         {
-            "id": [1, 3, 4, 5, 6, 10],
-            "species": ["Athene noctua", wren, wren, wren, "Nannus troglodytes", "Crex crex"],
+            "id": [1, 3, 4, 5, 6, 10, 11, 12, 13, 1000],
+            "species": ["Athene noctua", wren, wren, wren, "Nannus troglodytes", "Crex crex"]
+            + ["Rhinanthus minor", None, None, "Puffinus puffinus"],
         }
     ).to_parquet(tmp_path / "snapshot2025.parquet")
     out = tmp_path / "out.csv"
     by_species.write(status.connect(tmp_path / "obs", tmp_path / "taxa.parquet"), tmp_path, out)
     got = pd.read_csv(out).set_index("species")
-    assert list(got.index) == ["Athene noctua", "Novus nomen", wren]
+    stay = ["Rhinanthus angustifolius", "Somateria fischeri"]
+    assert list(got.index) == ["Athene noctua", "Humulus lupulus", "Novus nomen", *stay, wren]
     assert got.loc["Athene noctua", "dutch_name"] == "Steenuil"
     assert got.loc[wren, "other_archive_names"] == "Nannus troglodytes"
     counts = ["expert", "automatic", "share_automatic", "expert_photo", "automatic_photo"]

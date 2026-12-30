@@ -400,7 +400,6 @@ Acupalpus exiguus,,Kleibontloper,beetles,217,0,0.0,170,0,0.0
 Acupalpus flavicollis,,Geelhalsbontloper,beetles,81,0,0.0,66,0,0.0
 Acupalpus meridianus,,Akkerbontloper,beetles,260,0,0.0,199,0,0.0
 Acupalpus parvulus,,Rietbontloper,beetles,398,0,0.0,320,0,0.0
-Acutodesmus,Scenedesmus acutiformis,,other,1,0,0.0,0,0,
 Acutodesmus pectinatus,,,other,1,0,0.0,1,0,0.0
 Acutodesmus raciborskii,Scenedesmus raciborskii,,other,3,0,0.0,0,0,
 Acyrthosiphon lactucae,,,bugs,2,0,0.0,2,0,0.0
@@ -1398,7 +1397,7 @@ Ancylus fluviatilis,,Ronde beekmuts,molluscs,262,20,0.0709,90,0,0.0
 Andreiomyces obtusaticus,,,other,18,0,0.0,16,0,0.0
 Andrena agilissima,,Blauwe zandbij,bees,111,0,0.0,75,0,0.0
 Andrena angustior,,Geriemde zandbij,bees,45,0,0.0,31,0,0.0
-Andrena apicata,Andrena batava,Bataafse wilgenzandbij,bees,43,0,0.0,37,0,0.0
+Andrena apicata,Andrena batava,Donkere wilgenzandbij,bees,43,0,0.0,37,0,0.0
 Andrena argentata,,Zilveren zandbij,bees,406,103,0.2024,281,0,0.0
 Andrena barbilabris,,Witbaardzandbij,bees,4778,3977,0.4543,3154,2272,0.4187
 Andrena bicolor,,Tweekleurige zandbij,bees,5272,4395,0.4546,3819,2958,0.4365
@@ -1734,7 +1733,7 @@ Antiopella cristata,Janolus cristatus,Blauwtipje,molluscs,30,0,0.0,22,0,0.0
 Antipalus varipes,,Stomplijfroofvlieg,flies,900,0,0.0,737,0,0.0
 Antirrhinum majus,,Grote leeuwenbek,plants,1572,213,0.1193,1116,59,0.0502
 Antispila metallella,,Grote kornoeljegaatjesmaker,moths,161,0,0.0,106,0,0.0
-Antispila petryi,Antispila treitschkiella,Gele-kornoeljegaatjesmaker,moths,481,0,0.0,313,0,0.0
+Antispila petryi,Antispila treitschkiella,Rode-kornoeljegaatjesmaker,moths,481,0,0.0,313,0,0.0
 Antistea elegans,,Moeraskamstaartje,spiders,1,0,0.0,1,0,0.0
 Antithamnion cruciatum,,,other,6,0,0.0,5,0,0.0
 Antithamnion densum,,Peruaans rooddonswier,other,45,0,0.0,34,0,0.0
@@ -2885,7 +2884,6 @@ Balclutha punctata,,,bugs,48,0,0.0,25,0,0.0
 Balclutha rhenana,,,bugs,1,0,0.0,1,0,0.0
 Balclutha saltuella,,,bugs,22,0,0.0,22,0,0.0
 Baldellia ranunculoides,,Moerasweegbree,plants,3830,2231,0.3681,2046,761,0.2711
-Balea heydeni,,Vergeten schorshoren,molluscs,274,0,0.0,171,0,0.0
 Balearica regulorum,,Grijze kroonkraanvogel,birds,275,0,0.0,186,0,0.0
 Balistes capriscus,Balistes carolinensis,Trekkervis,fish,26,1,0.037,14,0,0.0
 Ballerus ballerus,,Brasemblei,fish,2,0,0.0,1,0,0.0
@@ -2974,6 +2972,7 @@ Batrachedra pinicolella,,Sparrensmalvleugelmot,moths,2,0,0.0,2,0,0.0
 Batrachedra praeangusta,,Katjessmalvleugelmot,moths,359,93,0.2058,223,0,0.0
 Batrachospermum atrum,,,other,1,0,0.0,1,0,0.0
 Batrachospermum gelatinosum,,,other,3,0,0.0,3,0,0.0
+Batrachospermum turfosum,,,other,4,0,0.0,2,0,0.0
 Batracomorphus allionii,,,bugs,13,0,0.0,12,0,0.0
 Baumhaueria goniaeformis,,,flies,1,0,0.0,1,0,0.0
 Bayeriola salicariae,,Kattenstaartgalmug,flies,34,0,0.0,25,0,0.0
@@ -3276,7 +3275,6 @@ Bolboschoenus laticarpus,,Oeverbies,plants,1793,538,0.2308,1158,187,0.139
 Bolboschoenus maritimus,,Heen,plants,7052,5177,0.4233,2574,2073,0.4461
 Bolboschoenus planiculmis,,Oostelijke bies,plants,26,0,0.0,19,0,0.0
 Boletus ferrugineus,,Bruine fluweelboleet,fungi,2,0,0.0,1,0,0.0
-Boletus junquilleus,,Narcisboleet,fungi,20,0,0.0,11,0,0.0
 Boletus splendidus,,,fungi,1,0,0.0,1,0,0.0
 Bolinus brandaris,,,molluscs,2,0,0.0,2,0,0.0
 Bolitobius cingulatus,,,beetles,2,0,0.0,1,0,0.0
@@ -3437,7 +3435,7 @@ Brachyopa scutellaris,,Loofhoutsapzweefvlieg,hoverflies,402,0,0.0,271,0,0.0
 Brachyopa testacea,,Dennensapzweefvlieg,hoverflies,24,0,0.0,6,0,0.0
 Brachyopa vittata,,Grote sapzweefvlieg,hoverflies,5,0,0.0,4,0,0.0
 Brachypalpoides lenta,Brachypalpoides lentus,Bloedrode bladloper,hoverflies,742,691,0.4822,400,413,0.508
-Brachypalpus valgus,Brachypalpus laphriformis,Gevlekte molmzweefvlieg,hoverflies,509,44,0.0796,327,25,0.071
+Brachypalpus valgus,Brachypalpus laphriformis,Grootspriet-molmzweefvlieg,hoverflies,509,44,0.0796,327,25,0.071
 Brachypera dauci,,Grote reigersbeksnuitkever,beetles,27,0,0.0,15,0,0.0
 Brachypera zoilus,Hypera zoilus,,beetles,27,0,0.0,20,0,0.0
 Brachypoda versicolor,,,spiders,23,0,0.0,8,0,0.0
@@ -3889,7 +3887,6 @@ Calogaya pusilla,,Sinaasappelkorst,lichens,7367,955,0.1148,4453,444,0.0907
 Calomicrus circumfusus,,,beetles,9,0,0.0,8,0,0.0
 Calomicrus pinicola,Euluperus pinicola,,beetles,3,0,0.0,3,0,0.0
 Calomyxa metallica,,Gewoon parelmoerwatje,other,25,0,0.0,4,0,0.0
-Calonarius cedretorum,Cortinarius cedretorum,Paradijsgordijnzwam,fungi,7,0,0.0,0,0,
 Calonarius sublilacinopes,Cortinarius sublilacinopes,,fungi,5,0,0.0,1,0,0.0
 Calonectria lauri,,,fungi,10,0,0.0,3,0,0.0
 Calonectris diomedea,Calonectris borealis,Kuhls pijlstormvogel,birds,35,0,0.0,3,0,0.0
@@ -4271,6 +4268,7 @@ Carpodacus sibiricus,,Langstaartroodmus,birds,4,0,0.0,2,0,0.0
 Carpomya wiedemanni,Goniglossum wiedemanni,Heggenrankboorvlieg,flies,449,0,0.0,383,0,0.0
 Carpophilus hemipterus,,,beetles,8,0,0.0,6,0,0.0
 Carpophilus sexpustulatus,,,beetles,1,0,0.0,1,0,0.0
+Carradoriella elongata,,Stijf buiswier,other,19,0,0.0,15,0,0.0
 Carrhotus xanthogramma,,,spiders,1,0,0.0,1,0,0.0
 Carria paradoxa,,,wasps_ants,3,0,0.0,3,0,0.0
 Carterocephalus palaemon,,Bont dikkopje,butterflies,4904,5496,0.5285,1943,1650,0.4592
@@ -4435,7 +4433,7 @@ Centaurea diluta,Centaurea algeriensis,,plants,1,0,0.0,0,0,
 Centaurea jacea,,Knoopkruid,plants,26203,62264,0.7038,15567,33052,0.6798
 Centaurea macrocephala,,,plants,8,0,0.0,7,0,0.0
 Centaurea montana,,Bergcentaurie,plants,1251,61,0.0465,860,0,0.0
-Centaurea pseudophrygia,Centaurea phrygia,,plants,3,0,0.0,3,0,0.0
+Centaurea phrygia,,,plants,3,0,0.0,3,0,0.0
 Centaurea scabiosa,,Grote centaurie,plants,8841,2502,0.2206,5539,0,0.0
 Centaurea solstitialis,,Zomercentaurie,plants,14,0,0.0,8,0,0.0
 Centaurea stoebe,,Rijncentaurie,plants,325,115,0.2614,157,23,0.1278
@@ -4869,7 +4867,7 @@ Cheilosia fasciata,,Vroegste gitje,hoverflies,231,0,0.0,131,0,0.0
 Cheilosia fraterna,,Moerasgitje,hoverflies,331,0,0.0,178,0,0.0
 Cheilosia frontalis,,Dotterbloemgitje,hoverflies,7,0,0.0,5,0,0.0
 Cheilosia griseiventris,,Grijs gitje,hoverflies,3,0,0.0,2,0,0.0
-Cheilosia himantopus,Cheilosia canicularis,Laat hoefbladgitje,hoverflies,521,0,0.0,356,0,0.0
+Cheilosia himantopus,Cheilosia canicularis,Vroeg hoefbladgitje,hoverflies,521,0,0.0,356,0,0.0
 Cheilosia illustrata,,Wollig gitje,hoverflies,2060,7835,0.7918,1089,4604,0.8087
 Cheilosia impressa,,Nazomergitje,hoverflies,795,925,0.5378,501,520,0.5093
 Cheilosia lasiopa,,Weegbreegitje,hoverflies,51,0,0.0,44,0,0.0
@@ -5237,6 +5235,7 @@ Chrysura radians,,,wasps_ants,1,0,0.0,1,0,0.0
 Chrysura rufiventris,,,wasps_ants,14,0,0.0,9,0,0.0
 Chthonius dacnodes,,,spiders,3,0,0.0,1,0,0.0
 Chthonius ischnocheles,,,spiders,2,0,0.0,2,0,0.0
+Chthonius tetrachelatus,,,spiders,3,0,0.0,2,0,0.0
 Chyliza annulipes,,Boomwondwortelvlieg,flies,41,0,0.0,39,0,0.0
 Chyliza extenuata,,Bremraapwortelvlieg,flies,8,0,0.0,2,0,0.0
 Chyliza leptogaster,,Galwortelvlieg,flies,24,0,0.0,22,0,0.0
@@ -5296,9 +5295,10 @@ Cimbex connatus,,,wasps_ants,95,0,0.0,58,0,0.0
 Cimbex fagi,,Beukenknotssprietbladwesp,wasps_ants,7,0,0.0,4,0,0.0
 Cimbex femoratus,,Berkenknotssprietbladwesp,wasps_ants,258,0,0.0,171,0,0.0
 Cimbex luteus,,Gele knotssprietbladwesp,wasps_ants,62,0,0.0,40,0,0.0
+Cimex dissimilis,,,bugs,4,0,0.0,3,0,0.0
 Cimex hirundinis,Oeciacus hirundinis,Zwaluwwants,bugs,13,0,0.0,11,0,0.0
 Cimex lectularius,,Bedwants,bugs,5,0,0.0,5,0,0.0
-Cimex pipistrelli,Cimex dissimilis,,bugs,10,0,0.0,8,0,0.0
+Cimex pipistrelli,,,bugs,6,0,0.0,5,0,0.0
 Cinara brauni,,,bugs,2,0,0.0,2,0,0.0
 Cinara confinis,,Kerstboomtakluis,bugs,2,0,0.0,1,0,0.0
 Cinara curvipes,,,bugs,4,0,0.0,4,0,0.0
@@ -5427,17 +5427,19 @@ Cladophialophora haematommatis,,,fungi,1,0,0.0,0,0,
 Cladophialophora parmeliae,,,fungi,45,0,0.0,36,0,0.0
 Cladophora albida,,Bleek rotswier,other,8,0,0.0,8,0,0.0
 Cladophora glomerata,,,other,18,0,0.0,7,0,0.0
-Cladophora laetevirens,Cladophora vagabunda,Bleekgroen rotswier,other,29,0,0.0,28,0,0.0
+Cladophora laetevirens,,Bleekgroen rotswier,other,23,0,0.0,22,0,0.0
 Cladophora rivularis,,,other,1,0,0.0,0,0,
 Cladophora ruchingeri,,,other,1,0,0.0,1,0,0.0
 Cladophora rupestris,,Rotswier,other,18,0,0.0,16,0,0.0
 Cladophora sericea,,,other,2,0,0.0,2,0,0.0
+Cladophora vagabunda,,,other,6,0,0.0,6,0,0.0
 Cladorrhinum coprophilum,Cercophora coprophila,Viltig piekhaartonnetje,fungi,1,0,0.0,1,0,0.0
 Cladosporium licheniphilum,,,fungi,18,1,0.0526,18,0,0.0
 Cladostephus spongiosus,,Bruin wolfsklauwwier,other,10,0,0.0,8,0,0.0
 Cladotanytarsus atridorsum,,,flies,1,0,0.0,1,0,0.0
 Cladotanytarsus lepidocalcar,,,flies,1,0,0.0,0,0,
 Cladotanytarsus mancus,,,flies,1,0,0.0,1,0,0.0
+Claibornicardia aalterensis,,,molluscs,10,0,0.0,8,0,0.0
 Clairvillia biguttata,,,flies,51,0,0.0,37,0,0.0
 Clamator glandarius,,Kuifkoekoek,birds,1284,0,0.0,224,0,0.0
 Clambus simsoni,,,beetles,1,0,0.0,1,0,0.0
@@ -5472,7 +5474,7 @@ Clavaria straminea,,Strogele knotszwam,fungi,14,0,0.0,4,0,0.0
 Clavaria zollingeri,,Ametistknotszwam,fungi,5,0,0.0,3,0,0.0
 Clavelina lepadiformis,,Bretelzakpijp,other,24,0,0.0,7,0,0.0
 Claviceps nigricans,,Waterbiesmoederkoren,fungi,53,0,0.0,28,0,0.0
-Claviceps purpurea,Claviceps microcephala,Pijpenstrootjemoederkoren,fungi,648,0,0.0,363,0,0.0
+Claviceps purpurea,Claviceps microcephala,Echt moederkoren,fungi,648,0,0.0,363,0,0.0
 Clavigesta purdeyi,,Kleine dennenbladroller,moths,96,24,0.2,60,0,0.0
 Clavigesta sylvestrana,,Grote dennenlotbladroller,moths,2,0,0.0,0,0,
 Clavulina cinerea,,Asgrauwe koraalzwam,fungi,319,0,0.0,153,0,0.0
@@ -5847,7 +5849,7 @@ Coleophora laricella,,Larikskokermot,moths,247,0,0.0,153,0,0.0
 Coleophora lassella,,Greppelrusjeskokermot,moths,1,0,0.0,1,0,0.0
 Coleophora limosipennella,,Lichte iepkokermot,moths,25,0,0.0,13,0,0.0
 Coleophora lineolea,,Andoornkokermot,moths,204,0,0.0,132,0,0.0
-Coleophora lithargyrinella,Coleophora solitariella,Oranje muurkokermot,moths,54,0,0.0,25,0,0.0
+Coleophora lithargyrinella,Coleophora solitariella,Bruine muurkokermot,moths,54,0,0.0,25,0,0.0
 Coleophora lixella,,Gouden sikkelkokermot,moths,206,1,0.0048,108,0,0.0
 Coleophora lusciniaepennella,,Slanke wilgenkokermot,moths,100,0,0.0,69,0,0.0
 Coleophora lutipennella,,Gewone eikenkokermot,moths,58,0,0.0,37,0,0.0
@@ -6041,7 +6043,7 @@ Conocephalus fuscus,Conocephalus discolor,Zuidelijk spitskopje,grasshoppers,2838
 Conocybe aberrans,Pholiotina aberrans,Bepoederd breeksteeltje,fungi,2,0,0.0,0,0,
 Conocybe alboradicans,,Wortelend breeksteeltje,fungi,13,0,0.0,0,0,
 Conocybe ambigua,,Gazonbreeksteeltje,fungi,3,0,0.0,0,0,
-Conocybe apala,Conocybe albipes; Conocybe lactea,Izabelkleurig breeksteeltje,fungi,1037,0,0.0,758,0,0.0
+Conocybe apala,Conocybe albipes; Conocybe lactea,Bolhoedbreeksteeltje,fungi,1037,0,0.0,758,0,0.0
 Conocybe aporos,Pholiotina aporos,Voorjaarsbreeksteeltje,fungi,54,0,0.0,25,0,0.0
 Conocybe arrhenii,Pholiotina arrhenii,Geringd breeksteeltje,fungi,83,0,0.0,31,0,0.0
 Conocybe aurea,,Gouden breeksteeltje,fungi,42,0,0.0,21,0,0.0
@@ -6347,29 +6349,25 @@ Corticifraga peltigerae,,,lichens,15,0,0.0,13,0,0.0
 Corticium roseum,,Roze prachtkorstzwam,fungi,12,0,0.0,7,0,0.0
 Cortinarius acutispissipes,,Kleinsporige lilagordijnzwam,fungi,11,0,0.0,6,0,0.0
 Cortinarius acutus,,Spitse gordijnzwam,fungi,11,0,0.0,3,0,0.0
-Cortinarius allutus,,Honinggordijnzwam,fungi,30,0,0.0,8,0,0.0
 Cortinarius anomalus,,Vaaggegordelde gordijnzwam,fungi,335,0,0.0,131,0,0.0
 Cortinarius bibulus,Cortinarius lilacinopusillus,Kleine elzengordijnzwam,fungi,16,0,0.0,2,0,0.0
-Cortinarius biformis,,Bleekrandgordijnzwam,fungi,7,0,0.0,1,0,0.0
 Cortinarius bivelus,,Gegordelde berkengordijnzwam,fungi,28,0,0.0,12,0,0.0
 Cortinarius bolaris,,Roodschubbige gordijnzwam,fungi,1808,0,0.0,1163,0,0.0
-Cortinarius caerulescens,,Blauwe knolgordijnzwam,fungi,9,0,0.0,3,0,0.0
 Cortinarius camphoratus,,Kamfergordijnzwam,fungi,142,0,0.0,68,0,0.0
 Cortinarius caninus,,Grote fraaisteelgordijnzwam,fungi,3,0,0.0,0,0,
 Cortinarius casimirii,Cortinarius casimiri,Grootsporige gordijnzwam,fungi,50,0,0.0,9,0,0.0
 Cortinarius cavipes,,Holsteelgordijnzwam,fungi,3,0,0.0,0,0,
-Cortinarius cephalixus,,Craquelé gordijnzwam,fungi,1,0,0.0,0,0,
-Cortinarius chevassutii,,Gemarmerde gordijnzwam,fungi,4,0,0.0,0,0,
 Cortinarius chrysolitus,Cortinarius huronensis,Valse veenmosgordijnzwam,fungi,7,0,0.0,2,0,0.0
 Cortinarius cinnamomeoluteus,,Gele wilgengordijnzwam,fungi,31,0,0.0,8,0,0.0
 Cortinarius cinnamomeus,,Kaneelkleurige gordijnzwam,fungi,105,0,0.0,21,0,0.0
 Cortinarius comptulus,,Pluizige gordijnzwam,fungi,2,0,0.0,0,0,
 Cortinarius conicus,,Kegelgordijnzwam,fungi,21,0,0.0,3,0,0.0
 Cortinarius croceocaeruleus,,Paarse galgordijnzwam,fungi,390,0,0.0,217,0,0.0
+Cortinarius croceoconus,,Valse geelplaatgordijnzwam,fungi,31,0,0.0,10,0,0.0
 Cortinarius croceus,,Geelplaatgordijnzwam,fungi,96,0,0.0,23,0,0.0
 Cortinarius damascenus,,Bundelgordijnzwam,fungi,1,0,0.0,0,0,
 Cortinarius danicus,,Roodsteelgordijnzwam,fungi,2,0,0.0,2,0,0.0
-Cortinarius decipiens,Cortinarius sertipes,Siersteelgordijnzwam,fungi,103,0,0.0,23,0,0.0
+Cortinarius decipiens,,Siersteelgordijnzwam,fungi,101,0,0.0,22,0,0.0
 Cortinarius delibutus,,Okergele gordijnzwam,fungi,212,0,0.0,97,0,0.0
 Cortinarius depressus,,Kleinsporige gordelsteelgordijnzwam,fungi,2,0,0.0,0,0,
 Cortinarius desertorum,Cortinarius ammophilus,Duingordijnzwam,fungi,1,0,0.0,0,0,
@@ -6397,7 +6395,6 @@ Cortinarius junghuhnii,,Franjeplaatgordijnzwam,fungi,10,0,0.0,0,0,
 Cortinarius largus,,Gewone kleibosgordijnzwam,fungi,90,0,0.0,30,0,0.0
 Cortinarius livido-ochraceus,Cortinarius lividoochraceus,Rimpelige gordijnzwam,fungi,65,0,0.0,33,0,0.0
 Cortinarius malachius,,Donkerlila gordijnzwam,fungi,46,0,0.0,14,0,0.0
-Cortinarius malicorius,Cortinarius croceoconus,Valse geelplaatgordijnzwam,fungi,31,0,0.0,10,0,0.0
 Cortinarius miraculosus,,Roodvezelgordijnzwam,fungi,31,0,0.0,2,0,0.0
 Cortinarius obtusus,,Jodoformgordijnzwam,fungi,86,0,0.0,6,0,0.0
 Cortinarius ochrophyllus,,Okervezelgordijnzwam,fungi,4,0,0.0,0,0,
@@ -6419,6 +6416,7 @@ Cortinarius sanguineus,,Bloedrode gordijnzwam,fungi,16,0,0.0,5,0,0.0
 Cortinarius saniosus,,Bleke geelvezelgordijnzwam,fungi,154,0,0.0,39,0,0.0
 Cortinarius saturninus,Cortinarius cohabitans,Kousevoetgordijnzwam,fungi,55,0,0.0,18,0,0.0
 Cortinarius semisanguineus,,Pagemantel,fungi,1080,0,0.0,597,0,0.0
+Cortinarius sertipes,,,fungi,2,0,0.0,1,0,0.0
 Cortinarius simulatus,,Bedrieglijke gordijnzwam,fungi,3,0,0.0,0,0,
 Cortinarius spilomeus,,Kopervloksteelgordijnzwam,fungi,27,0,0.0,14,0,0.0
 Cortinarius subbalaustinus,,Roodbruine gordijnzwam,fungi,82,0,0.0,22,0,0.0
@@ -6699,7 +6697,6 @@ Cotesia vanessae,,,wasps_ants,2,0,0.0,2,0,0.0
 Cotesia vestalis,,,wasps_ants,1,0,0.0,1,0,0.0
 Cothonaspis longula,,,wasps_ants,2,0,0.0,2,0,0.0
 Cotinus coggygria,,Pruikenboom,plants,71,1,0.0139,59,0,0.0
-Cotoneaster acutifolius,Cotoneaster lucidus,,plants,32,0,0.0,20,0,0.0
 Cotoneaster ambiguus,,,plants,3,0,0.0,2,0,0.0
 Cotoneaster ascendens,,Vlakke dwergmispel,plants,35,0,0.0,25,0,0.0
 Cotoneaster bullatus,Cotoneaster boisianus; Cotoneaster rehderi,,plants,79,0,0.0,64,0,0.0
@@ -6709,11 +6706,12 @@ Cotoneaster dammeri,,Tapijtcotoneaster,plants,147,0,0.0,115,0,0.0
 Cotoneaster dielsianus,,Diels' cotoneaster,plants,966,4,0.0041,716,0,0.0
 Cotoneaster divaricatus,,,plants,714,3,0.0042,530,0,0.0
 Cotoneaster fangianus,,,plants,1,0,0.0,1,0,0.0
-Cotoneaster franchetii,Cotoneaster sternianus,,plants,372,0,0.0,304,0,0.0
+Cotoneaster franchetii,,,plants,297,0,0.0,244,0,0.0
 Cotoneaster ganghobaensis,,,plants,6,0,0.0,4,0,0.0
 Cotoneaster hjelmqvistii,,Ronde cotoneaster,plants,665,4,0.006,480,0,0.0
 Cotoneaster horizontalis,,Vlakke dwergmispel,plants,392,9,0.0224,218,0,0.0
 Cotoneaster kitaibelii,,,plants,5,0,0.0,3,0,0.0
+Cotoneaster lucidus,,,plants,32,0,0.0,20,0,0.0
 Cotoneaster microphyllus,,,plants,3,0,0.0,2,0,0.0
 Cotoneaster multiflorus,,,plants,3,0,0.0,1,0,0.0
 Cotoneaster nanshan,,,plants,2,0,0.0,2,0,0.0
@@ -6722,6 +6720,7 @@ Cotoneaster salicifolius,,Wilgbladige cotoneaster,plants,112,2,0.0175,78,0,0.0
 Cotoneaster simonsii,,,plants,122,0,0.0,94,0,0.0
 Cotoneaster soongoricus,,,plants,1,0,0.0,1,0,0.0
 Cotoneaster splendens,,,plants,2,0,0.0,0,0,
+Cotoneaster sternianus,,,plants,75,0,0.0,60,0,0.0
 Cotoneaster zabelii,,,plants,9,0,0.0,7,0,0.0
 Cotula australis,,Kamilleknopje,plants,398,195,0.3288,264,115,0.3034
 Cotula coronopifolia,,Goudknopje,plants,4766,3824,0.4452,2211,1438,0.3941
@@ -7324,7 +7323,7 @@ Cyphon palustris,,,beetles,1,0,0.0,1,0,0.0
 Cyphon variabilis,,,beetles,3,0,0.0,3,0,0.0
 Cyphostethus tristriatus,,Jeneverbeskielwants,bugs,4523,1757,0.2798,3517,1247,0.2618
 Cyprinus carpio,,Karper,fish,9888,2591,0.2076,5332,357,0.0628
-Cyrillia linearis,Raphitoma perpulchra,Ruwe trapgevel,molluscs,57,1,0.0172,33,0,0.0
+Cyrillia linearis,,Ruwe trapgevel,molluscs,25,1,0.0385,11,0,0.0
 Cyrnus crenaticornis,,,other_insects,441,9,0.02,224,0,0.0
 Cyrnus flavidus,,,other_insects,537,12,0.0219,222,0,0.0
 Cyrnus insolutus,,,other_insects,35,0,0.0,6,0,0.0
@@ -8199,6 +8198,7 @@ Ditrichophora fuscella,,,flies,6,0,0.0,6,0,0.0
 Ditrichophora palliditarsis,,,flies,9,0,0.0,9,0,0.0
 Ditrichophora plumosa,Gymnoclasiopa plumosa,,flies,1,0,0.0,1,0,0.0
 Ditrichophora pulchella,Gymnoclasiopa pulchella,,flies,4,0,0.0,4,0,0.0
+Ditrichum gracile,,,mosses,6,0,0.0,5,0,0.0
 Ditrichum heteromallum,,Gebogen smaltandmos,mosses,26,0,0.0,9,0,0.0
 Ditrichum lineare,,Kort smaltandmos,mosses,15,0,0.0,7,0,0.0
 Ditrichum pallidum,,Geel smaltandmos,mosses,7,0,0.0,4,0,0.0
@@ -9155,7 +9155,7 @@ Epeolus cruciger,,Heideviltbij,bees,286,0,0.0,198,0,0.0
 Epeolus tarsalis,,Schorviltbij,bees,148,0,0.0,58,0,0.0
 Epeolus variegatus,,Gewone viltbij,bees,201,0,0.0,129,0,0.0
 Epermenia chaerophyllellus,Epermenia chaerophyllella,Mineerborstelmot,moths,1370,423,0.2359,861,0,0.0
-Epermenia illigerella,Epermenia falciformis,Zandkleurige borstelmot,moths,69,0,0.0,47,0,0.0
+Epermenia illigerella,Epermenia falciformis,Oranje borstelmot,moths,69,0,0.0,47,0,0.0
 Ephedrus cerasicola,,,wasps_ants,1,0,0.0,1,0,0.0
 Ephedrus lacertosus,,,wasps_ants,1,0,0.0,1,0,0.0
 Ephedrus persicae,,,wasps_ants,1,0,0.0,1,0,0.0
@@ -9175,7 +9175,6 @@ Ephestia kuehniella,,Grauwe meelmot,moths,29,0,0.0,22,0,0.0
 Ephestia woodiella,Ephestia unicolorella,Sobere restjesmot,moths,19,0,0.0,12,0,0.0
 Ephialtes manifestator,,,wasps_ants,922,0,0.0,736,0,0.0
 Ephippiger diurnus,,Zadelsprinkhaan,grasshoppers,1585,2541,0.6159,777,0,0.0
-Ephippiochthonius tetrachelatus,Chthonius tetrachelatus,,spiders,3,0,0.0,2,0,0.0
 Ephippiorhynchus senegalensis,,Zadelbekooievaar,birds,10,0,0.0,8,0,0.0
 Ephistemus globulus,,,beetles,7,0,0.0,7,0,0.0
 Ephoron virgo,,Schoraas,other_insects,1413,384,0.2137,881,0,0.0
@@ -9393,7 +9392,7 @@ Erioconopa trivialis,,Lijnsteltmug,flies,67,0,0.0,52,0,0.0
 Eriocrania salopiella,,Geelkoppurpermot,moths,3,0,0.0,0,0,
 Eriocrania sangii,,Grijsrupspurpermot,moths,220,0,0.0,148,0,0.0
 Eriocrania semipurpurella,,Variabele purpermot,moths,61,0,0.0,44,0,0.0
-Eriocrania sparrmannella,Eriocrania cicatricella,Roze purpermot,moths,301,0,0.0,201,0,0.0
+Eriocrania sparrmannella,Eriocrania cicatricella,Late purpermot,moths,301,0,0.0,201,0,0.0
 Eriogaster lanestris,,Wolspinner,moths,1,0,0.0,1,0,0.0
 Eriopeltis festucae,,,bugs,76,0,0.0,58,0,0.0
 Eriopeltis lichtensteini,,,bugs,12,0,0.0,7,0,0.0
@@ -10252,7 +10251,6 @@ Flavoplaca ruderum,,Kerkcitroenkorst,lichens,1908,0,0.0,981,0,0.0
 Flavopunctelia flaventior,,Oosters schildmos,lichens,78,0,0.0,43,0,0.0
 Fleuria lacustris,,,flies,7,0,0.0,3,0,0.0
 Flexitrichum flexicaule,Ditrichum flexicaule,Kalksmaltandmos,mosses,549,0,0.0,240,0,0.0
-Flexitrichum gracile,Ditrichum gracile,,mosses,6,0,0.0,5,0,0.0
 Flexopecten flexuosus,,,molluscs,103,0,0.0,54,0,0.0
 Floricola juncicola,,Rusmuurspoorbolletje,fungi,3,0,0.0,3,0,0.0
 Floricola sulcata,,Kortsporig muurspoorbolletje,fungi,1,0,0.0,0,0,
@@ -11343,7 +11341,7 @@ Hebeloma gigaspermum,,Grootsporige vaalhoed,fungi,1,0,0.0,0,0,
 Hebeloma helodes,,Moerasvaalhoed,fungi,32,0,0.0,5,0,0.0
 Hebeloma hetieri,,Viltige vaalhoed,fungi,4,0,0.0,1,0,0.0
 Hebeloma hiemale,,Kleine vaalhoed,fungi,4,0,0.0,2,0,0.0
-Hebeloma leucosarx,Hebeloma velutipes,Opaalvaalhoed,fungi,87,0,0.0,9,0,0.0
+Hebeloma leucosarx,Hebeloma velutipes,Vleeskleurige vaalhoed,fungi,87,0,0.0,9,0,0.0
 Hebeloma mesophaeum,,Tweekleurige vaalhoed,fungi,566,0,0.0,147,0,0.0
 Hebeloma nigellum,,Kruipwilgvaalhoed,fungi,1,0,0.0,0,0,
 Hebeloma populinum,,Populierenvaalhoed,fungi,3,0,0.0,1,0,0.0
@@ -11862,7 +11860,7 @@ Hornungia petraea,,,plants,3,0,0.0,3,0,0.0
 Hornungia procumbens,Hornungia pauciflora,,plants,20,0,0.0,15,0,0.0
 Hortiboletus bubalinus,Boletus bubalinus; Xerocomus bubalinus,Bruingele fluweelboleet,fungi,24,0,0.0,12,0,0.0
 Hortiboletus engelii,Xerocomus declivitatum,Blozende fluweelboleet,fungi,204,0,0.0,66,0,0.0
-Hortiboletus rubellus,Boletus rubellus; Xerocomus rubellus,Rode boleet,fungi,918,0,0.0,551,0,0.0
+Hortiboletus rubellus,Boletus rubellus,Rode boleet,fungi,44,0,0.0,16,0,0.0
 Horvathiolus superbus,,Kleine praalridderwants,bugs,74,0,0.0,45,0,0.0
 Hosta sieboldiana,,,plants,2,0,0.0,1,0,0.0
 Hosta undulata,,Hartlelie,plants,7,0,0.0,2,0,0.0
@@ -12109,7 +12107,6 @@ Hygrocybe coccineocrenata,,Veenmosvuurzwammetje,fungi,762,0,0.0,473,0,0.0
 Hygrocybe conica,,Zwartwordende wasplaat,fungi,6677,0,0.0,3924,0,0.0
 Hygrocybe conicoides,,Duinwasplaat,fungi,123,0,0.0,65,0,0.0
 Hygrocybe constrictospora,,Vermiljoenwasplaat,fungi,1,0,0.0,0,0,
-Hygrocybe flavescens,,Oranje wasplaat,fungi,4,0,0.0,1,0,0.0
 Hygrocybe helobia,,Broos vuurzwammetje,fungi,72,0,0.0,22,0,0.0
 Hygrocybe insipida,,Kabouterwasplaat,fungi,132,0,0.0,69,0,0.0
 Hygrocybe miniata,,Gewoon vuurzwammetje,fungi,2175,0,0.0,1119,0,0.0
@@ -12209,7 +12206,7 @@ Hymenoscyphus geogenum,Phaeohelotium geogenum,Wit sapbekertje,fungi,1,0,0.0,1,0,
 Hymenoscyphus imberbis,,Verkleurend vlieskelkje,fungi,10,0,0.0,8,0,0.0
 Hymenoscyphus immutabilis,,Ruitsporig vlieskelkje,fungi,1,0,0.0,0,0,
 Hymenoscyphus lutescens,,Kegelschubvlieskelkje,fungi,4,0,0.0,3,0,0.0
-Hymenoscyphus menthae,Hymenoscyphus consobrinus,Geelwit vlieskelkje,fungi,7,0,0.0,3,0,0.0
+Hymenoscyphus menthae,Hymenoscyphus consobrinus,Gewoon kruidenvlieskelkje,fungi,7,0,0.0,3,0,0.0
 Hymenoscyphus monticola,Phaeohelotium monticola,Bruinsporig sapbekertje,fungi,1,0,0.0,1,0,0.0
 Hymenoscyphus phyllogenus,,Klein bladvlieskelkje,fungi,3,0,0.0,0,0,
 Hymenoscyphus phyllophilus,,Beukenbladvlieskelkje,fungi,1,0,0.0,0,0,
@@ -12574,7 +12571,7 @@ Inocybe flocculosa,,Vlokkige vezelkop,fungi,129,0,0.0,13,0,0.0
 Inocybe fraudans,,Perenvezelkop,fungi,7,0,0.0,2,0,0.0
 Inocybe furfurea,,Zwartbruine vezelkop,fungi,5,0,0.0,1,0,0.0
 Inocybe fuscidula,,Sombere vezelkop,fungi,33,0,0.0,7,0,0.0
-Inocybe geophylla,Inocybe lilacina,Lila satijnvezelkop,fungi,3591,0,0.0,2154,0,0.0
+Inocybe geophylla,Inocybe lilacina,Witte satijnvezelkop,fungi,3591,0,0.0,2154,0,0.0
 Inocybe glabrescens,,Gladde vezelkop,fungi,3,0,0.0,0,0,
 Inocybe glabripes,,Kleinsporige vezelkop,fungi,27,0,0.0,6,0,0.0
 Inocybe glabrodisca,,Sombere knobbelspoorvezelkop,fungi,3,0,0.0,0,0,
@@ -14054,7 +14051,7 @@ Liocarcinus holsatus,Polybius holsatus,Gewone zwemkrab,other,1968,163,0.0765,149
 Liocarcinus marmoreus,Polybius marmoreus,Gemarmerde zwemkrab,other,3,0,0.0,2,0,0.0
 Liocarcinus navigator,Liocarcinus arcuatus; Polybius navigator,Gewimperde zwemkrab,other,205,47,0.1865,146,0,0.0
 Liocarcinus pusillus,Polybius pusillus,Kleine zwemkrab,other,1,0,0.0,1,0,0.0
-Liocarcinus vernalis,Polybius dioscurus; Polybius vernalis,Grijze zwemkrab,other,896,0,0.0,696,0,0.0
+Liocarcinus vernalis,Polybius vernalis,,other,487,0,0.0,355,0,0.0
 Liocoris tripustulatus,,Brandnetelblindwants,bugs,10947,11595,0.5144,8190,8552,0.5108
 Liomesus dalei,,,molluscs,94,0,0.0,47,0,0.0
 Lionychus quadrillum,,Viervlekdwergloper,beetles,93,0,0.0,50,0,0.0
@@ -14116,8 +14113,8 @@ Lissachatina fulica,,Grote agaatslak,molluscs,25,0,0.0,18,0,0.0
 Lissachatina reticulata,,,molluscs,1,0,0.0,1,0,0.0
 Lissodema cursor,,,beetles,4,0,0.0,4,0,0.0
 Lissodema denticolle,,,beetles,25,0,0.0,21,0,0.0
-Lissonota biguttata,Lissonota rufipes,,wasps_ants,4,0,0.0,4,0,0.0
-Lissonota carbonaria,Lissonota biguttata,,wasps_ants,21,0,0.0,13,0,0.0
+Lissonota biguttata,Lissonota rufipes,,wasps_ants,17,0,0.0,14,0,0.0
+Lissonota carbonaria,,,wasps_ants,8,0,0.0,3,0,0.0
 Lissonota clypeator,,,wasps_ants,3,0,0.0,3,0,0.0
 Lissonota coracina,,,wasps_ants,3,0,0.0,3,0,0.0
 Lissonota cruentator,,,wasps_ants,205,0,0.0,155,0,0.0
@@ -14340,7 +14337,8 @@ Lota lota,,Kwabaal,fish,134,0,0.0,26,0,0.0
 Lotobia pallidiventris,,,flies,4,0,0.0,3,0,0.0
 Lotophila atra,,,flies,45,0,0.0,44,0,0.0
 Lotus angustissimus,,,plants,2,0,0.0,2,0,0.0
-Lotus corniculatus,Lotus glaber,Smalle rolklaver,plants,22416,27238,0.5486,13152,12815,0.4935
+Lotus corniculatus,,,plants,20417,25397,0.5544,12132,12309,0.5036
+Lotus glaber,,Smalle rolklaver,plants,1999,1841,0.4794,1020,506,0.3316
 Lotus hirsutus,,,plants,4,0,0.0,3,0,0.0
 Lotus hispidus,,,plants,7,0,0.0,3,0,0.0
 Lotus maritimus,,Hauwklaver,plants,331,248,0.4283,164,44,0.2115
@@ -14484,7 +14482,8 @@ Lyophyllum anthracophilum,,Rondsporig pekzwammetje,fungi,25,0,0.0,13,0,0.0
 Lyophyllum baeospermum,,Stijve grauwkop,fungi,1,0,0.0,0,0,
 Lyophyllum boudieri,,Vloksteelgrauwkop,fungi,18,0,0.0,4,0,0.0
 Lyophyllum cinerascens,,Sombere bundelridderzwam,fungi,1,0,0.0,0,0,
-Lyophyllum decastes,Lyophyllum fumosum,Bruine bundelridderzwam,fungi,747,0,0.0,325,0,0.0
+Lyophyllum decastes,,Bruine bundelridderzwam,fungi,663,0,0.0,283,0,0.0
+Lyophyllum fumosum,,Bruinplaatbundelridderzwam,fungi,84,0,0.0,42,0,0.0
 Lyophyllum semitale,,Zwartvlekkende rouwridderzwam,fungi,8,0,0.0,1,0,0.0
 Lype phaeopa,,Houtspookje,other_insects,383,21,0.052,171,0,0.0
 Lype reducta,,Bronhoutspookje,other_insects,57,0,0.0,3,0,0.0
@@ -15224,7 +15223,7 @@ Mesovelia furcata,,Bladloper,bugs,195,0,0.0,146,0,0.0
 Mespilus germanica,,Mispel,plants,4567,820,0.1522,2921,0,0.0
 Messor barbarus,,Roodkopgraanmier,wasps_ants,5,0,0.0,4,0,0.0
 Meta menardi,,Gewone grottenspin,spiders,75,0,0.0,58,0,0.0
-Metacallophyllis,Metacallophyllis laciniata,,other,1,0,0.0,1,0,0.0
+Metacallophyllis laciniata,,,other,1,0,0.0,1,0,0.0
 Metacantharis discoidea,,,beetles,4,0,0.0,3,0,0.0
 Metaclisis striatitergitis,,,wasps_ants,1,0,0.0,1,0,0.0
 Metalimnobia bifasciata,,Oranje zwamsteltmug,flies,11,0,0.0,9,0,0.0
@@ -15588,7 +15587,7 @@ Molanna albicans,,Noordelijk zanddakje,other_insects,37,4,0.0976,2,0,0.0
 Molanna angustata,,Zanddakje,other_insects,2000,1323,0.3981,1179,663,0.3599
 Molannodes tinctus,,Kempens zanddakje,other_insects,3,0,0.0,1,0,0.0
 Molgula manhattensis,,Ronde zakpijp,other,20,0,0.0,7,0,0.0
-Molinia caerulea,Schedonorus arundinaceus,Pijpenstrootje,plants,19712,16420,0.4544,5390,2176,0.2876
+Molinia caerulea,,Pijpenstrootje,plants,10672,12666,0.5427,2961,2176,0.4236
 Molleriella calcarella,,,flies,2,0,0.0,2,0,0.0
 Mollisia amenticola,,Elzenpropmollisia,fungi,23,0,0.0,14,0,0.0
 Mollisia caespiticia,,Sombere mollisia,fungi,4,0,0.0,4,0,0.0
@@ -16041,7 +16040,7 @@ Mytilus galloprovincialis,,Mediterrane mossel,molluscs,20,0,0.0,5,0,0.0
 Myxarium nucleatum,Exidia nucleata,Klontjestrilzwam,fungi,1974,0,0.0,1204,0,0.0
 Myxexoristops blondeli,,,flies,2,0,0.0,1,0,0.0
 Myxilla rosacea,,Roze slijmspons,other,3,0,0.0,0,0,
-Myxomphalia maura,Hemimycena mairei,Wasplaatmycena,fungi,22,0,0.0,4,0,0.0
+Myxomphalia maura,Hemimycena mairei,Splijtplaat,fungi,22,0,0.0,4,0,0.0
 Myxophora leptogiophila,,,fungi,1,0,0.0,0,0,
 Myzia oblongoguttata,,Gestreept lieveheersbeestje,beetles,2053,2,0.001,1601,0,0.0
 Myzocallis carpini,,,bugs,5,0,0.0,2,0,0.0
@@ -16189,6 +16188,7 @@ Nectria brutia,,,fungi,10,0,0.0,7,0,0.0
 Nectria cinnabarina,,Gewoon meniezwammetje,fungi,2919,0,0.0,1872,0,0.0
 Nectria coccinea,,Bloedrood meniezwammetje,fungi,20,0,0.0,13,0,0.0
 Nectria gracilipes,Stilbocrea gracilipes,Slanksteelmeniezwammetje,fungi,1,0,0.0,0,0,
+Nectria mammoidea,,,fungi,2,0,0.0,1,0,0.0
 Nectria sensu,,,fungi,4,0,0.0,2,0,0.0
 Nectriella exigua,,,fungi,2,0,0.0,2,0,0.0
 Nectriopsis exigua,,Myxokorrelwebzwam,fungi,1,0,0.0,0,0,
@@ -16378,7 +16378,6 @@ Neophilaenus minor,,,bugs,10,0,0.0,8,0,0.0
 Neophron percnopterus,,Aasgier,birds,20,0,0.0,3,0,0.0
 Neophyllomyza acyglossa,,,flies,1,0,0.0,0,0,
 Neopycnodonte cochlear,,,molluscs,23,0,0.0,3,0,0.0
-Neopyropia,Pyropia leucosticta,Epifytisch purperwier,other,1,0,0.0,1,0,0.0
 Neorhacodes enslini,,,wasps_ants,3,0,0.0,3,0,0.0
 Neoschizothecium aloides,Podospora aloides,Kuifmenhirzwammetje,fungi,1,0,0.0,1,0,0.0
 Neoschizothecium conicum,Podospora conica; Podospora curvula,Baardig menhirzwammetje,fungi,9,0,0.0,5,0,0.0
@@ -16652,7 +16651,7 @@ Nostima semialata,,,flies,4,0,0.0,4,0,0.0
 Nostoc caeruleum,,,other,2,0,0.0,2,0,0.0
 Nostoc commune,,,other,140,0,0.0,101,0,0.0
 Nostoc pruniforme,,,other,1,0,0.0,0,0,
-Notaris acridulus,Notaris acridula,Donkerbruine moerassnuitkever,beetles,142,0,0.0,109,0,0.0
+Notaris acridulus,Notaris acridula,Donkerbruine moerassnuitkever,other,142,0,0.0,109,0,0.0
 Notaris scirpi,,,beetles,370,0,0.0,276,0,0.0
 Noterus clavicornis,,Knotssprietzwemkevertje,beetles,238,0,0.0,159,0,0.0
 Noterus crassicornis,,Diksprietzwemkevertje,beetles,105,0,0.0,66,0,0.0
@@ -16919,7 +16918,7 @@ Oenanthe aquatica,,Watertorkruid,plants,3682,4180,0.5317,1544,1674,0.5202
 Oenanthe crocata,,Dodemansvingers,plants,568,396,0.4108,345,113,0.2467
 Oenanthe deserti,,Woestijntapuit,birds,3854,0,0.0,1044,0,0.0
 Oenanthe fistulosa,,Pijptorkruid,plants,2478,2930,0.5418,1016,816,0.4454
-Oenanthe hispanica,Oenanthe melanoleuca,Oostelijke blonde tapuit,birds,1177,0,0.0,201,0,0.0
+Oenanthe hispanica,Oenanthe melanoleuca,Westelijke blonde tapuit,birds,1177,0,0.0,201,0,0.0
 Oenanthe isabellina,,Izabeltapuit,birds,2414,0,0.0,536,0,0.0
 Oenanthe javanica,,,plants,11,0,0.0,8,0,0.0
 Oenanthe lachenalii,,Zilt torkruid,plants,2153,3620,0.6271,891,746,0.4557
@@ -17638,7 +17637,6 @@ Palorus ratzeburgi,Palorus ratzeburgii,,beetles,1,0,0.0,1,0,0.0
 Palpita vitrealis,,Satijnlichtmot,moths,1504,3110,0.674,894,1362,0.6037
 Palporus nitidulus,Tachyporus nitidulus,,beetles,3,0,0.0,3,0,0.0
 Paludicella articulata,,,other,7,0,0.0,6,0,0.0
-Paludicola,Batrachospermum turfosum,,other,4,0,0.0,2,0,0.0
 Palustriella commutata,,Geveerd diknerfmos,mosses,59,0,0.0,36,0,0.0
 Pammene agnotana,,Meidoorndwergbladroller,moths,62,0,0.0,43,0,0.0
 Pammene albuginana,,Eikendwergbladroller,moths,21,0,0.0,13,0,0.0
@@ -17725,7 +17723,7 @@ Panomya norvegica,,Noorse reuzengaper,molluscs,10,0,0.0,3,0,0.0
 Panopea glycimeris,,,molluscs,2,0,0.0,1,0,0.0
 Panorpa alpina,,Bergschorpioenvlieg,other_insects,174,0,0.0,141,0,0.0
 Panorpa cognata,,Roodkopschorpioenvlieg,other_insects,1542,0,0.0,1202,0,0.0
-Panorpa communis,Panorpa vulgaris,Weideschorpioenvlieg,other_insects,22555,13049,0.3665,17222,9268,0.3499
+Panorpa communis,Panorpa vulgaris,Gewone schorpioenvlieg,other_insects,22555,13049,0.3665,17222,9268,0.3499
 Panorpa germanica,,Duitse schorpioenvlieg,other_insects,18409,11629,0.3871,14143,8318,0.3703
 Panthea coenobita,,Schijn-nonvlinder,moths,1788,2427,0.5758,1077,1007,0.4832
 Pantherophis guttatus,,Rode rattenslang,reptiles,28,0,0.0,15,0,0.0
@@ -18480,7 +18478,7 @@ Phaeosolenia densa,,Bruinsporig hangbuisje,fungi,13,0,0.0,8,0,0.0
 Phaeosphaeria berlesei,,,fungi,3,0,0.0,3,0,0.0
 Phaeosphaeria caricis,,Zeggevulkaantje,fungi,1,0,0.0,1,0,0.0
 Phaeosphaeria culmorum,,Stengelvulkaantje,fungi,12,0,0.0,12,0,0.0
-Phaeosphaeria eustoma,Phaeosphaeria typharum,Breedsporig lisdoddevulkaantje,fungi,16,0,0.0,14,0,0.0
+Phaeosphaeria eustoma,Phaeosphaeria typharum,Vierdelig grasvulkaantje,fungi,16,0,0.0,14,0,0.0
 Phaeosphaeria fuckelii,,Kortcelvulkaantje,fungi,3,0,0.0,3,0,0.0
 Phaeosphaeria herpotrichoides,,Braillevulkaantje,fungi,1,0,0.0,1,0,0.0
 Phaeosphaeria hiemalis,,Schaafstrovulkaantje,fungi,3,0,0.0,3,0,0.0
@@ -18687,7 +18685,6 @@ Phlebiodontia subochracea,Phlebia subochracea,Roodgele aderzwam,fungi,26,0,0.0,2
 Phlebiopsis gigantea,,Dennenharszwam,fungi,400,0,0.0,302,0,0.0
 Phlegmacium balteatocumatile,Cortinarius balteatocumatilis,Violetbruine gordijnzwam,fungi,67,0,0.0,29,0,0.0
 Phlegmacium balteatum,Cortinarius balteatus,Paarsrandgordijnzwam,fungi,8,0,0.0,6,0,0.0
-Phlegmacium glaucopus,Cortinarius glaucopus,Blauwsteelgordijnzwam,fungi,42,0,0.0,2,0,0.0
 Phlegra fasciata,,Gestreepte springspin,spiders,530,0,0.0,427,0,0.0
 Phleogena faginea,,Beukenkorrelkopje,fungi,1109,0,0.0,719,0,0.0
 Phleum arenarium,,Zanddoddegras,plants,1673,5091,0.7527,897,1859,0.6745
@@ -19695,7 +19692,7 @@ Podosphaera ferruginea,,,fungi,7,0,0.0,0,0,
 Podosphaera filipendulae,,,fungi,5,0,0.0,2,0,0.0
 Podosphaera fugax,,Ooievaarsbekmeeldauw,fungi,8,0,0.0,4,0,0.0
 Podosphaera fuliginea,,Roetkleurige meeldauw,fungi,18,0,0.0,13,0,0.0
-Podosphaera fusca,Podosphaera xanthii,Stekelnootmeeldauw,fungi,65,0,0.0,24,0,0.0
+Podosphaera fusca,Podosphaera xanthii,Meeldauw (Podosphaera fusca),fungi,65,0,0.0,24,0,0.0
 Podosphaera leucotricha,,,fungi,2,0,0.0,1,0,0.0
 Podosphaera macularis,,Hopmeeldauw,fungi,9,0,0.0,2,0,0.0
 Podosphaera mors-uvae,,Ribesmeeldauw,fungi,6,0,0.0,3,0,0.0
@@ -19787,6 +19784,7 @@ Pollenia vagabunda,,,flies,8,0,0.0,6,0,0.0
 Pollenia vespillo,Bellardia vespillo,,flies,2,0,0.0,2,0,0.0
 Pollenia viatica,,,flies,1,0,0.0,0,0,
 Polyaulon paradoxus,,,wasps_ants,2,0,0.0,2,0,0.0
+Polybius dioscurus,,Grijze zwemkrab,other,409,0,0.0,341,0,0.0
 Polyblastia albida,,Lichte kalkstippelkorst,lichens,4,0,0.0,3,0,0.0
 Polyblastia dermatodes,,Rossige kalkstippelkorst,fungi,88,0,0.0,45,0,0.0
 Polyblastia philaea,,,fungi,2,0,0.0,1,0,0.0
@@ -20306,7 +20304,7 @@ Psammotettix putoni,,,bugs,3,0,0.0,2,0,0.0
 Psammotettix sabulicola,,,bugs,8,0,0.0,8,0,0.0
 Psammotis viminalis,Psammotis pulveralis,Wolfspootmot,moths,2,0,0.0,0,0,
 Psathyrella ammophila,,Duinfranjehoed,fungi,4063,0,0.0,2537,0,0.0
-Psathyrella artemisiae,Psathyrella fibrillosa,Vezelige franjehoed,fungi,1837,0,0.0,1099,0,0.0
+Psathyrella artemisiae,Psathyrella fibrillosa,Wollige franjehoed,fungi,1837,0,0.0,1099,0,0.0
 Psathyrella atomatoides,,Broekbosfranjehoed,fungi,4,0,0.0,0,0,
 Psathyrella bipellis,,Purperrode franjehoed,fungi,57,0,0.0,28,0,0.0
 Psathyrella clivensis,,Kalkfranjehoed,fungi,8,0,0.0,1,0,0.0
@@ -20456,7 +20454,7 @@ Pseudombrophila hepatica,Fimaria hepatica,Grootsporig mestbekertje,fungi,9,0,0.0
 Pseudombrophila ripensis,Fimaria ripensis,Sclerotiummestbekertje,fungi,6,0,0.0,6,0,0.0
 Pseudombrophila theioleuca,Fimaria theioleuca,Geel mestbekertje,fungi,7,0,0.0,5,0,0.0
 Pseudomicrostroma juglandis,Microstroma juglandis,Walnootbladgast,fungi,20,0,0.0,11,0,0.0
-Pseudomonas,Pseudomonas savastanoi,,other,88,0,0.0,39,0,0.0
+Pseudomonas savastanoi,,,other,88,0,0.0,39,0,0.0
 Pseudomonas syringae,,,other,241,0,0.0,149,0,0.0
 Pseudomyllocerus sinuatus,Phyllobius sinuatus,,beetles,53,0,0.0,42,0,0.0
 Pseudonectria buxi,Pseudonectria rousseliana,Stijfharig meniezwammetje,fungi,1,0,0.0,1,0,0.0
@@ -20793,7 +20791,7 @@ Pucciniastrum symphyti,Melampsorella symphyti,Smeerwortelroest,fungi,406,0,0.0,3
 Puffinus gravis,Ardenna gravis,Grote pijlstormvogel,birds,21,0,0.0,1,0,0.0
 Puffinus griseus,Ardenna grisea,Grauwe pijlstormvogel,birds,740,0,0.0,422,0,0.0
 Puffinus mauretanicus,Puffinus yelkouan,Vale pijlstormvogel,birds,313,0,0.0,36,0,0.0
-Puffinus puffinus,Somateria fischeri,Brileider,birds,7965,0,0.0,3174,0,0.0
+Puffinus puffinus,,Noordse pijlstormvogel,birds,1230,0,0.0,717,0,0.0
 Pulicaria arabica,,,plants,4,0,0.0,3,0,0.0
 Pulicaria dysenterica,,Heelblaadjes,plants,11182,33465,0.7495,5999,16266,0.7306
 Pulicaria vulgaris,,Klein vlooienkruid,plants,4583,4215,0.4791,2182,1270,0.3679
@@ -20806,7 +20804,7 @@ Pulmonaria officinalis,,Gevlekt longkruid,plants,7694,861,0.1006,5207,0,0.0
 Pulmonaria rubra,,,plants,30,0,0.0,16,0,0.0
 Pulmonaria saccharata,,Italiaans longkruid,plants,58,0,0.0,40,0,0.0
 Pulsatrix perspicillata,,Briluil,birds,1,0,0.0,0,0,
-Pulvigera lyellii,Orthotrichum lyellii,Broedhaarmuts,mosses,1441,0,0.0,971,0,0.0
+Pulvigera lyellii,Orthotrichum lyellii,Elzenmos,mosses,1441,0,0.0,971,0,0.0
 Pulvinaria floccifera,,Lange wollige dopluis,bugs,22,0,0.0,7,0,0.0
 Pulvinaria hydrangeae,,Hydrangea-dopluis,bugs,391,0,0.0,294,0,0.0
 Pulvinaria regalis,,Koningsdopluis,bugs,83,0,0.0,55,0,0.0
@@ -20909,6 +20907,7 @@ Pyropia collinsii,,,other,1,0,0.0,1,0,0.0
 Pyropia katadae,,,other,3,0,0.0,3,0,0.0
 Pyropia kinositae,,,other,3,0,0.0,2,0,0.0
 Pyropia koreana,,,other,2,0,0.0,1,0,0.0
+Pyropia leucosticta,,Epifytisch purperwier,other,1,0,0.0,1,0,0.0
 Pyropia yezoensis,,,other,1,0,0.0,1,0,0.0
 Pyropterus nigroruber,,,beetles,58,0,0.0,44,0,0.0
 Pyrrhalta viburni,,Sneeuwbalhaantje,beetles,1722,0,0.0,1339,0,0.0
@@ -21074,6 +21073,7 @@ Raphanus sativus,,Radijs,plants,4188,3245,0.4366,3095,2438,0.4406
 Raphidia ophiopsis,,Kortvlekkameel,other_insects,104,0,0.0,76,0,0.0
 Raphidocelis granulata,,,other,1,0,0.0,0,0,
 Raphitoma antonjanseni,Raphitoma antonjansei,,molluscs,68,0,0.0,56,0,0.0
+Raphitoma perpulchra,,,molluscs,32,0,0.0,22,0,0.0
 Raphitoma purpurea,Clathurella purpurea,,molluscs,8,0,0.0,2,0,0.0
 Rapistrum rugosum,,Bolletjesraket,plants,1611,254,0.1362,871,66,0.0704
 Ravinia pernix,,,flies,3,0,0.0,3,0,0.0
@@ -21222,7 +21222,8 @@ Rheumaptera hastata,,Speerpuntspanner,moths,180,0,0.0,107,0,0.0
 Rheumaptera undulata,Hydria undulata,Gegolfde spanner,moths,858,832,0.4923,514,192,0.272
 Rhimphoctona melanura,,,wasps_ants,3,0,0.0,3,0,0.0
 Rhinanthus alectorolophus,,Harige ratelaar,plants,3861,4682,0.5481,2461,2100,0.4604
-Rhinanthus minor,Rhinanthus angustifolius,Grote ratelaar,plants,31767,28798,0.4755,20799,7873,0.2746
+Rhinanthus angustifolius,,Grote ratelaar,plants,23038,23984,0.5101,15609,6124,0.2818
+Rhinanthus minor,,Kleine ratelaar,plants,8729,4814,0.3555,5190,1749,0.2521
 Rhingia campestris,,Gewone snuitvlieg,hoverflies,4543,8624,0.655,3053,5510,0.6435
 Rhingia rostrata,,Rode snuitvlieg,hoverflies,270,0,0.0,182,0,0.0
 Rhinocola aceris,,,bugs,2,0,0.0,2,0,0.0
@@ -21239,6 +21240,7 @@ Rhinusa antirrhini,,Leeuwenbeksnuitkever,beetles,4,0,0.0,3,0,0.0
 Rhipicephalus sanguineus,,Echte hondenteek,spiders,1,0,0.0,0,0,
 Rhipidia maculata,,Gewone kamsteltmug,flies,313,0,0.0,221,0,0.0
 Rhipidia uniseriata,,Geringde kamsteltmug,flies,1,0,0.0,1,0,0.0
+Rhipidodendron splendidum,,,other,5,0,0.0,1,0,0.0
 Rhithrogena beskidensis,,Kleine vlekdij,other_insects,4,0,0.0,4,0,0.0
 Rhithrogena picteti,,Beekvlekdij,other_insects,88,0,0.0,45,0,0.0
 Rhithrogena semicolorata,,Halfbruine vlekdij,other_insects,3,0,0.0,2,0,0.0
@@ -21522,8 +21524,9 @@ Rosa rugosa,,Rimpelroos,plants,15345,4219,0.2157,12154,0,0.0
 Rosa sericea,,,plants,4,0,0.0,1,0,0.0
 Rosa sherardii,,Berijpte viltroos,plants,143,60,0.2956,106,0,0.0
 Rosa spinosissima,,Duinroos,plants,4817,9997,0.6748,3181,6029,0.6546
-Rosa squarrosa,Rosa tomentella,Beklierde heggenroos,plants,573,149,0.2064,314,0,0.0
+Rosa squarrosa,,Beklierde hondsroos,plants,31,0,0.0,19,0,0.0
 Rosa subcollina,,Hondsroos,plants,28,7,0.2,10,0,0.0
+Rosa tomentella,,Beklierde heggenroos,plants,542,149,0.2156,295,0,0.0
 Rosa tomentosa,,Viltroos,plants,335,86,0.2043,185,0,0.0
 Rosa villosa,,Bottelroos,plants,124,31,0.2,46,0,0.0
 Rosa virginiana,,Virginische roos,plants,411,26,0.0595,286,0,0.0
@@ -22118,6 +22121,7 @@ Sceliphron caementarium,,Zwartdijzwaluwwesp,wasps_ants,31,0,0.0,22,0,0.0
 Sceliphron curvatum,,Roodpootzwaluwwesp,wasps_ants,824,0,0.0,666,0,0.0
 Sceliphron destillatorium,,Geelsteelzwaluwwesp,wasps_ants,1,0,0.0,0,0,
 Scellus notatus,,,flies,207,0,0.0,157,0,0.0
+Scenedesmus acutiformis,,,other,1,0,0.0,0,0,
 Scenedesmus asymmetricus,Desmodesmus asymmetricus,,other,1,0,0.0,0,0,
 Scenedesmus bacillaris,,,other,1,0,0.0,0,0,
 Scenedesmus bernardii,,,other,8,0,0.0,0,0,
@@ -22129,6 +22133,7 @@ Scenedesmus obtusus,,,other,6,0,0.0,3,0,0.0
 Scenedesmus quadricauda,,,other,1,0,0.0,0,0,
 Scenopinus fenestralis,,Venstervlieg,flies,229,0,0.0,190,0,0.0
 Sceptonia nigra,,,flies,1,0,0.0,1,0,0.0
+Schedonorus arundinaceus,,,plants,9040,3754,0.2934,2429,0,0.0
 Schema durrenbergensis,,,flies,4,0,0.0,4,0,0.0
 Schenkia graminicola,,,wasps_ants,32,0,0.0,21,0,0.0
 Schiffermuelleria amasiella,Eratophyes amasiella,Oosterse schone,moths,2297,3202,0.5823,1565,1423,0.4762
@@ -22448,7 +22453,7 @@ Segmentina nitida,,Glanzende schijfhoren,molluscs,179,22,0.1095,62,0,0.0
 Sehirus luctuosus,,Vergeet-mij-nietgraafwants,bugs,221,0,0.0,164,0,0.0
 Sehirus morio,,Ossentonggraafwants,bugs,156,0,0.0,130,0,0.0
 Seifertia azaleae,Pycnostysanus azaleae,,fungi,2610,1,0.0004,1942,0,0.0
-Seila trilineata,Cerithiella trilineata,,other,33,0,0.0,19,0,0.0
+Seila trilineata,Cerithiella trilineata,,molluscs,33,0,0.0,19,0,0.0
 Seimatosporium tostum,Discostroma tostum,Wilgenroosjeskogelzwam,fungi,2,0,0.0,0,0,
 Seioptera vibrans,,,flies,1167,0,0.0,871,0,0.0
 Seira musarum,Seira domestica,Huisspringstaart,other_insects,32,0,0.0,25,0,0.0
@@ -22855,6 +22860,7 @@ Solieria pacifica,,,flies,74,0,0.0,57,0,0.0
 Soliva sessilis,Soliva pterosperma,Naaldzaadbloem,plants,847,93,0.0989,521,25,0.0458
 Soliva stolonifera,,,plants,6,0,0.0,2,0,0.0
 Solva marginata,,Dikdijbastvlieg,flies,800,0,0.0,599,0,0.0
+Somateria fischeri,,Brileider,birds,6735,0,0.0,2457,0,0.0
 Somateria mollissima,,Eider,birds,14720,118905,0.8898,9295,10861,0.5388
 Somateria spectabilis,,Koningseider,birds,2762,0,0.0,482,0,0.0
 Somatochlora flavomaculata,,Gevlekte glanslibel,dragonflies,1490,5510,0.7871,854,429,0.3344
@@ -23125,7 +23131,6 @@ Spondylis buprestoides,,Wortelboktor,beetles,3783,0,0.0,2921,0,0.0
 Spondylosium planum,,,other,2,0,0.0,0,0,
 Spondylosium pulchellum,,,other,48,0,0.0,15,0,0.0
 Spongilla lacustris,,,other,235,0,0.0,175,0,0.0
-Spongomonas,Rhipidodendron splendidum,,other,5,0,0.0,1,0,0.0
 Spongonema tomentosum,,,other,2,0,0.0,2,0,0.0
 Spooneromyces laeticolor,Melastiza asperula,Priemharig sparrenborstelbekertje,fungi,5,0,0.0,2,0,0.0
 Sporobolus anglicus,Spartina anglica,Engels slijkgras,plants,3064,2641,0.4629,1508,1140,0.4305
@@ -23529,7 +23534,6 @@ Stigmella roborella,,Gewone eikenmineermot,moths,67,0,0.0,41,0,0.0
 Stigmella ruficapitella-groep,,,moths,216,0,0.0,128,0,0.0
 Stigmella sakhalinella,,Bladrandberkenmineermot,moths,589,0,0.0,240,0,0.0
 Stigmella salicis,,Gewone wilgenmineermot,moths,296,0,0.0,179,0,0.0
-Stigmella salicis-complex,,,moths,26,0,0.0,16,0,0.0
 Stigmella samiatella,,Bruine eikenmineermot,moths,35,0,0.0,21,0,0.0
 Stigmella sorbi,,Lijsterbesblaasmijnmot,moths,60,0,0.0,34,0,0.0
 Stigmella speciosa,,Esdoornmineermot,moths,417,0,0.0,236,0,0.0
@@ -24091,14 +24095,13 @@ Tapinoma erraticum,,Mergeldraaigatje,wasps_ants,41,0,0.0,25,0,0.0
 Tapinoma ibericum,,Iberisch draaigatje,wasps_ants,14,0,0.0,7,0,0.0
 Tapinoma magnum,,Westmediterraan draaigatje,wasps_ants,1,0,0.0,0,0,
 Tapinoma melanocephalum,,Spookdraaigatje,wasps_ants,3,0,0.0,3,0,0.0
-Tapinoma nigerrimum,Tapinoma darioi; Tapinoma nigerrimum-complex,Mediterraan kustdraaigatje,wasps_ants,52,0,0.0,34,0,0.0
+Tapinoma nigerrimum,Tapinoma darioi,Mediterraan kustdraaigatje,wasps_ants,37,0,0.0,23,0,0.0
 Tapinoma pygmaeum,,,wasps_ants,3,0,0.0,3,0,0.0
 Tapinoma subboreale,,Heidedraaigatje,wasps_ants,60,0,0.0,38,0,0.0
 Tapinopa longidens,,Langtandje,spiders,13,0,0.0,8,0,0.0
 Tapinotus sellatus,Tapeinotus sellatus,Gezadelde snuitkever,beetles,230,0,0.0,188,0,0.0
 Taranucnus setosus,,Sikkelpalpje,spiders,1,0,0.0,0,0,
 Tarasa tenella,,,plants,1,0,0.0,1,0,0.0
-Taraxacum,Taraxacum haematicum,,plants,1,0,0.0,1,0,0.0
 Taraxacum acutangulum,,,plants,1,0,0.0,1,0,0.0
 Taraxacum adiantifrons,Taraxacum hemicyclum,,plants,4,0,0.0,1,0,0.0
 Taraxacum alatum,,,plants,4,0,0.0,3,0,0.0
@@ -24128,6 +24131,7 @@ Taraxacum frugale,,,plants,41,0,0.0,25,0,0.0
 Taraxacum fulgidum,,,plants,2,0,0.0,0,0,
 Taraxacum gelertii,,,plants,33,0,0.0,13,0,0.0
 Taraxacum grootii,,,plants,1,0,0.0,0,0,
+Taraxacum haematicum,,,plants,1,0,0.0,1,0,0.0
 Taraxacum hamatiforme,,,plants,9,0,0.0,3,0,0.0
 Taraxacum hamatulum,,,plants,1,0,0.0,0,0,
 Taraxacum hamatum,,,plants,75,0,0.0,19,0,0.0
@@ -24544,7 +24548,6 @@ Thelocarpon opertum,,,lichens,3,0,0.0,1,0,0.0
 Thelocarpon pallidum,,Bleke stuifmeelkorst,lichens,4,0,0.0,4,0,0.0
 Thelocarpon periphysatum,,Geringde stuifmeelkorst,fungi,49,0,0.0,19,0,0.0
 Thelonectria discophora,Neonectria discophora,Stippelmeniezwammetje,fungi,1,0,0.0,1,0,0.0
-Thelonectria rubi,Nectria mammoidea,,fungi,2,0,0.0,1,0,0.0
 Thelotrema lepadinum,,Beukenwrat,lichens,1237,8,0.0064,669,0,0.0
 Thelypteris palustris,,Moerasvaren,plants,4703,2444,0.342,1567,699,0.3085
 Themira annulipes,,,flies,21,0,0.0,18,0,0.0
@@ -25747,7 +25750,6 @@ Velella velella,,Bezaantje,other,6,0,0.0,5,0,0.0
 Velia caprai,,Gewone beekloper,bugs,188,0,0.0,143,0,0.0
 Velutarina rufo-olivacea,Velutarina rufoolivacea,Takbekertje,fungi,41,0,0.0,20,0,0.0
 Velutina velutina,,Fluweelhoren,molluscs,16,0,0.0,9,0,0.0
-Venericardia carinata,Claibornicardia aalterensis,,molluscs,10,0,0.0,8,0,0.0
 Venericor planicosta,,,molluscs,539,0,0.0,448,0,0.0
 Venerupis corrugata,,Tapijtschelp,molluscs,3470,598,0.147,2232,210,0.086
 Venerupis senescens,,,molluscs,1427,0,0.0,809,0,0.0
@@ -25847,7 +25849,7 @@ Verrucoplaca verruculifera,Polycauliona verruculifera,Isidieuze zeecitroenkorst,
 Verrucula maritimaria,,Fijne zeestippelkorst,lichens,50,0,0.0,26,0,0.0
 Vertagopus asiaticus,Vertagopus arboreus,,other_insects,17,0,0.0,11,0,0.0
 Vertagopus cinereus,,,other_insects,1,0,0.0,0,0,
-Vertebrata,Carradoriella elongata; Vertebrata fucoides,Donker buiswier,other,102,0,0.0,85,0,0.0
+Vertebrata fucoides,,Donker buiswier,other,83,0,0.0,70,0,0.0
 Vertebrata lanosa,,Klein buiswier,other,42,0,0.0,30,0,0.0
 Vertebrata nigra,,Dun buiswier,other,7,0,0.0,7,0,0.0
 Verticordia cardiiformis,,,other,1,0,0.0,0,0,
@@ -26154,12 +26156,14 @@ Xeranthemum annuum,,,plants,3,0,0.0,2,0,0.0
 Xeris pallicoxae,,,wasps_ants,6,0,0.0,4,0,0.0
 Xeris spectrum,,Zwarte dennenhoutwesp,wasps_ants,142,0,0.0,115,0,0.0
 Xerochrysum bracteatum,,,plants,6,0,0.0,5,0,0.0
-Xerocomellus chrysenteron,Boletus chrysenteron; Boletus communis; Xerocomus chrysenteron,Roodsteelfluweelboleet,fungi,13457,0,0.0,10448,0,0.0
+Xerocomellus chrysenteron,Boletus chrysenteron; Boletus communis,,fungi,65,0,0.0,10,0,0.0
 Xerocomellus cisalpinus,Boletus cisalpinus; Xerocomus cisalpinus,Blauwvlekkende fluweelboleet,fungi,230,0,0.0,112,0,0.0
 Xerocomellus porosporus,Boletus porosporus; Xerocomus porosporus,Sombere fluweelboleet,fungi,111,0,0.0,35,0,0.0
 Xerocomellus pruinatus,Boletus pruinatus; Xerocomus pruinatus,Purperbruine fluweelboleet,fungi,69,0,0.0,16,0,0.0
 Xerocomellus ripariellus,Boletus ripariellus; Xerocomus ripariellus,Wijnrode boleet,fungi,27,0,0.0,8,0,0.0
+Xerocomus chrysenteron,,Roodsteelfluweelboleet,fungi,13392,0,0.0,10438,0,0.0
 Xerocomus ferrugineus,,Bruine fluweelboleet,fungi,16,0,0.0,4,0,0.0
+Xerocomus rubellus,,Rode boleet,fungi,874,0,0.0,535,0,0.0
 Xerocomus subtomentosus,Boletus subtomentosus,Fluweelboleet,fungi,139,0,0.0,37,0,0.0
 Xerolycosa miniata,,Kustwolfspin,spiders,128,0,0.0,104,0,0.0
 Xerolycosa nemoralis,,Bosrandwolfspin,spiders,66,0,0.0,50,0,0.0

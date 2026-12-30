@@ -42,7 +42,7 @@ uv run python -m what_to_check.second_look recount results/photo_names.parquet
 
 ## Using these records from GBIF?
 
-GBIF's monthly copies, and its simple downloads, do not say how a record was approved. [results/approval_by_species.csv](results/approval_by_species.csv) gives the counts per species, for the Dutch records in the Observation.org archive of 22 December 2026. Join it on the column `species` of a GBIF file:
+GBIF offers three kinds of files: a simple download, a Darwin Core Archive, and a monthly copy of all records. Only the Darwin Core Archive says how a record was approved. For the other two, [results/approval_by_species.csv](results/approval_by_species.csv) gives the counts per species, for the Dutch records in the Observation.org archive of 22 December 2026. Every record in that archive is approved, by an expert or automatically. Keep only the Dutch Observation.org records of your GBIF file and join on the column `species`:
 
 ```python
 import pandas as pd
@@ -51,22 +51,28 @@ table = pd.read_csv(
     "https://raw.githubusercontent.com/wietzesuijker/what-to-check/main/results/approval_by_species.csv"
 )
 gbif = pd.read_csv("occurrence.csv", sep="\t", quoting=3)  # a simple download from GBIF
-species = gbif[["species"]].dropna().drop_duplicates().merge(table, how="left")
+observation_org = "8a863029-f435-446a-821e-275f4f641165"
+dutch = gbif[(gbif.datasetKey == observation_org) & (gbif.countryCode == "NL")]
+joined = dutch.merge(table, on="species", how="left")
+print(joined.expert.notna().mean())  # share of the records that found a row
 ```
+
+Expect about 1 in 10 records to find no row, mostly because vulnerable species are left out. That includes common birds such as the buzzard.
 
 | Column | Meaning |
 | --- | --- |
-| `species` | Name on GBIF, as of October 2025. If GBIF did not have the name, the name in the archive |
-| `other_archive_names` | Other names in the archive counted in this row |
+| `species` | Name on GBIF, as of October 2025. If GBIF gave most records of a name no species, the name in the archive |
+| `other_archive_names` | Other names in the archive counted in this row, separated by `; `. Search here if a name finds no row |
 | `dutch_name`, `group` | Dutch name, and species group on the site |
 | `expert`, `automatic` | Records approved by an expert, and automatically |
 | `share_automatic` | `automatic` as a share of both, from 0 to 1 |
-| `expert_photo`, `automatic_photo`, `share_automatic_photo` | The same for records with a photo |
+| `expert_photo`, `automatic_photo`, `share_automatic_photo` | The same for records with a photo. The share is empty if there are none |
 
-- **It holds no error rate.** A high share does not mean many mistakes. It means that few names were seen by an expert.
-- **The counts are for a species, not for a record.** To know it per record, request a Darwin Core Archive from GBIF and look at `identificationVerificationStatus`.
+- **It holds no error rate.** A high share does not mean many mistakes. It means that few records were approved by an expert.
+- **The counts are for a species, not for a record.** To know it per record, choose Darwin Core Archive when you download from GBIF (a free account is needed) and look up the `gbifID` in `occurrence.txt`. The column `identificationVerificationStatus` holds `Approved | Automated`, `Approved | Expert` or `Approved | Expert | Evidence`.
 - **They cover all Dutch records of all years.** Your own selection can have another share.
-- **A species that is missing** can be vulnerable and left out on purpose, together with every name GBIF puts under it. It can also have another name in your file, or no Dutch records. Subspecies count with their species. Records named only to a genus or a species group are not in it.
+- **A species that is missing** is often on the [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/). Those are left out, with their synonyms on GBIF and any species with the same Dutch name. If it is not on that list, your file probably has another name for it.
+- **Some records cannot find a row.** GBIF gives about 2 in 100 of these records no species. Records named only to a genus or a species group are not counted. Subspecies count with their species here, while GBIF treats a few as a species of their own, such as the hooded crow.
 
 ## Does the list point at the right records?
 
@@ -177,7 +183,7 @@ uv run python -m what_to_check.trial result data/trial.parquet data/obs/occurren
 
 - **Code**: no licence chosen yet.
 - **Data in `site/data`**: adapted from the Observation.org archive of 22 December 2026 ([doi:10.15468/5nilie](https://doi.org/10.15468/5nilie)), under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
-- **`results/approval_by_species.csv`**: counts from the same archive, with species names from GBIF and Dutch names from the Dutch Species Register, under CC BY-NC 4.0.
+- **`results/approval_by_species.csv`**: counts from the same archive, with species names from the GBIF Backbone Taxonomy ([doi:10.15468/39omei](https://doi.org/10.15468/39omei), CC BY 4.0) and Dutch names from the Dutch Species Register, under CC BY-NC 4.0.
 - **`results/photo_names.parquet`**: species names from iNaturalist through GBIF ([doi:10.15468/ab3s5x](https://doi.org/10.15468/ab3s5x), CC BY-NC 4.0), with the names two photo models gave. Record counts and distances come from the Observation.org archive above. The file is under CC BY-NC 4.0 too. Vulnerable species have a code instead of a name, as a courtesy and not as a secret.
 - **Names and places**: Dutch Species Register (Naturalis), GRIIS and [GeoNames](https://www.geonames.org/), all CC BY 4.0. Live Dutch place, address and postcode lookups on `#nakijken` use the Kadaster [PDOK Locatieserver](https://www.pdok.nl/pdok-locatieserver) (CC0). `#nakijken` also asks [GeoJS](https://www.geojs.io/) (with [ipwho.is](https://ipwhois.io/) as fallback) for an approximate location from the visitor's IP address. This happens on opening, without a click, unless a place or province is chosen or Do Not Track or Global Privacy Control is on. In those cases it happens only on a click. Other GBIF sources are credited on the method page. The [NDFF list of vulnerable species](https://lks.ndff.nl/versions/1.2.0/) is used but not copied here.
 - **Photos**: not stored here. They load from observation.org under their own licence, and museum specimens from Naturalis (CC0). `site/data/check.json` holds the number and year of those specimens.

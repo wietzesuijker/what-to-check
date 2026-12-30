@@ -1,8 +1,8 @@
 """Count, per species name on GBIF, how many Dutch records were approved automatically.
 
-GBIF files the records of some names under another name. Each name in the archive therefore goes
-to the species GBIF gave most of its records in the snapshot of October 2025. Names GBIF did not
-place keep their own.
+GBIF files the records of some names under another name. A name in the archive therefore moves to
+the species that more than half of its records had in GBIF's snapshot of October 2025. The other
+names keep their own.
 Run as: python -m what_to_check.by_species data results/approval_by_species.csv
 """
 
@@ -12,24 +12,39 @@ import sys
 from pathlib import Path
 
 import duckdb
+import pandas as pd
 
 from what_to_check.lists import binomial
 from what_to_check.status import AUTOMATIC, EXPERT, connect
+
+# A name with 6,735 records went to another bird on the one record the snapshot had of it.
+MIN_COVER = 0.005
+# These only share a Dutch name with another species on the NDFF list.
+NOT_LISTED = {"Humulus lupulus", "Pandemis cinnamomeana"}
 
 
 def write(db: duckdb.DuckDBPyConnection, data: Path, out: Path) -> None:
     names = db.sql("SELECT * FROM names").df()
     names["own"] = names.name.map(binomial)
-    # A "-group" holds several species.
-    names = names[~names.own.str.endswith("-group")]
+    names = names[~names.own.str.endswith(("-group", "-complex"))]
+    # The list can know a species by another scientific name, but the Dutch name is then the same.
+    listed = pd.read_csv(data / "lists/lks.csv", dtype=str).nederlandse_naam.dropna()
+    same = names.dutch.str.lower().isin(listed.str.strip().str.lower())
+    names.loc[same & ~names.own.isin(NOT_LISTED), "shielded"] = "name"
     db.register("named", names)
     db.execute(f"""
         CREATE TABLE filed AS
-        SELECT own, arg_max(species, (n, species)) AS species FROM (
+        WITH placed AS (
           SELECT n.own, s.species, count(*) AS n
           FROM '{data}/snapshot2025.parquet' s JOIN '{data}/obs/occurrence.parquet' o USING (id)
-          JOIN named n ON n.name = o.name WHERE s.species IS NOT NULL GROUP BY ALL
-        ) GROUP BY own
+          JOIN named n ON n.name = o.name GROUP BY ALL
+        ), archive AS (
+          SELECT n.own, count(*) AS records
+          FROM '{data}/obs/occurrence.parquet' o JOIN named n USING (name) GROUP BY ALL
+        )
+        SELECT own, species FROM placed JOIN archive USING (own)
+        QUALIFY species LIKE '% %' AND n >= {MIN_COVER} * records
+          AND n > sum(n) OVER (PARTITION BY own) / 2
     """)
     db.execute(f"""
         CREATE TABLE totals AS
@@ -47,7 +62,8 @@ def write(db: duckdb.DuckDBPyConnection, data: Path, out: Path) -> None:
         COPY (
           SELECT species, string_agg(own, '; ' ORDER BY own) FILTER (own != species)
               AS other_archive_names,
-            arg_max(dutch, records) AS dutch_name, arg_max("group", records) AS "group",
+            arg_max(dutch, (own = species, records)) AS dutch_name,
+            arg_max("group", (own = species, records)) AS "group",
             sum(expert) AS expert, sum(automatic) AS automatic,
             round(sum(automatic) / sum(expert + automatic), 4) AS share_automatic,
             sum(expert_photo) AS expert_photo, sum(automatic_photo) AS automatic_photo,
