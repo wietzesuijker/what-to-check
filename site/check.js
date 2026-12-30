@@ -188,7 +188,8 @@ function draw(kept) {
   $('held-back').hidden = gap || form().red.checked;
   $('held-back').replaceChildren(`${t('heldBack', num(meta.checks.held[0]))} `, el('a', { href: '#methode?loting' }, t('heldBackWhy')), '.');
   $('works').hidden = gap;
-  $('works').replaceChildren(`${t('works', once(meta.backtest.rules.listed[2]))} `, el('a', { href: '#methode?werkt' }, t('worksHow')), '.');
+  const top = meta.swaps.bands.at(-1);
+  $('works').replaceChildren(`${t('works', once(meta.backtest.rules.listed[2]), num(top.seen), num(top.renames), num(top.from * 100))} `, el('a', { href: '#methode?werkt' }, t('worksHow')), '.');
   syncMoreButton();
   batch();
 }
