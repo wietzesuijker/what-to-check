@@ -198,11 +198,17 @@ def write_check(
         FROM finds JOIN near_specimen USING (species, x, y) WHERE collected < first
         GROUP BY ALL ORDER BY ALL
     """).df()
+    family = dict(
+        db.sql("""
+            SELECT species, mode(family) FROM occurrence JOIN names USING (name) GROUP BY species
+        """).fetchall()
+    )
     dump(
         out / "check.json",
         {
             "species": species_rows(species),
             "groups": species.group.tolist(),
+            "families": [family[name] for name in species.species],
             "known": [int(n) for n in species.known],
             "sources": [[key, titles[key]] for key in sources],
             "stages": stages,

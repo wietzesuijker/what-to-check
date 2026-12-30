@@ -9,6 +9,7 @@ import { createLightbox } from './lightbox.js';
 import { createNear } from './near.js';
 import { renderNearMap } from './nearmap.js';
 import { common, groupName, placeName, recordUrl, title } from './names.js';
+import { holds, outline, ranks } from './taxa.js';
 
 const SIZE = 12;
 const TICKS = ['red', 'alone', 'museum'];
@@ -74,8 +75,8 @@ function awayText(square) {
   return away === 0 ? t('sameSpot') : t('awayFrom', num(Math.max(1, Math.round(away))), shortLocation());
 }
 
-function filtered(list = form().list.value, { useRadius = true, usePinned = true } = {}) {
-  const { group, province, species, red, alone, museum } = form();
+function filtered(list = form().list.value, { useRadius = true, usePinned = true, useTaxon = true } = {}) {
+  const { group, taxon, province, species, red, alone, museum } = form();
   const gap = list === 'gap';
   const wanted = species.value.trim().toLowerCase();
   const limit = useRadius ? maxKm() : Infinity;
@@ -85,6 +86,7 @@ function filtered(list = form().list.value, { useRadius = true, usePinned = true
     const names = data.species[index];
     return inList(record, list)
       && (group.value === 'all' || data.groups[index] === group.value)
+      && (!useTaxon || !taxon.value || ranks(data, index).includes(taxon.value))
       && (province.value === 'all' || meta.squares[square][2] === Number(province.value))
       && (!red.checked || names[2]) && (!alone.checked || !sources)
       && (!museum.checked || data.specimens[`${index},${square}`])
@@ -177,6 +179,7 @@ function draw(kept) {
   // A group without records in this list is no choice, unless it is the one chosen.
   const there = new Set(data.records.filter((record) => inList(record)).map((record) => data.groups[record[1]]));
   for (const { value, checked, parentElement } of form().group) parentElement.hidden = value !== 'all' && !checked && !there.has(value);
+  outline($('taxa'), data, bySpot(filtered(undefined, { useTaxon: false })).map(([first]) => first), form().group.value, form().taxon.value, link);
   $('check-lead').textContent = t(gap ? 'gapLead' : 'checkLead');
   const sortNote = most ? sortedMost(rows)
     : nearOrder ? t(gap ? 'sortedNearGap' : 'sortedNear', shortLocation())
@@ -231,7 +234,7 @@ function record() {
     $('record-name').replaceChildren(...title(data.species[row[0][1]]));
     $('open').href = recordUrl(row[0][0]);
     $('record-body').replaceChildren(...detail(row, {
-      data, meta, clears: form().list.value !== 'gap' && form().order.value === 'most', awayLabel: awayText(row[0][2]),
+      data, meta, clears: form().list.value !== 'gap' && form().order.value === 'most', awayLabel: awayText(row[0][2]), link,
     }));
     $('prev').disabled = chosen === 0;
     $('next').disabled = chosen === rows.length - 1;
@@ -254,11 +257,12 @@ function record() {
 
 // An empty list names the filters behind it, offers wider distance when a radius hides hits, and checks the other list.
 function empty() {
-  const { group, province, species, list, km } = form();
+  const { group, taxon, province, species, list, km } = form();
   const loc = near.current();
   const ticks = TICKS.filter((name) => form()[name].checked && !form()[name].parentElement.hidden);
   const parts = [
     group.value !== 'all' && groupName(group.value),
+    taxon.value,
     loc && `${shortLocation()} (${km.selectedOptions[0]?.textContent ?? ''})`,
     province.value !== 'all' && meta.provinces[province.value],
     species.value.trim() && `“${species.value.trim()}”`,
@@ -277,14 +281,11 @@ function empty() {
   }
   const other = [...list.options].find((option) => !option.selected);
   const there = bySpot(filtered(other.value)).length;
-  const params = Object.keys(START).filter((name) => name !== 'order').map((name) => [name, name === 'list' ? other.value : form()[name].value]);
-  if (loc) {
-    params.push(['near', formatNearParam(loc.lat, loc.lon)]);
-    if (shareLabel(loc)) params.push(['place', shareLabel(loc)]);
-    if (km.value && km.value !== String(DEFAULT_RADIUS)) params.push(['km', km.value]);
-  }
+  const params = new URLSearchParams(choices());
+  params.set('list', other.value);
+  for (const name of ['order', ...TICKS.filter((name) => !ticks.includes(name))]) params.delete(name);
   return [`${t('empty', parts.join(', '))} `, ...widen,
-    ...(there ? [el('a', { href: `#nakijken?${new URLSearchParams([...params, ...ticks.map((name) => [name, '1'])])}`, onclick: () => $('check-filters').focus() }, t('emptyOther', num(there), other.text)), '. '] : []),
+    ...(there ? [el('a', { href: `#nakijken?${params}`, onclick: () => $('check-filters').focus() }, t('emptyOther', num(there), other.text)), '. '] : []),
     el('button', { type: 'button', class: 'link', onclick: clearFilters }, t('clearFilters'))];
 }
 
@@ -363,8 +364,8 @@ function carry(group) {
   menu('steekproef').setAttribute('href', `#steekproef${meta.audit[group] ? `?group=${group}` : ''}`);
 }
 
-const START = { list: 'unusual', group: 'all', order: 'far', province: 'all', species: '' };
-function keep() {
+const START = { list: 'unusual', group: 'all', taxon: '', order: 'far', province: 'all', species: '' };
+function choices() {
   const loc = near.current(), defaultOrder = loc ? 'near' : 'far';
   const params = Object.keys(START)
     .map((name) => [name, form()[name].value])
@@ -375,6 +376,13 @@ function keep() {
     if (form().km.value && form().km.value !== String(DEFAULT_RADIUS)) params.push(['km', form().km.value]);
   }
   for (const name of TICKS) if (form()[name].checked) params.push([name, '1']);
+  return params;
+}
+// The same list for one family or genus, with the other filters as they are.
+const link = (group, taxon) => `#nakijken?${new URLSearchParams([
+  ...choices().filter(([name]) => !['group', 'taxon'].includes(name)), ...Object.entries({ group, taxon }).filter(([, value]) => value)])}`;
+function keep() {
+  const params = choices();
   if (moved && rows.length) params.push(['record', rows[chosen][0][0]]);
   if (remember('nakijken', params)) written = moved && rows[chosen]?.[0][0];
 }
@@ -399,7 +407,7 @@ export function init(loaded) {
     clearTimeout(typing);
     // A redraw fetches photos and Safari limits address changes, so typing a name waits for a pause.
     if (OWN.includes(event.target.name)) for (const name of OWN) setOwn(name, form()[name].value);
-    if (event.target.name === 'group') carry(event.target.value);
+    if (event.target.name === 'group') { carry(event.target.value); form().taxon.value = ''; }
     typing = setTimeout(() => { draw(); keep(); }, event.target.name === 'species' ? 300 : 0);
   });
   // Leaving the field at once still keeps the name. Its clear button sends no change event.
@@ -480,6 +488,7 @@ export async function show(query) {
     if (form()[name].selectedIndex === -1) form()[name].value = fallback;
   }
   for (const name of TICKS) form()[name].checked = query.has(name);
+  if (!holds(data, form().group.value, form().taxon.value)) form().taxon.value = '';
   if (['order', 'species', ...TICKS].some((name) => query.has(name)) || (narrow() && form().province.value !== 'all')) allFilters(true);
   const asked = Number(query.get('record'));
   // The visitor can have moved on since the address was last written.

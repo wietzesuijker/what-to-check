@@ -273,3 +273,29 @@ def test_doubled_text_on_a_narrow_screen_stays_readable(visit, view, language):
     # Text that is wider than its own box runs through what stands beside it.
     wide = "all => all.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)"
     assert page.locator(".rank button.link").evaluate_all(wide) == []
+
+
+def test_a_group_leads_to_the_records_of_one_genus_without_typing(visit):
+    page = visit("#nakijken?group=flies", width=390)
+    shown = page.locator("#record-pos")
+    family = page.locator("#taxa li a").first
+    count = family.locator(".n").evaluate("(n) => `/ ${n.firstChild.data}`")
+    family.focus()
+    page.keyboard.press("Enter")
+    expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
+    assert page.evaluate("document.activeElement.closest('#taxa') !== null")
+    genus = page.locator("#taxa li a").first
+    name = genus.locator("i").inner_text()
+    count = genus.locator(".n").evaluate("(n) => `/ ${n.firstChild.data}`")
+    genus.click()
+    expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
+    expect(page.locator("#taxa .path b")).to_have_text(name)
+    expect(page.locator("#taxa li")).to_have_count(0)
+    assert f"taxon={name}" in page.url
+    page.reload()
+    expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
+    page.go_back()
+    expect(page.locator("#taxa .path b")).not_to_have_text(name)
+    page.locator("#groups input[value=bees]").check()
+    expect(page.locator("#taxa .path")).to_have_count(0)
+    page.wait_for_url(lambda url: "group=bees" in url and "taxon" not in url)
