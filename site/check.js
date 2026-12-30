@@ -468,7 +468,8 @@ export async function show(query) {
   const [wanted, was] = [query.get('group'), form().group?.value];
   $('groups').replaceChildren(...['all', ...groups].map((name) => el('label', {},
     el('input', { type: 'radio', name: 'group', value: name, checked: name === (groups.includes(wanted) ? wanted : 'all') }), el('span', {}, groupName(name)))));
-  if (was && was !== form().group.value) carry(form().group.value);
+  // A link from another view without a group says nothing about the group chosen on the map.
+  if ((was ?? own('group') ?? 'all') !== form().group.value && (groups.includes(wanted) || !$('view-nakijken').hidden)) carry(form().group.value);
   options(form().province, [['all', t('allProvinces')], ...meta.provinces.map((name, i) => [i, name])]);
   options(form().km, [...RADII.map((r) => [String(r), t('withinKm', num(r))]), ['all', t('allCountry')]]);
   $('species-names').replaceChildren(...[...new Set([...data.species.map(common), ...data.families])].map((value) => el('option', { value })));
@@ -490,8 +491,7 @@ export async function show(query) {
   for (const name of TICKS) form()[name].checked = query.has(name);
   if (!holds(data, form().group.value, form().taxon.value)) form().taxon.value = '';
   if (['order', 'species', ...TICKS].some((name) => query.has(name)) || (narrow() && form().province.value !== 'all')) allFilters(true);
-  const asked = Number(query.get('record'));
-  // The visitor can have moved on since the address was last written.
+  const asked = Number(query.get('record')); // The visitor can have moved on since the address was last written.
   if (asked && asked !== written) missing = asked;
   draw(rows[chosen]?.[0][0]);
   keep();

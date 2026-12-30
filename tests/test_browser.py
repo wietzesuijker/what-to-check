@@ -284,9 +284,11 @@ def test_the_name_search_finds_a_family(visit):
     expect(page.locator("#record-pos")).to_have_text(total)
 
 
-@pytest.mark.parametrize("filters", ["order=most", "province=2", "list=gap&province=2"])
+@pytest.mark.parametrize(
+    "filters", ["group=flies&order=most", "group=plants&province=2", "group=plants&list=gap"]
+)
 def test_a_family_counts_what_the_other_filters_leave_and_keeps_them(visit, filters):
-    page = visit(f"#nakijken?group=plants&{filters}")
+    page = visit(f"#nakijken?{filters}")
     family = page.locator("#taxa li a").first
     count = family.locator(".n").evaluate("(n) => `/ ${n.firstChild.data}`")
     family.click()
@@ -310,6 +312,39 @@ def test_the_family_on_a_record_leads_to_its_group_in_every_view(visit):
     expect(page.locator(f"nav a[href='#kaart?group={group}']")).to_have_count(1)
     page.go_back()
     expect(page.locator("nav a[href='#kaart']")).to_have_count(1)
+
+
+def test_a_link_without_a_group_keeps_the_group_chosen_on_the_map(visit):
+    page = visit("#nakijken?group=plants")
+    expect(page.locator("nav a[href='#kaart?group=plants']")).to_have_count(1)
+    page.evaluate("location.hash = '#kaart?group=birds'")
+    expect(page.locator("#view-kaart")).to_be_visible()
+    expect(page.locator("nav a[href='#kaart?group=birds']")).to_have_count(1)
+    page.evaluate("location.hash = '#nakijken?province=2'")
+    expect(page.locator("#view-nakijken")).to_be_visible()
+    expect(page.locator("nav a[href='#kaart?group=birds']")).to_have_count(1)
+
+
+def test_back_after_a_reload_gives_the_menu_its_group_again(visit):
+    page = visit("#nakijken?group=bees&taxon=Andrenidae")
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    page.evaluate("location.hash = '#methode'")
+    expect(page.locator("#view-methode")).to_be_visible()
+    page.reload()
+    expect(page.locator("#view-methode")).to_be_visible()
+    page.go_back()
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    expect(page.locator("nav a[href='#kaart?group=bees']")).to_have_count(1)
+
+
+def test_a_family_from_the_fold_keeps_the_focus_on_the_screen(visit):
+    page = visit("#nakijken?group=plants", width=390)
+    expect(page.locator("#taxa ul").first.locator("li")).to_have_count(6)
+    page.locator("#taxa summary").click()
+    page.locator("#taxa details li a").last.click()
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    expect(page.locator("#taxa-title")).to_be_focused()
+    expect(page.locator("#taxa-title")).to_be_in_viewport()
 
 
 def test_a_group_leads_to_the_records_of_one_genus_without_typing(visit):

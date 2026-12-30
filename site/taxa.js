@@ -55,5 +55,8 @@ export function outline(box, data, records, group, taxon, link, first) {
     !genus && rest.length > 0 && el('details', { open: wasOpen === box.dataset.level },
       el('summary', {}, t('moreTaxa', rest.length, rank)), list(rest)),
   ].filter(Boolean));
-  if (held) box.querySelector('p').focus({ preventScroll: true });
+  if (held) {
+    box.querySelector('p').focus({ preventScroll: true });
+    box.querySelector('p').scrollIntoView({ block: 'nearest' });
+  }
 }
