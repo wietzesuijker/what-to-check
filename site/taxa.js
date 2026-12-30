@@ -46,7 +46,7 @@ export function outline(box, data, records, group, taxon, link, first) {
   }));
   const rest = rows.slice(first);
   box.replaceChildren(...[
-    el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus ? 'chosenGenus' : !rows.length ? 'chosenFamily' : rank ? 'pickGenus' : 'pickFamily'), !genus && rows.length > 0 && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
+    el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus ? 'chosenGenus' : !rows.length ? 'chosenFamily' : family ? 'orGenus' : rank ? 'pickGenus' : 'pickFamily'), !genus && rows.length > 0 && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
     path.length > 1 && el('p', { class: 'path' }, chain(path.map((name, i) => {
       const label = i ? latin(name, name === genus) : name;
       return i === path.length - 1 ? el('b', {}, label) : el('a', { href: link(group, i ? name : '') }, label);
