@@ -5,24 +5,24 @@ import { dot, legend, scroll } from './tables.js';
 
 const words = {
   nl: {
-    share: 'Automatisch goedgekeurd, gemiddeld per soort',
-    gap: 'Hoeveel dagen langer het seizoen is met alleen foto’s die een kenner goedkeurde dan met alle foto’s',
+    share: 'Foto’s die automatisch zijn goedgekeurd, gemiddeld percentage per soort',
+    gap: 'Extra seizoensdagen met alleen foto’s die een kenner goedkeurde, vergeleken met alle foto’s',
     days: (n) => `${n} dagen`,
     line: (what, from, a, to, b) => `${what}: van ${a} in ${from} naar ${b} in ${to}.`,
-    years: 'Meer automatische goedkeuring, groter verschil. Het seizoen loopt hier van de datum waarop 10% van de foto’s gemaakt is tot de datum waarop 90% gemaakt is. Beide lijnen zijn gemiddelden over soorten, en de soorten verschillen per jaar. Dat ze samen stijgen, bewijst niet dat het een het ander veroorzaakt. Welke seizoenslengte klopt, is niet bekend.',
+    years: 'In jaren met meer automatische goedkeuring was het verschil groter. Het seizoen loopt hier van de datum waarop 10% van de foto’s gemaakt is tot de datum waarop 90% gemaakt is. Beide lijnen zijn gemiddelden over soorten, en niet elk jaar bevat dezelfde soorten. Dat ze samen stijgen, bewijst niet dat het een het ander veroorzaakt. Welke seizoenslengte klopt, is niet bekend.',
     groups: 'Hoeveel langer of korter het seizoen wordt per groep, in dagen per decennium',
     all: 'Alle foto’s', expert: 'Alleen kenner', group: 'Groep',
-    note: 'Rechts van de nul wordt het seizoen langer, links korter. Elk cijfer is de mediaan van de soorten in een groep, over 2015 tot en met 2025 en zonder marge. Kleine verschillen zeggen dus weinig. Niet alle groepen staan erbij. De afstand tussen twee stippen is niet het mediane verschil per soort. Dat verschil is nul bij nachtvlinders en kevers. Automatische goedkeuring groeide daar bij minstens de helft van de soorten niet, dus was weinig verschil te verwachten. Deze twee groepen zeggen daarom niets over het effect. Geen van beide trends is aantoonbaar beter.',
+    note: 'Rechts van de nul wordt het seizoen langer, links korter. Elke stip is de middelste waarde van de soorten in een groep, over 2015 tot en met 2025. Kleine verschillen zeggen weinig, want de onzekerheid per groep is niet berekend. Bij nachtvlinders en kevers groeide automatische goedkeuring bij minstens de helft van de soorten niet. Hun stippen zeggen daarom weinig over de vraag of die goedkeuring uitmaakt. Of de trend met alle foto’s of die met alleen kenners beter klopt, is niet bekend. Niet alle groepen staan erbij.',
   },
   en: {
-    share: 'Automatically approved, mean per species',
-    gap: 'How many days longer the season is with expert-approved photos alone than with all photos',
+    share: 'Photos approved automatically, average percentage per species',
+    gap: 'Extra season days with expert-approved photos alone, compared with all photos',
     days: (n) => `${n} days`,
     line: (what, from, a, to, b) => `${what}: from ${a} in ${from} to ${b} in ${to}.`,
-    years: 'More automatic approval, larger difference. The season here runs from the date by which 10% of the photos were taken to the date by which 90% were taken. Both lines are averages over species, and the species differ from year to year. That they rise together does not prove that one causes the other. Which season length is right is not known.',
+    years: 'In years with more automatic approval, the difference was larger. The season here runs from the date by which 10% of the photos were taken to the date by which 90% were taken. Both lines are averages over species, and not every year has the same species. That they rise together does not prove that one causes the other. Which season length is right is not known.',
     groups: 'How much longer or shorter the season gets per group, in days per decade',
     all: 'All photos', expert: 'Expert only', group: 'Group',
-    note: 'Right of zero the season gets longer, left of it shorter. Each figure is the median of the species in a group, over 2015 to 2025 and without a margin. So small differences say little. Not all groups are shown. The distance between two dots is not the median difference per species. That difference is zero in moths and beetles. Automatic approval did not grow there for at least half of the species, so little difference was to be expected. These two groups therefore say nothing about the effect. Neither trend is known to be better.',
+    note: 'Right of zero the season gets longer, left of it shorter. Each dot is the middle value of the species in a group, over 2015 to 2025. Small differences say little, because the uncertainty per group was not calculated. In moths and beetles, automatic approval did not grow for at least half of the species. Their dots therefore say little about whether that approval matters. Whether the trend with all photos or the one with experts alone is closer to the truth is not known. Not all groups are shown.',
   },
 };
 
