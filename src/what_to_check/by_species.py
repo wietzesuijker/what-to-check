@@ -22,17 +22,17 @@ from what_to_check.status import AUTOMATIC, EXPERT, connect
 MIN_COVER = 0.005
 # These only share a Dutch name with another species on the NDFF list.
 NOT_LISTED = {"Humulus lupulus", "Pandemis cinnamomeana"}
-GROUPS = ("-group", "-groep", "-gr", "-complex")
+GROUPS = r"^Fung(?:us|i) |[ -](?:sl|sensu lato|incl|spec|complex|group|groep|gr)\b"
 
 
 def write(db: duckdb.DuckDBPyConnection, data: Path, out: Path) -> None:
     names = db.sql("SELECT * FROM names").df()
     names["own"] = names.name.map(binomial)
-    names = names[~names.own.str.endswith(GROUPS)]
     # The list can know a species by another scientific name, but the Dutch name is then the same.
     listed = pd.read_csv(data / "lists/lks.csv", dtype=str).nederlandse_naam.dropna()
     same = names.dutch.str.lower().isin(listed.str.strip().str.lower())
     names.loc[same & ~names.own.isin(NOT_LISTED), "shielded"] = "name"
+    names = names[names.own.notna() & ~names.name.str.contains(GROUPS)]
     db.register("named", names)
     placed = " UNION ALL ".join(
         f"""
