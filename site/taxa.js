@@ -48,7 +48,7 @@ export function outline(box, data, records, group, taxon, link, first) {
   if (chosen >= first) rows.splice(first - 1, 0, ...rows.splice(chosen, 1));
   const rest = rows.slice(first);
   box.replaceChildren(...[
-    el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus ? (rows.some(([name]) => name !== genus) ? 'otherGenus' : 'chosenGenus') : !rows.length ? 'chosenFamily' : rank ? 'pickGenus' : 'pickFamily'), rows.length > 0 && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
+    el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus && !rows.some(([name]) => name !== genus) ? 'chosenGenus' : !rows.length ? 'chosenFamily' : rank ? 'pickGenus' : 'pickFamily'), rows.length > 0 && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
     path.length > 1 && el('p', { class: 'path' }, chain(path.map((name, i) => {
       const label = i ? latin(name, name === genus) : name;
       return i === path.length - 1 ? el('b', {}, label) : el('a', { href: link(group, i ? name : '') }, label);
