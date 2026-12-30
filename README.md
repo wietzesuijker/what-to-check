@@ -1,5 +1,7 @@
 # Wat eerst nakijken? (what-to-check)
 
+**English** | [Nederlands](README.nl.md)
+
 [![Map of the Netherlands in small squares. The darker a square, the more species are known there only from automatic approvals.](site/preview.png)](https://wietzesuijker.github.io/what-to-check/?lang=en)
 
 **[Open the site in English](https://wietzesuijker.github.io/what-to-check/?lang=en)** or **[in het Nederlands](https://wietzesuijker.github.io/what-to-check/)**
