@@ -2,6 +2,7 @@ import { el, load } from './dom.js';
 import { date, num, t } from './i18n.js';
 import { GAP, OFF_SEASON, place, season } from './evidence.js';
 import { common, placeName, recordUrl, tags } from './names.js';
+import { lineage } from './taxa.js';
 
 // A plate slot. The browser fetches the photo from its source once the slot comes near the screen.
 // `seen` runs once the visitor could judge it: the photo is there, or the record was opened.
@@ -99,7 +100,7 @@ function evidence(draw) {
 }
 
 // Everything needed to weigh one record: the photo beside where and when experts approved the species.
-export function detail([record, ...others], { data, meta, clears, awayLabel }) {
+export function detail([record, ...others], { data, meta, clears, awayLabel, link }) {
   const [id, index, square, year, day, km, flags, photo, licence, stage, sources, source, seen] = record;
   const species = data.species[index];
   const name = common(species);
@@ -117,6 +118,7 @@ export function detail([record, ...others], { data, meta, clears, awayLabel }) {
       el('p', { class: 'where' }, `${date(year, day)}. ${placeName(meta.squares[square], meta)}.`,
         awayLabel ? [' ', el('span', { class: 'dist' }, `${awayLabel}.`)] : '',
         stageName && stageName !== 'unknown' ? ` ${t('stage')}: ${t('stages')[stageName] ?? stageName}.` : ''),
+      lineage(data, index, link),
       el('p', { class: 'tags' }, tags(species)),
       el('ul', { class: 'reasons' }, reasons.map((reason) => el('li', {}, reason))),
       el('p', { class: 'note' }, t('notWrong'))),

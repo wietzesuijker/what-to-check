@@ -10,7 +10,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from itertools import pairwise
 from pathlib import Path
 from threading import Thread
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from playwright.sync_api import Error, expect, sync_playwright
@@ -336,3 +336,128 @@ def test_the_season_charts_show_the_published_numbers(visit):
         for kind, value in (("rest", every), ("odd", expert)):
             place = float(row.locator(f".plot .{kind}").get_attribute("cx")[:-1])
             assert place == pytest.approx(origin + value * (end - origin) / most, abs=0.01)
+
+
+def test_the_name_search_finds_a_family(visit):
+    page = visit("#nakijken?group=flies&taxon=Tephritidae")
+    shown = page.locator("#record-pos")
+    expect(shown).to_have_text(re.compile(r"/ \d+$"))
+    total = shown.inner_text()
+    page = visit("#nakijken?species=tephritidae")
+    expect(page.locator("#record-pos")).to_have_text(total)
+
+
+@pytest.mark.parametrize(
+    "filters", ["group=flies&order=most", "group=plants&province=2", "group=plants&list=gap"]
+)
+def test_a_family_counts_what_the_other_filters_leave_and_keeps_them(visit, filters):
+    page = visit(f"#nakijken?{filters}")
+    family = page.locator("#taxa li a").first
+    count = family.locator(".n").evaluate("(n) => `/ ${n.firstChild.data}`")
+    family.click()
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    expect(page.locator("#record-pos")).to_have_text(re.compile(f" {re.escape(count)}$"))
+    for part in filters.split("&"):
+        assert part in page.url
+
+
+def test_a_family_of_another_group_is_dropped(visit):
+    page = visit("#nakijken?group=bees&taxon=Tephritidae")
+    expect(page.locator("#record-pos")).to_have_text(re.compile(r"/ [1-9]"))
+    page.wait_for_url(lambda url: "group=bees" in url and "taxon" not in url)
+
+
+def test_the_family_on_a_record_leads_to_its_group_in_every_view(visit):
+    page = visit("#nakijken")
+    page.locator(".lineage a").first.click()
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    group = parse_qs(urlsplit(page.url).fragment.split("?")[1])["group"][0]
+    expect(page.locator(f"nav a[href='#kaart?group={group}']")).to_have_count(1)
+    page.go_back()
+    expect(page.locator("nav a[href='#kaart']")).to_have_count(1)
+
+
+def test_a_link_without_a_group_keeps_the_group_chosen_on_the_map(visit):
+    page = visit("#nakijken?group=plants")
+    expect(page.locator("nav a[href='#kaart?group=plants']")).to_have_count(1)
+    page.evaluate("location.hash = '#kaart?group=birds'")
+    expect(page.locator("#view-kaart")).to_be_visible()
+    expect(page.locator("nav a[href='#kaart?group=birds']")).to_have_count(1)
+    page.evaluate("location.hash = '#nakijken?province=2'")
+    expect(page.locator("#view-nakijken")).to_be_visible()
+    expect(page.locator("nav a[href='#kaart?group=birds']")).to_have_count(1)
+
+
+def test_back_after_a_reload_gives_the_menu_its_group_again(visit):
+    page = visit("#nakijken?group=bees&taxon=Andrenidae")
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    page.evaluate("location.hash = '#methode'")
+    expect(page.locator("#view-methode")).to_be_visible()
+    page.reload()
+    expect(page.locator("#view-methode")).to_be_visible()
+    page.go_back()
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    expect(page.locator("nav a[href='#kaart?group=bees']")).to_have_count(1)
+
+
+def test_back_after_a_reload_keeps_the_square_chosen_on_the_map(visit):
+    page = visit("#nakijken?group=plants")
+    expect(page.locator("nav a[href='#kaart?group=plants']")).to_have_count(1)
+    page.evaluate("location.hash = '#kaart?group=plants&square=106,1044'")
+    expect(page.locator("nav a[href^='#kaart?group=plants&square=106']")).to_have_count(1)
+    page.reload()
+    expect(page.locator("#view-kaart")).to_be_visible()
+    page.go_back()
+    expect(page.locator("#taxa li").first).to_be_visible()
+    expect(page.locator("nav a[href^='#kaart?group=plants&square=106']")).to_have_count(1)
+
+
+def test_a_slow_checklist_leaves_the_menu_of_the_map_alone(visit):
+    page = visit("#methode")
+    waiting = []
+    page.route("**/data/check.json*", waiting.append)
+    page.evaluate("location.hash = '#nakijken?group=bees'")
+    page.wait_for_timeout(300)
+    page.evaluate("location.hash = '#kaart?group=birds'")
+    expect(page.locator("nav a[href='#kaart?group=birds']")).to_have_count(1)
+    assert waiting, "the checklist was not held back"
+    for route in waiting:
+        route.continue_()
+    expect(page.locator("#taxa li")).not_to_have_count(0)
+    expect(page.locator("nav a[href='#kaart?group=birds']")).to_have_count(1)
+
+
+def test_a_family_from_the_fold_keeps_the_focus_on_the_screen(visit):
+    page = visit("#nakijken?group=plants", width=390)
+    expect(page.locator("#taxa ul").first.locator("li")).to_have_count(6)
+    page.locator("#taxa summary").click()
+    page.locator("#taxa details li a").last.click()
+    expect(page.locator("#taxa .path b")).to_be_visible()
+    expect(page.locator("#taxa-title")).to_be_focused()
+    expect(page.locator("#taxa-title")).to_be_in_viewport()
+
+
+def test_a_group_leads_to_the_records_of_one_genus_without_typing(visit):
+    page = visit("#nakijken?group=flies", width=390)
+    shown = page.locator("#record-pos")
+    family = page.locator("#taxa li a").first
+    count = family.locator(".n").evaluate("(n) => `/ ${n.firstChild.data}`")
+    family.focus()
+    page.keyboard.press("Enter")
+    expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
+    assert page.evaluate("document.activeElement.closest('#taxa') !== null")
+    genus = page.locator("#taxa li a").first
+    name = genus.locator("i").inner_text()
+    count = genus.locator(".n").evaluate("(n) => `/ ${n.firstChild.data}`")
+    genus.click()
+    expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
+    expect(page.locator("#taxa .path b")).to_have_text(name)
+    expect(page.locator("#taxa li")).to_have_count(0)
+    assert f"taxon={name}" in page.url
+    page.reload()
+    expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
+    page.go_back()
+    expect(page.locator("#taxa .path b")).not_to_have_text(name)
+    page.locator("#groups input[value=bees]").check()
+    expect(page.locator("#taxa .path")).to_have_count(0)
+    page.wait_for_url(lambda url: "group=bees" in url and "taxon" not in url)

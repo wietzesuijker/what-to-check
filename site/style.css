@@ -187,6 +187,17 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 .groups label:hover span { border-color: var(--soft); }
 .groups input:checked + span { background: var(--action); border-color: var(--action); color: var(--on-action); }
 .groups input:focus-visible + span { outline: 3px solid var(--action); outline-offset: 2px; }
+.taxa { flex-basis: 100%; min-width: 0; margin-bottom: .75rem; }
+.taxa p { margin: 0 0 .35rem; }
+#taxa-title { font-weight: 700; }
+#taxa-title .n { font-weight: 400; }
+.taxa ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.25rem, 100%), 1fr)); gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
+.taxa li a { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: end; gap: 0 .5rem; min-height: 2.75rem; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.taxa li a:hover { color: var(--action); }
+.taxa li a:hover > :first-child { text-decoration: underline; }
+.taxa .n { color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
+.part { flex-basis: 100%; height: 3px; background: linear-gradient(var(--s2) 0 0) 0 / calc(var(--part) * 100%) 100% no-repeat var(--line); }
+.taxa details { margin-top: .5rem; }
 .board { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 3vw, 3rem); align-items: start; margin-top: 1rem; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: 1.75rem 1.25rem; }
 .tile { position: relative; display: grid; align-content: start; gap: .3rem; }
@@ -406,7 +417,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 #map.near #cursor-edge { stroke-width: 1.9; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) {
-  #map path, .near-svg path, .near-cell, .key, .bar span { forced-color-adjust: none; }
+  #map path, .near-svg path, .near-cell, .key, .bar span, .part { forced-color-adjust: none; }
   .top nav a:not([aria-current]) { border-color: Canvas; }
   .plate { border: 1px solid; }
   .filters select { appearance: auto; background: Field; }
@@ -418,7 +429,7 @@ legend { padding: 0; margin-bottom: .35rem; font-weight: 700; font-size: 1.125re
 @media print {
   .top nav, #language, .contents, #locate-me, .suggestions { display: none; }
   .prose { display: block; }
-  .bar span, .key, #map path, .near-svg path, .near-cell { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .bar span, .part, .key, #map path, .near-svg path, .near-cell { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   h1, h2, h3 { break-after: avoid; }
   tr, .tile { break-inside: avoid; }
   .groups, .tiles { flex-wrap: wrap; overflow: visible; }
