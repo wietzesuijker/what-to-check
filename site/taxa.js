@@ -41,18 +41,18 @@ export function outline(box, data, records, group, taxon, link, first) {
   const list = (part) => el('ul', {}, part.map(([name, n]) => {
     const bar = el('span', { class: 'part', 'aria-hidden': 'true' });
     bar.style.setProperty('--part', n / most);
-    return el('li', {}, el('a', { href: link(group, name) },
+    return el('li', {}, el('a', { href: link(group, name), 'aria-current': name === genus && 'true' },
       latin(name, rank), ' ', el('span', { class: 'n' }, num(n), el('span', { class: 'unseen' }, ` ${t('taxonCount')}`)), bar));
   }));
   const rest = rows.slice(first);
   box.replaceChildren(...[
-    el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus ? 'chosenGenus' : !rows.length ? 'chosenFamily' : family ? 'orGenus' : rank ? 'pickGenus' : 'pickFamily'), !genus && rows.length > 0 && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
+    el('p', { id: 'taxa-title', tabindex: '-1' }, t(genus ? (rows.some(([name]) => name !== genus) ? 'otherGenus' : 'chosenGenus') : !rows.length ? 'chosenFamily' : rank ? 'pickGenus' : 'pickFamily'), rows.length > 0 && el('span', { class: 'n' }, `, ${t('taxonUnit')}`)),
     path.length > 1 && el('p', { class: 'path' }, chain(path.map((name, i) => {
       const label = i ? latin(name, name === genus) : name;
       return i === path.length - 1 ? el('b', {}, label) : el('a', { href: link(group, i ? name : '') }, label);
     }))),
-    !genus && list(rows.slice(0, first)),
-    !genus && rest.length > 0 && el('details', { open: wasOpen === box.dataset.level },
+    list(rows.slice(0, first)),
+    rest.length > 0 && el('details', { open: !genus && wasOpen === box.dataset.level },
       el('summary', {}, t('moreTaxa', rest.length, rank)), list(rest)),
   ].filter(Boolean));
   if (held) {

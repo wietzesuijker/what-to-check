@@ -452,8 +452,16 @@ def test_a_group_leads_to_the_records_of_one_genus_without_typing(visit):
     genus.click()
     expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
     expect(page.locator("#taxa .path b")).to_have_text(name)
-    expect(page.locator("#taxa li")).to_have_count(0)
+    expect(page.locator("#taxa [aria-current]")).to_contain_text(name)
     assert f"taxon={name}" in page.url
+    other = page.locator("#taxa li a:not([aria-current])").first
+    sibling = other.locator("i").inner_text()
+    other.focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#taxa .path b")).to_have_text(sibling)
+    expect(page.locator("#taxa [aria-current]")).to_contain_text(sibling)
+    page.go_back()
+    expect(page.locator("#taxa .path b")).to_have_text(name)
     page.reload()
     expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
     page.go_back()
