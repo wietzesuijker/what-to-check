@@ -11,7 +11,7 @@ const words = {
     line: (what, from, a, to, b) => `${what}: van ${a} in ${from} naar ${b} in ${to}.`,
     years: 'In jaren met meer automatische goedkeuring was het verschil meestal groter. Het seizoen loopt hier van de datum waarop 10% van de foto’s gemaakt is tot de datum waarop 90% gemaakt is. Beide lijnen zijn gemiddelden over soorten, en niet elk jaar bevat dezelfde soorten. Dat ze samen stijgen, bewijst niet dat het een het ander veroorzaakt. Welke seizoenslengte klopt, is niet bekend.',
     groups: 'Hoeveel langer of korter het seizoen wordt per groep, in dagen per decennium',
-    all: 'Alle foto’s', expert: 'Alleen kenner', group: 'Groep',
+    all: 'Alle foto’s', expert: 'Alleen kenners', group: 'Groep',
     note: 'Rechts van de nul wordt het seizoen langer, links korter. Elke stip is de middelste waarde van de soorten in een groep, over 2015 tot en met 2025. Kleine verschillen zeggen weinig, want de onzekerheid per groep is niet berekend. Bij nachtvlinders en kevers groeide automatische goedkeuring bij minstens de helft van de soorten niet. Hun stippen zeggen daarom weinig over de vraag of die goedkeuring uitmaakt. Of de trend met alle foto’s of die met alleen kenners beter klopt, is niet bekend. Niet alle groepen staan erbij.',
   },
   en: {

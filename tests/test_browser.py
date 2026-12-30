@@ -437,6 +437,18 @@ def test_a_family_from_the_fold_keeps_the_focus_on_the_screen(visit):
     expect(page.locator("#taxa-title")).to_be_in_viewport()
 
 
+def test_a_genus_from_the_fold_is_shown_as_the_chosen_one(visit):
+    page = visit("#nakijken?group=hoverflies", width=390)
+    page.locator("#taxa summary").click()
+    link = page.locator("#taxa details li a").last
+    name = link.locator("i").inner_text()
+    link.click()
+    expect(page.locator("#taxa .path b")).to_have_text(name)
+    expect(page.locator("#taxa [aria-current]")).to_be_visible()
+    expect(page.locator("#taxa [aria-current]")).to_contain_text(name)
+    expect(page.locator("#taxa ul").first.locator("li")).to_have_count(6)
+
+
 def test_a_group_leads_to_the_records_of_one_genus_without_typing(visit):
     page = visit("#nakijken?group=flies", width=390)
     shown = page.locator("#record-pos")
@@ -452,8 +464,16 @@ def test_a_group_leads_to_the_records_of_one_genus_without_typing(visit):
     genus.click()
     expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
     expect(page.locator("#taxa .path b")).to_have_text(name)
-    expect(page.locator("#taxa li")).to_have_count(0)
+    expect(page.locator("#taxa [aria-current]")).to_contain_text(name)
     assert f"taxon={name}" in page.url
+    other = page.locator("#taxa li a:not([aria-current])").first
+    sibling = other.locator("i").inner_text()
+    other.focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#taxa .path b")).to_have_text(sibling)
+    expect(page.locator("#taxa [aria-current]")).to_contain_text(sibling)
+    page.go_back()
+    expect(page.locator("#taxa .path b")).to_have_text(name)
     page.reload()
     expect(shown).to_have_text(re.compile(f"{re.escape(count)}$"))
     page.go_back()
