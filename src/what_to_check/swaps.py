@@ -138,8 +138,8 @@ def main(data: Path) -> None:
     tested = pd.read_parquet(data / "backtest.parquet", columns=["species", "corrected", "listed"])
     table = caught(pairs, others, squares, days)
     result = report(table, tested, shares(db), listed)
-    (data / "swaps.json").write_text(json.dumps(result))
-    print(json.dumps(result, indent=1))
+    (data / "swaps.json").write_text(json.dumps(result, allow_nan=False))
+    print(json.dumps(result, indent=1, allow_nan=False))
 
 
 if __name__ == "__main__":
